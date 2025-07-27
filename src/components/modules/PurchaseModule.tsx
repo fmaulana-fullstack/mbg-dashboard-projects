@@ -1,0 +1,3542 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import {
+  FileText,
+  ShoppingCart,
+  Package,
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  Eye,
+  Send,
+  CheckCircle,
+  AlertCircle,
+  Printer,
+  RefreshCw,
+  Settings,
+} from "lucide-react";
+import {
+  getPurchaseRequests,
+  createPurchaseRequest,
+  updatePurchaseRequest,
+  deletePurchaseRequest,
+  approvePurchaseRequest,
+  submitPurchaseRequest,
+} from "@/services/purchaseRequestService";
+import {
+  getPurchaseOrders,
+  createPurchaseOrder,
+  updatePurchaseOrder,
+  deletePurchaseOrder,
+  receiveByKoperasi,
+  receiveBySupplier,
+  autoConvertPOtoSO,
+  sendToKoperasi,
+  generateAPFromPO,
+  markPOAsReceived,
+} from "@/services/purchaseOrderService";
+
+import {
+  getGoodsReceiptNotes,
+  createGoodsReceiptNote,
+  updateGoodsReceiptNote,
+  deleteGoodsReceiptNote,
+  generateInvoiceFromGRN,
+  generateAPFromGRN,
+  generateAPFromGRNForSupplier,
+} from "@/services/goodsReceiptNoteService";
+import {
+  getProducts,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+} from "@/services/productService";
+import { getSuppliers } from "@/services/supplierService";
+import { getDapurs } from "@/services/dapurService";
+import { getKoperasis } from "@/services/koperasiService";
+import { getWarehouses } from "@/services/warehouseService";
+import { useModuleLoading } from "@/hooks/useNavigationLoading";
+import { TableSkeleton } from "@/components/ui/loading";
+import { ProgressLoading } from "@/components/ui/loading";
+import {
+  Product,
+  Supplier,
+  PurchaseRequest,
+  PurchaseOrder,
+  GoodsReceiptNote,
+  Warehouse,
+} from "@/lib/db";
+import { Dapur } from "@/lib/entities";
+import { useAuth } from "@/contexts/AuthContext";
+import { generateInvoiceFromPO } from "@/services/invoiceService";
+import { LoadingSpinner } from "@/components/ui/loading";
+import { usePrinterSettings } from "@/hooks/usePrinterSettings";
+
+// ============================================================================
+// PURCHASE MODULE COMPONENT
+// ============================================================================
+
+const PurchaseModule = () => {
+  // ============================================================================
+  // STATE MANAGEMENT
+  // ============================================================================
+
+  const [activeTab, setActiveTab] = useState<"pr" | "po" | "grn">(() => {
+    // Default to PR for all users
+    return "pr";
+  });
+  const [purchaseRequests, setPurchaseRequests] = useState<PurchaseRequest[]>(
+    []
+  );
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
+
+  const [goodsReceipts, setGoodsReceipts] = useState<GoodsReceiptNote[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [dapurs, setDapurs] = useState<Dapur[]>([]);
+  const [koperasis, setKoperasis] = useState<any[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [formType, setFormType] = useState<"pr" | "po" | "grn">("pr");
+  const [editingItem, setEditingItem] = useState<any>(null);
+  const [convertFromPRData, setConvertFromPRData] = useState<any>(null);
+  
+  // Status change dialog state
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false);
+  const [selectedItemForStatus, setSelectedItemForStatus] = useState<any>(null);
+  const [newStatus, setNewStatus] = useState<any>("");
+  const [progress, setProgress] = useState(0);
+
+  // ============================================================================
+  // HOOKS
+  // ============================================================================
+
+  const { toast } = useToast();
+  const { withModuleLoading } = useModuleLoading("Purchase Management");
+  const { user } = useAuth();
+  const { printDocument } = usePrinterSettings();
+  const navigate = useNavigate();
+
+  // ============================================================================
+  // DATA LOADING
+  // ============================================================================
+
+  const loadData = async () => {
+    try {
+      setProgress(10);
+      await withModuleLoading(async () => {
+        setLoading(true);
+        setProgress(30);
+        const [
+          prData,
+          poData,
+          grnData,
+          productsData,
+          suppliersData,
+          dapursData,
+          koperasisData,
+          warehousesData,
+        ] = await Promise.all([
+          getPurchaseRequests(),
+          getPurchaseOrders(),
+          getGoodsReceiptNotes(),
+          getProducts(),
+          getSuppliers(),
+          getDapurs(),
+          getKoperasis(),
+          getWarehouses(),
+        ]);
+
+        console.log('PurchaseModule: Setting PR data:', prData?.length || 0, 'PRs');
+        console.log('PurchaseModule: Setting PO data:', poData?.length || 0, 'POs');
+        console.log('PurchaseModule: Sample PO data:', poData?.slice(0, 3));
+        if (poData && poData.length > 0) {
+          console.log('PurchaseModule: PO statuses:', poData.map(po => ({ poNumber: po.poNumber, status: po.status, entityId: po.entityId, entityType: po.entityType })));
+        }
+        
+        setPurchaseRequests(prData);
+        setPurchaseOrders(poData);
+        setGoodsReceipts(grnData);
+        setProducts(productsData);
+        setSuppliers(suppliersData);
+        setDapurs(dapursData);
+        setKoperasis(koperasisData);
+        setWarehouses(warehousesData);
+
+        // Debug logging for suppliers
+        console.log('PurchaseModule: Suppliers loaded:', suppliersData?.length || 0);
+        console.log('PurchaseModule: Sample suppliers:', suppliersData?.slice(0, 3));
+        if (suppliersData && suppliersData.length > 0) {
+          console.log('PurchaseModule: First supplier structure:', {
+            id: suppliersData[0]._id,
+            name: suppliersData[0].name,
+            entityName: suppliersData[0].entityName
+          });
+        }
+        
+        // Debug logging for products with supplierIds
+        console.log('PurchaseModule: Products with supplierIds:');
+        productsData?.forEach((product, index) => {
+          if (product.supplierIds && product.supplierIds.length > 0) {
+            console.log(`Product ${index}:`, {
+              name: product.name,
+              supplierIds: product.supplierIds,
+              supplierIdsType: typeof product.supplierIds,
+              isArray: Array.isArray(product.supplierIds)
+            });
+          }
+        });
+
+        // Debug logging
+        console.log('PurchaseModule: Products loaded:', productsData?.length || 0);
+        console.log('PurchaseModule: Sample products:', productsData?.slice(0, 3));
+        console.log('PurchaseModule: Products data type:', typeof productsData);
+        console.log('PurchaseModule: Is products array:', Array.isArray(productsData));
+        if (productsData && productsData.length > 0) {
+          console.log('PurchaseModule: First product structure:', {
+            id: productsData[0]._id,
+            name: productsData[0].name,
+            category: productsData[0].category
+          });
+        }
+        console.log('Data loaded successfully');
+        setProgress(70);
+      }, "Loading purchase data...");
+    } catch (error) {
+      console.error("Error loading data:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load data",
+        variant: "destructive",
+      });
+      setProgress(0);
+    } finally {
+      setLoading(false);
+      setTimeout(() => setProgress(0), 500);
+    }
+  };
+
+  // ============================================================================
+  // FORM HANDLERS
+  // ============================================================================
+
+  const handleCreatePR = () => {
+    setEditingItem(null);
+    setFormType("pr");
+    setIsFormOpen(true);
+  };
+
+  const handleCreatePO = () => {
+    setEditingItem(null);
+    setFormType("po");
+    setIsFormOpen(true);
+  };
+
+  const handleCreateGRN = () => {
+    console.log('PurchaseModule: Creating GRN - purchaseOrders available:', purchaseOrders?.length || 0);
+    console.log('PurchaseModule: Creating GRN - user info:', { role: user?.role, entityType: user?.entityType, entityId: user?.entityId });
+    console.log('PurchaseModule: Creating GRN - Sample POs:', purchaseOrders?.slice(0, 3));
+    
+    setEditingItem(null);
+    setFormType("grn");
+    setIsFormOpen(true);
+  };
+
+
+
+  const handleEditItem = (item: any, type: "pr" | "po" | "grn") => {
+    console.log('PurchaseModule: Editing item:', item);
+    console.log('PurchaseModule: Available products:', products?.length || 0);
+    console.log('PurchaseModule: Item products:', item?.items);
+    
+    // Log detail items untuk debugging
+    if (item?.items && Array.isArray(item.items)) {
+      console.log('PurchaseModule: Items detail:');
+      item.items.forEach((item, index) => {
+        console.log(`  Item ${index}:`, {
+          productId: item.productId,
+          productName: item.productName,
+          quantity: item.quantity,
+          unit: item.unit
+        });
+      });
+    }
+    
+    setEditingItem(item);
+    setFormType(type);
+    setIsFormOpen(true);
+  };
+
+  const handleDeleteItem = async (id: string, type: "pr" | "po" | "grn") => {
+    // if (!window.confirm("Are you sure you want to delete this item?")) return;
+    try {
+      await withModuleLoading(async () => {
+        if (type === "pr") await deletePurchaseRequest(id);
+        else if (type === "po") await deletePurchaseOrder(id);
+        else if (type === "grn") await deleteGoodsReceiptNote(id);
+        await loadData();
+      }, `Deleting ${type.toUpperCase()}...`);
+      toast({
+        title: "Success",
+        description: "Item deleted successfully.",
+      });
+    } catch (error) {
+      console.error(`Error deleting ${type}:`, error);
+      toast({
+        title: "Error",
+        description: `Failed to delete ${type.toUpperCase()}`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleApprovePR = async (id: string) => {
+    try {
+      await withModuleLoading(async () => {
+        // For now, we'll use a default supplier. In a real app, this would come from a form
+        await approvePurchaseRequest(id, {
+          supplierId: suppliers[0]?._id || "",
+          paymentTerms: "Net 30",
+          deliveryAddress: "Default Address",
+        });
+        await loadData();
+      }, "Approving purchase request...");
+
+      toast({
+        title: "Success",
+        description: "Purchase request approved successfully.",
+      });
+    } catch (error) {
+      console.error("Error approving PR:", error);
+      toast({
+        title: "Error",
+        description: "Failed to approve purchase request",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSubmitPR = async (id: string) => {
+    try {
+      await withModuleLoading(async () => {
+        await submitPurchaseRequest(id);
+        await loadData();
+      }, "Submitting purchase request...");
+
+      toast({
+        title: "Success",
+        description: "Purchase request submitted successfully.",
+      });
+    } catch (error) {
+      console.error("Error submitting PR:", error);
+      toast({
+        title: "Error",
+        description: "Failed to submit purchase request",
+        variant: "destructive",
+      });
+    }
+  };
+
+
+
+  // ============================================================================
+  // FORM SUBMISSION HANDLER
+  // ============================================================================
+
+  const handleSubmitForm = async (formData: any) => {
+    try {
+      await withModuleLoading(
+        async () => {
+          if (formType === "pr") {
+            if (editingItem) {
+              await updatePurchaseRequest(editingItem._id, formData);
+              toast({
+                title: "Success",
+                description: "PR updated successfully.",
+              });
+            } else {
+              console.log('PurchaseModule: Creating new PR with data:', formData);
+              const newPR = await createPurchaseRequest(formData);
+              console.log('PurchaseModule: PR created successfully:', newPR);
+              toast({
+                title: "Success",
+                description: "PR created successfully.",
+              });
+            }
+          } else if (formType === "po") {
+            if (editingItem) {
+              await updatePurchaseOrder(editingItem._id, formData);
+              toast({
+                title: "Success",
+                description: "PO updated successfully.",
+              });
+            } else {
+              // Check if user is koperasi akunting and set status accordingly
+              const isKoperasiAkunting = user?.role === "akunting" && user?.entityType === "koperasi";
+              const poData = {
+                ...formData,
+                status: isKoperasiAkunting ? "received_by_koperasi" : formData.status || "draft"
+              };
+              
+              console.log('PurchaseModule: Creating PO with status:', poData.status, 'for user:', {
+                role: user?.role,
+                entityType: user?.entityType,
+                isKoperasiAkunting
+              });
+              
+              await createPurchaseOrder(poData);
+              toast({
+                title: "Success",
+                description: `PO created successfully${isKoperasiAkunting ? ' with status "Received by Koperasi"' : ''}.`,
+              });
+            }
+
+          } else if (formType === "grn") {
+            if (editingItem) {
+              await updateGoodsReceiptNote(editingItem._id, formData);
+              toast({
+                title: "Success",
+                description: "GRN updated successfully.",
+              });
+            } else {
+              await createGoodsReceiptNote(formData);
+              toast({
+                title: "Success",
+                description: "GRN created successfully.",
+              });
+            }
+          }
+          console.log('PurchaseModule: handleSubmitForm - About to call loadData()');
+          await loadData();
+          console.log('PurchaseModule: handleSubmitForm - loadData() completed');
+          setIsFormOpen(false);
+          setEditingItem(null);
+        },
+        `${editingItem ? "Updating" : "Creating"} ${formType.toUpperCase()}...`
+      );
+    } catch (error) {
+      console.error(
+        `Error ${editingItem ? "updating" : "creating"} ${formType}:`,
+        error
+      );
+      toast({
+        title: "Error",
+        description: `Failed to ${editingItem ? "update" : "create"} ${formType.toUpperCase()}`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  // ============================================================================
+  // STATUS CHANGE HANDLERS
+  // ============================================================================
+
+  // Handle status change for PO
+  const handleChangeStatus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedItemForStatus || !newStatus) return;
+
+    try {
+      await withModuleLoading(
+        async () => {
+          await updatePurchaseOrder(selectedItemForStatus._id, { status: newStatus as any });
+          toast({
+            title: "Success",
+            description: "Purchase Order status updated successfully.",
+          });
+          setStatusDialogOpen(false);
+          setSelectedItemForStatus(null);
+          setNewStatus("");
+          await loadData();
+        },
+        "Updating PO status..."
+      );
+    } catch (error) {
+      console.error("Error updating status:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update status.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Open status change dialog
+  const openStatusDialog = (item: any) => {
+    setSelectedItemForStatus(item);
+    setNewStatus(item.status);
+    setStatusDialogOpen(true);
+  };
+
+  const handlePrintPO = async (po: any) => {
+    try {
+      await printDocument('purchase_order', {
+        ...po,
+        entityName: user?.entityName || 'MBG System',
+        supplierName: suppliers.find(s => s._id === po.supplierId)?.name || 'Unknown Supplier',
+        items: po.items?.map((item: any) => {
+          const product = products.find((p) => p._id === item.productId);
+          return {
+            ...item,
+            productName: product?.name || 'Unknown Product'
+          };
+        }) || []
+      });
+    } catch (error) {
+      console.error('Error printing purchase order:', error);
+      toast({
+        title: "Error",
+        description: "Failed to print purchase order. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleViewInvoice = async (po: any) => {
+    try {
+      // Navigate to invoice module and filter by source PO
+      navigate(`/invoice?sourcePO=${po._id}`);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to view invoice.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // ============================================================================
+  // UTILITY FUNCTIONS
+  // ============================================================================
+
+  const getStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case "approved":
+      case "completed":
+      case "confirmed":
+        return "default";
+      case "rejected":
+      case "cancelled":
+        return "destructive";
+      case "draft":
+        return "secondary";
+      case "submitted":
+      case "sent_to_koperasi":
+      case "received_by_koperasi":
+        return "outline";
+      case "converted":
+      case "converted_to_invoice":
+      case "converted_to_ap":
+        return "default";
+      default:
+        return "outline";
+    }
+  };
+
+  // ============================================================================
+  // FILTERING
+  // ============================================================================
+
+  const filteredData = () => {
+    let data: any[] = [];
+
+    switch (activeTab) {
+      case "pr":
+        // Supplier tidak perlu melihat PR, hanya PO yang ditujukan kepada mereka
+        if (user?.entityType === "supplier") {
+          data = [];
+        } else {
+          data = purchaseRequests;
+        }
+        console.log('PurchaseModule: filteredData - PR tab, data length:', data?.length || 0);
+        console.log('PurchaseModule: filteredData - PR data:', data);
+        break;
+      case "po":
+        if (user?.entityType === "supplier") {
+          // Supplier hanya melihat PO yang ditujukan kepada mereka
+          data = purchaseOrders.filter((po: any) => po.supplierId === user?.entityId);
+        } else {
+          data = purchaseOrders;
+        }
+        break;
+      case "grn":
+        // Supplier tidak perlu melihat GRN
+        if (user?.entityType === "supplier") {
+          data = [];
+        } else {
+          data = goodsReceipts;
+        }
+        break;
+    }
+
+    const filtered = data.filter((item) => {
+      const matchesSearch =
+        item.prNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.poNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.soNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.grnNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.notes?.toLowerCase().includes(searchTerm.toLowerCase());
+
+      const matchesStatus =
+        statusFilter === "all" || item.status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+
+    console.log('PurchaseModule: filteredData - Final filtered length:', filtered.length);
+    console.log('PurchaseModule: filteredData - Search term:', searchTerm);
+    console.log('PurchaseModule: filteredData - Status filter:', statusFilter);
+    
+    return filtered;
+  };
+
+  // ============================================================================
+  // EFFECTS
+  // ============================================================================
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  // Set default tab based on user entity type
+  useEffect(() => {
+    if (user?.entityType === "supplier") {
+      setActiveTab("po"); // Supplier langsung ke tab PO
+    } else if (user?.entityType === "koperasi") {
+      setActiveTab("pr");
+    } else {
+      setActiveTab("pr");
+    }
+  }, [user?.entityType]);
+
+  // Reset status filter when tab changes
+  useEffect(() => {
+    setStatusFilter("all");
+  }, [activeTab]);
+
+  // ============================================================================
+  // RENDER
+  // ============================================================================
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ShoppingCart className="h-5 w-5" />
+              Purchase Management
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ProgressLoading
+              progress={progress}
+              message="Loading purchase data..."
+            />
+            <TableSkeleton rows={5} columns={6} />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="text-center py-8">
+        <CardContent>
+          <ShoppingCart className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+          <h3 className="text-lg font-semibold mb-2">
+            Error loading purchase data
+          </h3>
+          <p className="text-muted-foreground mb-4">{error}</p>
+          <Button
+            onClick={loadData}
+            variant="outline"
+            size="sm"
+            disabled={loading}
+          >
+            {loading ? (
+              <LoadingSpinner size="sm" />
+            ) : (
+              <RefreshCw className="h-4 w-4 mr-2" />
+            )}
+            Refresh
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <ShoppingCart className="h-5 w-5" />
+              Purchase Management
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              {/* Supplier tidak perlu membuat PR, PO, atau GRN */}
+              {user?.entityType !== "supplier" && (
+                <>
+                  <Button onClick={handleCreatePR} variant="outline" size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    New PR
+                  </Button>
+                  <Button onClick={handleCreatePO} variant="outline" size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    New PO
+                  </Button>
+                  <Button onClick={handleCreateGRN} variant="outline" size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    New GRN
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* Tabs */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as "pr" | "po" | "grn")}
+        className="space-y-4"
+      >
+        <TabsList>
+          {/* Supplier hanya melihat tab PO */}
+          {user?.entityType !== "supplier" && (
+            <TabsTrigger value="pr" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              Purchase Requests
+            </TabsTrigger>
+          )}
+          <TabsTrigger value="po" className="flex items-center gap-2">
+            <ShoppingCart className="h-4 w-4" />
+            {user?.entityType === "supplier" ? "My Purchase Orders" : "Purchase Orders"}
+          </TabsTrigger>
+          {user?.entityType !== "supplier" && (
+            <TabsTrigger value="grn" className="flex items-center gap-2">
+              <Package className="h-4 w-4" />
+              Goods Receipt Notes
+            </TabsTrigger>
+          )}
+        </TabsList>
+
+        {/* Filters */}
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <Input
+                  placeholder={`Search ${activeTab.toUpperCase()}...`}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <div className="w-full sm:w-48">
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    {activeTab === "pr" && (
+                      <>
+                        <SelectItem value="draft">Draft</SelectItem>
+                        <SelectItem value="submitted">Submitted</SelectItem>
+                        <SelectItem value="approved">Approved</SelectItem>
+                        <SelectItem value="rejected">Rejected</SelectItem>
+                        <SelectItem value="converted">Converted</SelectItem>
+                      </>
+                    )}
+                    {activeTab === "po" && (
+                      <>
+                        <SelectItem value="draft">Draft</SelectItem>
+                        <SelectItem value="approved">Approved</SelectItem>
+                        <SelectItem value="sent_to_koperasi">
+                          Sent to Koperasi
+                        </SelectItem>
+                        <SelectItem value="received_by_koperasi">
+                          Received by Koperasi
+                        </SelectItem>
+                        <SelectItem value="converted_to_invoice">Converted to Invoice</SelectItem>
+                        <SelectItem value="converted_to_ap">Converted to AP</SelectItem>
+                        <SelectItem value="confirmed">Confirmed</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                      </>
+                    )}
+
+                    {activeTab === "grn" && (
+                      <>
+                        <SelectItem value="draft">Draft</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value="converted_to_invoice">Converted to Invoice</SelectItem>
+                        <SelectItem value="converted_to_ap">Converted to AP</SelectItem>
+                      </>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Purchase Requests Table */}
+        <TabsContent value="pr" className="space-y-4">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="overflow-x-auto">
+                <table className="min-w-full border text-sm">
+                  <thead>
+                    <tr className="bg-gray-50">
+                      <th className="px-3 py-2 border text-left">PR Number</th>
+                      <th className="px-3 py-2 border text-left">Dapur</th>
+                      <th className="px-3 py-2 border text-left">
+                        Required Date
+                      </th>
+                      <th className="px-3 py-2 border text-left">
+                        Requested By
+                      </th>
+                      <th className="px-3 py-2 border text-left">Items</th>
+                      <th className="px-3 py-2 border text-left">Status</th>
+                      <th className="px-3 py-2 border text-left">Created</th>
+                      <th className="px-3 py-2 border text-left">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredData().map((pr) => (
+                      <tr key={pr._id} className="hover:bg-gray-50">
+                        <td className="px-3 py-2 border">
+                          <div className="flex items-center gap-2">
+                            <FileText className="h-4 w-4 text-blue-400" />
+                            <div className="font-medium">{pr.prNumber}</div>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">
+                            {dapurs.find((d) => d._id === pr.dapurId)?.name ||
+                              "Unknown Dapur"}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">
+                            {new Date(pr.requiredDate).toLocaleDateString()}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">{pr.requestedBy}</div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">
+                            {pr.items?.length || 0} items
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <Badge variant={getStatusBadgeVariant(pr.status)}>
+                            {pr.status}
+                          </Badge>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-xs text-gray-500">
+                            {new Date(pr.createdAt).toLocaleDateString()}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="flex gap-1 flex-wrap">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEditItem(pr, "pr")}
+                            >
+                              <Edit className="mr-1 h-3 w-3" /> Edit
+                            </Button>
+                            {pr.status === "submitted" &&
+                              user?.role !== "ahligizi" && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleApprovePR(pr._id!)}
+                                >
+                                  <CheckCircle className="mr-1 h-3 w-3" />{" "}
+                                  Approve
+                                </Button>
+                              )}
+                            {pr.status === "draft" && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleSubmitPR(pr._id!)}
+                              >
+                                <Send className="mr-1 h-3 w-3" /> Submit
+                              </Button>
+                            )}
+                            {/* Tambahkan tombol Convert to PO jika status approved */}
+                            {pr.status === "approved" && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setEditingItem(null);
+                                  setConvertFromPRData({
+                                    createdFromPRId: pr._id,
+                                    items: pr.items.map((item) => ({
+                                      productId: item.productId,
+                                      quantity: item.quantity,
+                                      unit: item.unit,
+                                      unitPrice: 0,
+                                      totalPrice: 0,
+                                      receivedQuantity: 0,
+                                    })),
+                                  });
+                                  setFormType("po");
+                                  setIsFormOpen(true);
+                                }}
+                              >
+                                <ShoppingCart className="mr-1 h-3 w-3" />{" "}
+                                Convert to PO
+                              </Button>
+                            )}
+                            
+
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDeleteItem(pr._id!, "pr")}
+                            >
+                              <Trash2 className="mr-1 h-3 w-3" /> Delete
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Purchase Orders Table for Koperasi - Shows PO from Dapur and Koperasi's own PO */}
+        {user?.entityType === "koperasi" && (
+          <TabsContent value="po" className="space-y-4">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="overflow-x-auto">
+                  <table className="min-w-full border text-sm">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="px-3 py-2 border text-left">PO Number</th>
+                        <th className="px-3 py-2 border text-left">Source</th>
+                        <th className="px-3 py-2 border text-left">Koperasi/ Dapur</th>
+                        <th className="px-3 py-2 border text-left">Total</th>
+                        <th className="px-3 py-2 border text-left">Status</th>
+                        <th className="px-3 py-2 border text-left">Created</th>
+                        <th className="px-3 py-2 border text-left">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredData().map((po) => (
+                        <tr key={po._id} className="hover:bg-gray-50">
+                          <td className="px-3 py-2 border">
+                            <div className="flex items-center gap-2">
+                              <ShoppingCart className="h-4 w-4 text-green-400" />
+                              <div className="font-medium">{po.poNumber}</div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <div className="text-sm">
+                              <Badge variant={po.entityId ? "secondary" : "default"}>
+                                {po.entityId ? "From Dapur" : "Koperasi PO"}
+                              </Badge>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <div className="text-sm">
+                              {po.entityId 
+                                ? dapurs.find((d) => d._id === po.entityId)?.name || po.entityName || "Unknown Dapur"
+                                : suppliers.find((s) => s._id === po.supplierId)?.name || po.supplierName || "Unknown Supplier"
+                              }
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <div className="text-sm">
+                              Rp {po.total?.toLocaleString() || 0}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <Badge variant={getStatusBadgeVariant(po.status)}>
+                              {po.status}
+                            </Badge>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <div className="text-xs text-gray-500">
+                              {new Date(po.createdAt).toLocaleDateString()}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <div className="flex gap-1 flex-wrap">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleEditItem(po, "po")}
+                              >
+                                <Edit className="mr-1 h-3 w-3" /> Edit
+                              </Button>
+                              
+                              {/* Print button */}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handlePrintPO(po)}
+                                title="Print Purchase Order"
+                              >
+                                <Printer className="mr-1 h-3 w-3" /> Print
+                              </Button>
+                              
+                              {/* Status Change button */}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openStatusDialog(po)}
+                              >
+                                <Settings className="mr-1 h-3 w-3" /> Status
+                              </Button>
+                              
+                              {/* Generate Invoice button for PO from Dapur */}
+                              {user?.role === "akunting" &&
+                                po.entityId && // PO from dapur
+                                po.status === "received_by_koperasi" && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={async () => {
+                                      try {
+                                        await generateInvoiceFromPO(po._id);
+                                        toast({
+                                          title: "Success",
+                                          description: "Invoice generated from PO (Dapur).",
+                                        });
+                                        loadData();
+                                      } catch (err: any) {
+                                        toast({
+                                          title: "Error",
+                                          description:
+                                            err.message ||
+                                            "Failed to generate invoice.",
+                                          variant: "destructive",
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    Generate Invoice (SO)
+                                  </Button>
+                                )}
+
+                              {/* Generate AP button for Koperasi's own PO */}
+                              {user?.role === "akunting" &&
+                                !po.entityId && // Koperasi's own PO
+                                po.status === "approved" && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={async () => {
+                                      try {
+                                        await generateAPFromPO(po._id);
+                                        toast({
+                                          title: "Success",
+                                          description: "AP generated from PO (Supplier).",
+                                        });
+                                        loadData();
+                                      } catch (err: any) {
+                                        toast({
+                                          title: "Error",
+                                          description:
+                                            err.message ||
+                                            "Failed to generate AP.",
+                                          variant: "destructive",
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    Generate AP
+                                  </Button>
+                                )}
+
+                              {/* Confirm PO button for Supplier */}
+                              {user?.entityType === "supplier" &&
+                                po.supplierId === user.entityId &&
+                                ["draft", "approved", "sent"].includes(po.status) && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={async () => {
+                                      try {
+                                        await receiveBySupplier(po._id);
+                                        toast({
+                                          title: "Success",
+                                          description: "PO confirmed by supplier.",
+                                        });
+                                        loadData();
+                                      } catch (err: any) {
+                                        toast({
+                                          title: "Error",
+                                          description:
+                                            err.message ||
+                                            "Failed to confirm PO.",
+                                          variant: "destructive",
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    Confirm PO
+                                  </Button>
+                                )}
+
+                              {/* View Invoice button for Supplier */}
+                              {user?.entityType === "supplier" &&
+                                po.supplierId === user.entityId &&
+                                po.status === "converted_to_invoice" && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleViewInvoice(po)}
+                                  >
+                                    <FileText className="mr-1 h-3 w-3" /> View Invoice
+                                  </Button>
+                                )}
+
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => handleDeleteItem(po._id!, "po")}
+                              >
+                                <Trash2 className="mr-1 h-3 w-3" /> Delete
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+
+        {/* Purchase Orders Table for Non-Koperasi */}
+        {user?.entityType !== "koperasi" && (
+          <TabsContent value="po" className="space-y-4">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="overflow-x-auto">
+                <table className="min-w-full border text-sm">
+                  <thead>
+                    <tr className="bg-gray-50">
+                      <th className="px-3 py-2 border text-left">PO Number</th>
+                      <th className="px-3 py-2 border text-left">Dapur</th>
+                      <th className="px-3 py-2 border text-left">Total</th>
+                      <th className="px-3 py-2 border text-left">Status</th>
+                      <th className="px-3 py-2 border text-left">Created</th>
+                      <th className="px-3 py-2 border text-left">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredData().map((po) => (
+                      <tr key={po._id} className="hover:bg-gray-50">
+                        <td className="px-3 py-2 border">
+                          <div className="flex items-center gap-2">
+                            <ShoppingCart className="h-4 w-4 text-green-400" />
+                            <div className="font-medium">{po.poNumber}</div>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">
+                            {dapurs.find((d) => d._id === po.entityId)?.name ||
+                              po.entityName ||
+                              "Unknown Dapur"}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">
+                            Rp {po.total?.toLocaleString() || 0}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <Badge variant={getStatusBadgeVariant(po.status)}>
+                            {po.status}
+                          </Badge>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-xs text-gray-500">
+                            {new Date(po.createdAt).toLocaleDateString()}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="flex gap-1 flex-wrap">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEditItem(po, "po")}
+                            >
+                              <Edit className="mr-1 h-3 w-3" /> Edit
+                            </Button>
+                            
+                            {/* Status Change button for Dapur Akunting */}
+                            {user?.role === "akunting" &&
+                              user?.entityType === "dapur" && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openStatusDialog(po)}
+                                >
+                                  <Settings className="mr-1 h-3 w-3" /> Status
+                                </Button>
+                              )}
+                            {/* Send to Koperasi button for Dapur Akunting */}
+                            {user?.role === "akunting" &&
+                              user?.entityType === "dapur" &&
+                              po.status === "approved" && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={async () => {
+                                    try {
+                                      // Get koperasi entityId from PO targetEntityId or find from dapurs
+                                      let koperasiEntityId = po.targetEntityId;
+                                      if (!koperasiEntityId) {
+                                        // Find koperasi entityId from dapur's koperasiId
+                                        const userDapur = dapurs.find((d) => d._id === po.entityId);
+                                        if (userDapur?.koperasiId) {
+                                          koperasiEntityId = userDapur.koperasiId;
+                                        } else {
+                                          // Fallback to first available koperasi
+                                          const firstKoperasi = dapurs.find((d) => d.entityType === "koperasi");
+                                          koperasiEntityId = firstKoperasi?._id || "686235a899d4ce4bde701ee3";
+                                        }
+                                      }
+                                      
+                                      await sendToKoperasi(po._id, koperasiEntityId);
+                                      toast({
+                                        title: "Success",
+                                        description: "PO sent to Koperasi, SO created, and ready for invoice generation.",
+                                      });
+                                      loadData(); // refresh list
+                                    } catch (err: any) {
+                                      toast({
+                                        title: "Error",
+                                        description:
+                                          err.message ||
+                                          "Failed to send PO to Koperasi.",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }}
+                                >
+                                  Send to Koperasi & Create SO
+                                </Button>
+                              )}
+
+                            {/* Mark as Received button for Dapur Akunting */}
+                            {user?.role === "akunting" &&
+                              user?.entityType === "dapur" &&
+                              po.status === "sent_to_koperasi" && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={async () => {
+                                    try {
+                                      await markPOAsReceived(po._id);
+                                      toast({
+                                        title: "Success",
+                                        description: "PO marked as received successfully.",
+                                      });
+                                      loadData(); // refresh list
+                                    } catch (err: any) {
+                                      toast({
+                                        title: "Error",
+                                        description:
+                                          err.message ||
+                                          "Failed to mark PO as received.",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }}
+                                >
+                                  <CheckCircle className="mr-1 h-3 w-3" />
+                                  Mark as Received
+                                </Button>
+                              )}
+
+                            {/* Confirm PO button for Supplier */}
+                            {user?.entityType === "supplier" &&
+                              po.supplierId === user.entityId &&
+                              ["draft", "approved", "sent"].includes(po.status) && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={async () => {
+                                    try {
+                                      await receiveBySupplier(po._id);
+                                      toast({
+                                        title: "Success",
+                                        description: "PO confirmed by supplier.",
+                                      });
+                                      loadData();
+                                    } catch (err: any) {
+                                      toast({
+                                        title: "Error",
+                                        description:
+                                          err.message ||
+                                          "Failed to confirm PO.",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }}
+                                >
+                                  Confirm PO
+                                </Button>
+                              )}
+
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDeleteItem(po._id!, "po")}
+                            >
+                              <Trash2 className="mr-1 h-3 w-3" /> Delete
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        )}
+
+
+
+        {/* Goods Receipt Notes Table - Role-based */}
+        <TabsContent value="grn" className="space-y-4">
+          {/* GRN Header with Create Buttons */}
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-xl font-semibold">Goods Receipt Notes</h3>
+                <div className="flex gap-2">
+                  {/* Create GRN button for Dapur Akunting */}
+                  {user?.role === "akunting" && user?.entityType === "dapur" && (
+                    <Button onClick={handleCreateGRN}>
+                      Create GRN (Dapur)
+                    </Button>
+                  )}
+                  {/* Create GRN for Supplier button for Koperasi Akunting */}
+                  {user?.role === "akunting" && user?.entityType === "koperasi" && (
+                    <Button onClick={handleCreateGRN}>
+                      Create GRN (Supplier)
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardContent className="pt-6">
+              <div className="overflow-x-auto">
+                <table className="min-w-full border text-sm">
+                  <thead>
+                    <tr className="bg-gray-50">
+                      <th className="px-3 py-2 border text-left">GRN Number</th>
+                      <th className="px-3 py-2 border text-left">Source</th>
+                      <th className="px-3 py-2 border text-left">
+                        PO Reference
+                      </th>
+                      <th className="px-3 py-2 border text-left">
+                        Receipt Date
+                      </th>
+                      <th className="px-3 py-2 border text-left">Warehouse</th>
+                      <th className="px-3 py-2 border text-left">Items</th>
+                      <th className="px-3 py-2 border text-left">Status</th>
+                      <th className="px-3 py-2 border text-left">Created</th>
+                      <th className="px-3 py-2 border text-left">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredData().map((grn) => (
+                      <tr key={grn._id} className="hover:bg-gray-50">
+                        <td className="px-3 py-2 border">
+                          <div className="flex items-center gap-2">
+                            <Package className="h-4 w-4 text-purple-400" />
+                            <div className="font-medium">{grn.grnNumber}</div>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">
+                            <Badge variant={grn.entityId ? "secondary" : "default"}>
+                              {grn.entityId && grn.entityType === "SUPPLIER" 
+                                ? "For Supplier" 
+                                : grn.entityId 
+                                  ? "From Dapur" 
+                                  : "Koperasi GRN"}
+                            </Badge>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">
+                            {purchaseOrders.find((po) => po._id === grn.poId)
+                              ?.poNumber || "N/A"}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">
+                            {new Date(grn.receiptDate).toLocaleDateString()}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">
+                            {warehouses.find((w) => w._id === grn.warehouseId)
+                              ?.name || "Unknown Warehouse"}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-sm">
+                            {grn.items?.length || 0} items
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <Badge variant={getStatusBadgeVariant(grn.status)}>
+                            {grn.status}
+                          </Badge>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="text-xs text-gray-500">
+                            {new Date(grn.createdAt).toLocaleDateString()}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 border">
+                          <div className="flex gap-1 flex-wrap">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEditItem(grn, "grn")}
+                            >
+                              <Edit className="mr-1 h-3 w-3" /> Edit
+                            </Button>
+                            
+                            {/* Generate Invoice button for GRN from Dapur (Koperasi Akunting) */}
+                            {user?.role === "akunting" &&
+                              user?.entityType === "koperasi" &&
+                              grn.entityId && // GRN from dapur
+                              grn.status === "completed" && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={async () => {
+                                    try {
+                                      await generateInvoiceFromGRN(grn._id);
+                                      toast({
+                                        title: "Success",
+                                        description: "Invoice generated from GRN (Dapur).",
+                                      });
+                                      loadData();
+                                    } catch (err: any) {
+                                      toast({
+                                        title: "Error",
+                                        description:
+                                          err.message ||
+                                          "Failed to generate invoice.",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }}
+                                >
+                                  Generate Invoice (GRN)
+                                </Button>
+                              )}
+
+                            {/* Generate AP button for GRN from Koperasi (Koperasi Akunting) */}
+                            {user?.role === "akunting" &&
+                              user?.entityType === "koperasi" &&
+                              !grn.entityId && // Koperasi's own GRN
+                              grn.status === "completed" && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={async () => {
+                                    try {
+                                      await generateAPFromGRN(grn._id);
+                                      toast({
+                                        title: "Success",
+                                        description: "AP generated from GRN (Supplier).",
+                                      });
+                                      loadData();
+                                    } catch (err: any) {
+                                      toast({
+                                        title: "Error",
+                                        description:
+                                          err.message ||
+                                          "Failed to generate AP.",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }}
+                                >
+                                  Generate AP (GRN)
+                                </Button>
+                              )}
+
+                            {/* Generate AP button for GRN from Supplier (Koperasi Akunting) */}
+                            {user?.role === "akunting" &&
+                              user?.entityType === "koperasi" &&
+                              grn.entityId && // GRN for supplier
+                              grn.entityType === "SUPPLIER" &&
+                              grn.status === "completed" && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={async () => {
+                                    try {
+                                      await generateAPFromGRNForSupplier(grn._id);
+                                      toast({
+                                        title: "Success",
+                                        description: "AP generated from GRN for supplier.",
+                                      });
+                                      loadData();
+                                    } catch (err: any) {
+                                      toast({
+                                        title: "Error",
+                                        description:
+                                          err.message ||
+                                          "Failed to generate AP.",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }}
+                                >
+                                  Generate AP (Supplier)
+                                </Button>
+                              )}
+
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDeleteItem(grn._id!, "grn")}
+                            >
+                              <Trash2 className="mr-1 h-3 w-3" /> Delete
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Empty State */}
+      {filteredData().length === 0 && (
+        <Card className="text-center py-8">
+          <CardContent>
+            {activeTab === "pr" && (
+              <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            )}
+            {activeTab === "po" && (
+              <ShoppingCart className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            )}
+
+            {activeTab === "grn" && (
+              <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            )}
+            <h3 className="text-lg font-semibold mb-2">
+              No {activeTab.toUpperCase()} found
+            </h3>
+            <p className="text-muted-foreground mb-4">
+              {searchTerm || statusFilter
+                ? "Try adjusting your search or filter criteria."
+                : `Get started by creating your first ${activeTab.toUpperCase()}.`}
+            </p>
+            {!searchTerm && !statusFilter && (
+              <div className="flex items-center justify-center gap-2">
+                {activeTab === "pr" && (
+                  <Button onClick={handleCreatePR}>
+                    Create Purchase Request
+                  </Button>
+                )}
+                {activeTab === "po" && (
+                  <Button onClick={handleCreatePO}>
+                    Create Purchase Order
+                  </Button>
+                )}
+
+                {activeTab === "grn" && (
+                  <Button onClick={handleCreateGRN}>
+                    Create Goods Receipt Note
+                  </Button>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Form Dialog */}
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {editingItem
+                ? `Edit ${formType.toUpperCase()}`
+                : `Create New ${formType.toUpperCase()}`}
+            </DialogTitle>
+            <DialogDescription>
+              {editingItem
+                ? `Update the ${formType.toUpperCase()} information below.`
+                : `Fill in the ${formType.toUpperCase()} information below.`}
+            </DialogDescription>
+          </DialogHeader>
+
+          {formType === "pr" && (
+                    <PurchaseRequestForm
+          item={editingItem}
+          products={products}
+          dapurs={dapurs}
+          suppliers={suppliers}
+          onSubmit={handleSubmitForm}
+          onClose={() => setIsFormOpen(false)}
+        />
+          )}
+
+          {formType === "po" && (
+            <PurchaseOrderForm
+              item={editingItem}
+              convertFromPRData={convertFromPRData}
+              products={products}
+              suppliers={suppliers}
+              dapurs={dapurs}
+              koperasis={koperasis}
+              purchaseRequests={purchaseRequests}
+              onSubmit={async (data) => {
+                await handleSubmitForm(data);
+                setConvertFromPRData(null); // Reset after create
+              }}
+              onClose={() => {
+                setIsFormOpen(false);
+                setConvertFromPRData(null);
+              }}
+            />
+          )}
+
+
+
+          {formType === "grn" && (
+            <GoodsReceiptForm
+              item={editingItem}
+              purchaseOrders={purchaseOrders}
+              suppliers={suppliers}
+              warehouses={warehouses}
+              products={products}
+              goodsReceipts={goodsReceipts}
+              dapurs={dapurs}
+              onSubmit={handleSubmitForm}
+              onClose={() => setIsFormOpen(false)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Status Change Dialog */}
+      <Dialog open={statusDialogOpen} onOpenChange={setStatusDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Change Purchase Order Status</DialogTitle>
+            <DialogDescription>
+              Update the status of Purchase Order: {selectedItemForStatus?.poNumber}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleChangeStatus} className="space-y-4">
+            <div>
+              <Label htmlFor="status">New Status</Label>
+              <Select value={newStatus} onValueChange={setNewStatus}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="sent_to_koperasi">Sent to Koperasi</SelectItem>
+                  <SelectItem value="received_by_koperasi">Received by Koperasi</SelectItem>
+                  <SelectItem value="converted_to_invoice">Converted to Invoice</SelectItem>
+                  {/* <SelectItem value="converted_to_ap">Converted to AP</SelectItem>
+                  <SelectItem value="confirmed">Confirmed</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem> */}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setStatusDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit">Update Status</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+// ============================================================================
+// FORM COMPONENTS
+// ============================================================================
+
+const PurchaseRequestForm = ({
+  item,
+  products,
+  dapurs,
+  suppliers,
+  onSubmit,
+  onClose,
+}: any) => {
+  
+  // Helper function to get supplier names for a product
+  const getProductSupplierNames = (productId: string) => {
+    const product = products.find((p: any) => p._id === productId);
+    if (!product || !product.supplierIds || product.supplierIds.length === 0) {
+      return [];
+    }
+    
+    // Debug logging
+    console.log('PurchaseRequestForm - getProductSupplierNames: Product found:', product.name);
+    console.log('PurchaseRequestForm - getProductSupplierNames: Supplier IDs:', product.supplierIds);
+    console.log('PurchaseRequestForm - getProductSupplierNames: Available suppliers:', suppliers?.length || 0);
+    
+    // Check if suppliers data is available
+    if (!suppliers || suppliers.length === 0) {
+      console.warn('PurchaseRequestForm - getProductSupplierNames: No suppliers data available');
+      return product.supplierIds.map(id => `Supplier ${id.substring(0, 8)}...`);
+    }
+    
+    return product.supplierIds.map((supplierId: string) => {
+      const supplier = suppliers.find((s: any) => s._id === supplierId);
+      console.log('PurchaseRequestForm - getProductSupplierNames: Looking for supplier ID:', supplierId);
+      console.log('PurchaseRequestForm - getProductSupplierNames: Supplier found:', supplier?.name || 'NOT FOUND');
+      
+      if (!supplier) {
+        console.warn(`PurchaseRequestForm - getProductSupplierNames: Supplier not found for ID: ${supplierId}`);
+        return `Supplier ${supplierId.substring(0, 8)}...`;
+      }
+      
+      return supplier.name;
+    });
+  };
+  const { user } = useAuth();
+
+  // Debug logging
+  // Determine if user is Dapur Akunting or Ahli Gizi (any dapur)
+  const isDapurUser =
+    (user?.role === "akunting" || user?.role === "ahligizi") &&
+    user?.entityType === "dapur";
+  
+  // Determine if user is Koperasi
+  const isKoperasiUser = user?.entityType === "koperasi";
+  
+  // Find the user's dapur by entityId
+  const userDapur = isDapurUser
+    ? dapurs.find((d: any) => d.entityId === user.entityId)
+    : undefined;
+  const lockedDapurId = userDapur?._id;
+  
+  // For koperasi users, get related dapurs
+  const relatedDapurs = isKoperasiUser 
+    ? dapurs.filter((d: any) => d.koperasiId === user?.entityId)
+    : [];
+
+  const INITIAL_FORM_DATA = {
+    dapurId: item?.dapurId || lockedDapurId || "",
+    requiredDate: item?.requiredDate
+      ? new Date(item.requiredDate).toISOString().split("T")[0]
+      : "",
+    items: item?.items || [{ productId: "", quantity: 0, unit: "", notes: "" }],
+    notes: item?.notes || "",
+    status: item?.status || "draft",
+  };
+
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
+
+  // If user is Dapur User (Akunting or Ahli Gizi) and creating new PR, lock dapurId
+  useEffect(() => {
+    if (!item && lockedDapurId && formData.dapurId !== lockedDapurId) {
+      setFormData((prev) => ({ ...prev, dapurId: lockedDapurId }));
+    }
+  }, [item, lockedDapurId]);
+
+  // If user is Koperasi and creating new PR, auto-select first related dapur
+  useEffect(() => {
+    if (!item && isKoperasiUser && relatedDapurs.length > 0 && !formData.dapurId) {
+      setFormData((prev) => ({ ...prev, dapurId: relatedDapurs[0]._id }));
+    }
+  }, [item, isKoperasiUser, relatedDapurs, formData.dapurId]);
+
+  // If only one dapur is available in the Select and dapurId is empty, auto-select it
+  useEffect(() => {
+    const availableDapurs =
+      isDapurUser && !item
+        ? dapurs.filter((d: any) => d._id === lockedDapurId)
+        : isKoperasiUser && !item
+        ? relatedDapurs
+        : dapurs;
+    if (!formData.dapurId && availableDapurs.length === 1) {
+      setFormData((prev) => ({ ...prev, dapurId: availableDapurs[0]._id }));
+    }
+  }, [dapurs, isDapurUser, isKoperasiUser, item, lockedDapurId, relatedDapurs, formData.dapurId]);
+
+  useEffect(() => {
+    if (item) {
+      setFormData({
+        dapurId: item.dapurId || lockedDapurId || "",
+        requiredDate: item.requiredDate
+          ? new Date(item.requiredDate).toISOString().split("T")[0]
+          : "",
+        items: item.items || [
+          { productId: "", quantity: 0, unit: "", notes: "" },
+        ],
+        notes: item.notes || "",
+        status: item.status || "draft",
+      });
+    }
+  }, [item, lockedDapurId]);
+
+  useEffect(() => {
+    if (!formData.dapurId && dapurs && dapurs.length === 1) {
+      setFormData((prev) => ({ ...prev, dapurId: dapurs[0]._id }));
+    }
+  }, [dapurs]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit({
+      ...formData,
+      requiredDate: new Date(formData.requiredDate),
+    });
+  };
+
+  const addItem = () => {
+    setFormData((prev) => ({
+      ...prev,
+      items: [
+        ...prev.items,
+        { productId: "", quantity: 0, unit: "", notes: "" },
+      ],
+    }));
+  };
+
+  const removeItem = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.filter((_, i) => i !== index),
+    }));
+  };
+
+  const updateItem = (index: number, field: string, value: any) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.map((item, i) => {
+        if (i === index) {
+          const updatedItem = { ...item, [field]: value };
+          
+          // Auto-fill unit when product is selected
+          if (field === "productId" && value) {
+            const selectedProduct = products.find((p: any) => p._id === value);
+            if (selectedProduct && selectedProduct.unit) {
+              updatedItem.unit = selectedProduct.unit;
+            }
+          }
+          
+          return updatedItem;
+        }
+        return item;
+      }),
+    }));
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label>Dapur *</Label>
+          {isDapurUser && !item && userDapur ? (
+            // For dapur users, show their own dapur as disabled input
+            <Input
+              value={userDapur.name}
+              readOnly
+              disabled
+              className="bg-muted"
+            />
+          ) : isKoperasiUser && !item && relatedDapurs.length > 0 ? (
+            // For koperasi users, show related dapurs as disabled input
+            <Input
+              value={relatedDapurs.map(d => d.name).join(", ")}
+              readOnly
+              disabled
+              className="bg-muted"
+              title={`Related dapurs: ${relatedDapurs.map(d => d.name).join(", ")}`}
+            />
+          ) : (
+            <Select
+              value={formData.dapurId}
+              onValueChange={(value) =>
+                setFormData((prev) => ({ ...prev, dapurId: value }))
+              }
+              disabled={isDapurUser && !item}
+            >
+              <SelectTrigger disabled={isDapurUser && !item}>
+                <SelectValue placeholder="Select dapur" />
+              </SelectTrigger>
+              <SelectContent>
+                {(isDapurUser && !item
+                  ? dapurs.filter((d: any) => d._id === lockedDapurId)
+                  : isKoperasiUser && !item
+                  ? relatedDapurs
+                  : dapurs
+                ).map((dapur: Dapur) => (
+                  <SelectItem key={dapur._id} value={dapur._id!}>
+                    {dapur.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+        <div>
+          <Label>Required Date *</Label>
+          <Input
+            type="date"
+            value={formData.requiredDate}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, requiredDate: e.target.value }))
+            }
+            required
+          />
+        </div>
+        <div>
+          <Label>Status *</Label>
+          <Select
+            value={formData.status}
+            onValueChange={(value) =>
+              setFormData((prev) => ({ ...prev, status: value }))
+            }
+            disabled={item?.status === "converted"}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="draft">Draft</SelectItem>
+              <SelectItem value="submitted">Submitted</SelectItem>
+              <SelectItem value="approved">Approved</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
+              <SelectItem value="converted">Converted</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div>
+        <div className="flex justify-between items-center mb-4">
+          <Label>Items</Label>
+          <Button type="button" onClick={addItem} size="sm">
+            <Plus className="mr-2 h-4 w-4" />
+            Add Item
+          </Button>
+        </div>
+
+        <div className="space-y-3">
+          {formData.items.map((item: any, index: number) => {
+            return (
+              <div key={index} className="grid grid-cols-6 gap-2 items-end">
+                <div>
+                  <Label>Product</Label>
+                  <Select
+                    value={item.productId || ""}
+                    onValueChange={(value) => updateItem(index, "productId", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select product" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {products.map((product: any) => (
+                        <SelectItem key={product._id} value={product._id}>
+                          {product.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+              <div>
+                <Label>Quantity</Label>
+                <Input
+                  type="number"
+                  value={item.quantity}
+                  onChange={(e) =>
+                    updateItem(index, "quantity", parseFloat(e.target.value))
+                  }
+                />
+              </div>
+
+              <div>
+                <Label>Unit</Label>
+                <Input
+                  value={item.unit}
+                  onChange={(e) => updateItem(index, "unit", e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Notes</Label>
+                <Input
+                  value={item.notes}
+                  onChange={(e) => updateItem(index, "notes", e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Suppliers</Label>
+                <div className="min-h-[40px] p-2 border rounded-md bg-gray-50">
+                  {item.productId ? (
+                    (() => {
+                      const supplierNames = getProductSupplierNames(item.productId);
+                      console.log('PurchaseRequestForm: Rendering suppliers for product:', item.productId);
+                      console.log('PurchaseRequestForm: Supplier names:', supplierNames);
+                      if (supplierNames.length > 0) {
+                        return (
+                          <div className="flex flex-wrap gap-1">
+                            {supplierNames.map((name, idx) => (
+                              <Badge key={idx} variant="outline" className="text-xs max-w-full">
+                                <span className="truncate block" title={name}>
+                                  {name}
+                                </span>
+                              </Badge>
+                            ))}
+                          </div>
+                        );
+                      }
+                      return (
+                        <span className="text-xs text-gray-400">No suppliers</span>
+                      );
+                    })()
+                  ) : (
+                    <span className="text-xs text-gray-400">Select product first</span>
+                  )}
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={() => removeItem(index)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          );
+        })}
+        </div>
+      </div>
+
+      <div>
+        <Label>Notes</Label>
+        <Input
+          value={formData.notes}
+          onChange={(e) =>
+            setFormData((prev) => ({ ...prev, notes: e.target.value }))
+          }
+        />
+      </div>
+
+      <div className="flex space-x-2">
+        <Button type="submit" className="flex-1">
+          {item ? "Update" : "Create"} Purchase Request
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          className="flex-1"
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+const PurchaseOrderForm = ({
+  item,
+  convertFromPRData,
+  products,
+  suppliers,
+  dapurs,
+  koperasis,
+  purchaseRequests,
+  onSubmit,
+  onClose,
+}: any) => {
+  
+  // Helper function to get supplier names for a product
+  const getProductSupplierNames = (productId: string) => {
+    const product = products.find((p: any) => p._id === productId);
+    if (!product || !product.supplierIds || product.supplierIds.length === 0) {
+      return [];
+    }
+    
+    // Debug logging
+    console.log('PurchaseOrderForm - getProductSupplierNames: Product found:', product.name);
+    console.log('PurchaseOrderForm - getProductSupplierNames: Supplier IDs:', product.supplierIds);
+    console.log('PurchaseOrderForm - getProductSupplierNames: Available suppliers:', suppliers?.length || 0);
+    
+    // Check if suppliers data is available
+    if (!suppliers || suppliers.length === 0) {
+      console.warn('PurchaseOrderForm - getProductSupplierNames: No suppliers data available');
+      return product.supplierIds.map(id => `Supplier ${id.substring(0, 8)}...`);
+    }
+    
+    return product.supplierIds.map((supplierId: string) => {
+      const supplier = suppliers.find((s: any) => s._id === supplierId);
+      console.log('PurchaseOrderForm - getProductSupplierNames: Looking for supplier ID:', supplierId);
+      console.log('PurchaseOrderForm - getProductSupplierNames: Supplier found:', supplier?.name || 'NOT FOUND');
+      
+      if (!supplier) {
+        console.warn(`PurchaseOrderForm - getProductSupplierNames: Supplier not found for ID: ${supplierId}`);
+        return `Supplier ${supplierId.substring(0, 8)}...`;
+      }
+      
+      return supplier.name;
+    });
+  };
+  const { toast } = useToast();
+  const { user } = useAuth();
+
+  // Debug logging
+
+  if (products && products.length > 0) {
+    console.log('PurchaseOrderForm: First product structure:', {
+      id: products[0]._id,
+      name: products[0].name,
+      category: products[0].category
+    });
+  }
+  if (item?.items && item.items.length > 0) {
+    console.log('PurchaseOrderForm: First item structure:', {
+      productId: item.items[0].productId,
+      productName: item.items[0].productName,
+      quantity: item.items[0].quantity,
+      unit: item.items[0].unit
+    });
+    
+    // Log semua items untuk debugging
+    item.items.forEach((item, index) => {
+      console.log(`PurchaseOrderForm: Item ${index}:`, {
+        productId: item.productId,
+        productName: item.productName,
+        quantity: item.quantity,
+        unit: item.unit
+      });
+    });
+  }
+
+  // Check if user is from dapur (akunting or ahligizi)
+  const isDapurUser =
+    (user?.role === "akunting" || user?.role === "ahligizi") &&
+    user?.entityType === "dapur";
+
+  // Check if user is from koperasi
+  const isKoperasiUser = user?.entityType === "koperasi";
+
+  const INITIAL_FORM_DATA = {
+    supplierId: "",
+    orderDate: "",
+    expectedDate: "",
+    items: (() => {
+      if (convertFromPRData?.items) {
+        // Process convertFromPRData items to include supplier data
+        return convertFromPRData.items.map((item: any) => {
+          const baseItem = {
+            productId: item.productId,
+            quantity: item.quantity,
+            unit: item.unit,
+            unitPrice: 0,
+            totalPrice: 0,
+            receivedQuantity: 0,
+          };
+
+          // Add supplier data from product
+          const product = products.find((p: any) => p._id === item.productId);
+          if (product && product.supplierIds && product.supplierIds.length > 0) {
+            return {
+              ...baseItem,
+              supplierId: product.supplierIds[0],
+              supplierName: product.supplierNames?.[0] || `Supplier ${product.supplierIds[0].substring(0, 8)}...`
+            };
+          }
+
+          return baseItem;
+        });
+      }
+      return [
+        {
+          productId: "",
+          quantity: 0,
+          unit: "",
+          unitPrice: 0,
+          totalPrice: 0,
+          receivedQuantity: 0,
+        },
+      ];
+    })(),
+    paymentTerms: "NET 30",
+    deliveryAddress: "",
+    createdFromPRId: convertFromPRData?.createdFromPRId || "",
+    taxPercent: "",
+  };
+
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
+
+  // Update formData when products or convertFromPRData changes
+  useEffect(() => {
+    if (convertFromPRData?.items && products.length > 0) {
+      const processedItems = convertFromPRData.items.map((item: any) => {
+        const baseItem = {
+          productId: item.productId,
+          quantity: item.quantity,
+          unit: item.unit,
+          unitPrice: 0,
+          totalPrice: 0,
+          receivedQuantity: 0,
+        };
+
+        // Add supplier data from product
+        const product = products.find((p: any) => p._id === item.productId);
+        if (product && product.supplierIds && product.supplierIds.length > 0) {
+          const supplierId = product.supplierIds[0];
+          
+          // Try to get supplier name from multiple sources
+          let supplierName = "";
+          
+          // First, try from product's supplierNames
+          if (product.supplierNames && product.supplierNames.length > 0) {
+            supplierName = product.supplierNames[0];
+          }
+          
+          // If not found, try to find from suppliers array
+          if (!supplierName && suppliers && suppliers.length > 0) {
+            const supplier = suppliers.find((s: any) => s._id === supplierId);
+            if (supplier) {
+              supplierName = supplier.name;
+            }
+          }
+          
+          // Fallback to supplier ID if name not found
+          if (!supplierName) {
+            supplierName = `Supplier ${supplierId.substring(0, 8)}...`;
+          }
+          
+          return {
+            ...baseItem,
+            supplierId: supplierId,
+            supplierName: supplierName
+          };
+        }
+
+        return baseItem;
+      });
+
+      setFormData(prev => ({
+        ...prev,
+        items: processedItems,
+        createdFromPRId: convertFromPRData.createdFromPRId || "",
+      }));
+
+      console.log('PurchaseOrderForm: ConvertFromPRData - Processed items with supplier data:', {
+        convertFromPRDataItems: convertFromPRData.items,
+        processedItems: processedItems,
+        products: products.map((p: any) => ({ id: p._id, name: p.name, supplierIds: p.supplierIds, supplierNames: p.supplierNames }))
+      });
+    }
+  }, [convertFromPRData, products]);
+
+  // Auto-populate form with PR items when createdFromPRId is present
+  useEffect(() => {
+    if (item?.createdFromPRId) {
+      handlePRChange(item.createdFromPRId);
+    }
+  }, [item?.createdFromPRId]);
+
+  const handlePRChange = (prId: string) => {
+    const pr = purchaseRequests.find((p) => p._id === prId);
+    if (pr) {
+      // Process PR items to include supplier data from products
+      const processedItems = pr.items.map((item) => {
+        const baseItem = {
+          productId: item.productId,
+          quantity: item.quantity,
+          unit: item.unit,
+          unitPrice: isDapurUser ? 0 : 0,
+          totalPrice: isDapurUser ? 0 : 0,
+          receivedQuantity: 0,
+        };
+
+        // Add supplier data from product
+        const product = products.find((p: any) => p._id === item.productId);
+        if (product && product.supplierIds && product.supplierIds.length > 0) {
+          const supplierId = product.supplierIds[0];
+          
+          // Try to get supplier name from multiple sources
+          let supplierName = "";
+          
+          // First, try from product's supplierNames
+          if (product.supplierNames && product.supplierNames.length > 0) {
+            supplierName = product.supplierNames[0];
+          }
+          
+          // If not found, try to find from suppliers array
+          if (!supplierName && suppliers && suppliers.length > 0) {
+            const supplier = suppliers.find((s: any) => s._id === supplierId);
+            if (supplier) {
+              supplierName = supplier.name;
+            }
+          }
+          
+          // Fallback to supplier ID if name not found
+          if (!supplierName) {
+            supplierName = `Supplier ${supplierId.substring(0, 8)}...`;
+          }
+          
+          return {
+            ...baseItem,
+            supplierId: supplierId,
+            supplierName: supplierName
+          };
+        }
+
+        return baseItem;
+      });
+
+      setFormData((prev) => ({
+        ...prev,
+        createdFromPRId: prId,
+        items: processedItems,
+      }));
+
+      console.log('PurchaseOrderForm: PR Change - Processed items with supplier data:', {
+        prItems: pr.items,
+        processedItems: processedItems,
+        products: products.map((p: any) => ({ id: p._id, name: p.name, supplierIds: p.supplierIds, supplierNames: p.supplierNames }))
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (item) {
+      // Process items to ensure supplier data is preserved
+      const processedItems = (item.items || []).map((poItem: any) => {
+        // If item doesn't have supplierId, try to get it from the product
+        if (!poItem.supplierId && poItem.productId) {
+          const product = products.find((p: any) => p._id === poItem.productId);
+          if (product && product.supplierIds && product.supplierIds.length > 0) {
+            const supplierId = product.supplierIds[0];
+            
+            // Try to get supplier name from multiple sources
+            let supplierName = "";
+            
+            // First, try from product's supplierNames
+            if (product.supplierNames && product.supplierNames.length > 0) {
+              supplierName = product.supplierNames[0];
+            }
+            
+            // If not found, try to find from suppliers array
+            if (!supplierName && suppliers && suppliers.length > 0) {
+              const supplier = suppliers.find((s: any) => s._id === supplierId);
+              if (supplier) {
+                supplierName = supplier.name;
+              }
+            }
+            
+            // Fallback to supplier ID if name not found
+            if (!supplierName) {
+              supplierName = `Supplier ${supplierId.substring(0, 8)}...`;
+            }
+            
+            return {
+              ...poItem,
+              supplierId: supplierId,
+              supplierName: supplierName
+            };
+          }
+        }
+        return poItem;
+      });
+
+      setFormData({
+        supplierId: item.supplierId || "",
+        orderDate: item.orderDate
+          ? new Date(item.orderDate).toISOString().split("T")[0]
+          : new Date().toISOString().split("T")[0], // Default to today for dapur
+        expectedDate: item.expectedDate
+          ? new Date(item.expectedDate).toISOString().split("T")[0]
+          : "",
+        items: processedItems.length > 0 ? processedItems : [
+          {
+            productId: "",
+            quantity: 0,
+            unit: "",
+            unitPrice: 0,
+            totalPrice: 0,
+            receivedQuantity: 0,
+          },
+        ],
+        paymentTerms: item.paymentTerms || "NET 30",
+        deliveryAddress: item.deliveryAddress || "",
+        createdFromPRId: item.createdFromPRId || "",
+        taxPercent: item.taxPercent ? item.taxPercent.toString() : "",
+      });
+
+      console.log('PurchaseOrderForm: Edit PO - Processed items with supplier data:', {
+        originalItems: item.items,
+        processedItems: processedItems,
+        products: products.map((p: any) => ({ id: p._id, name: p.name, supplierIds: p.supplierIds, supplierNames: p.supplierNames }))
+      });
+    }
+  }, [item, products]);
+
+  useEffect(() => {
+    if (
+      !isDapurUser &&
+      !formData.supplierId &&
+      suppliers &&
+      suppliers.length === 1
+    ) {
+      setFormData((prev) => ({ ...prev, supplierId: suppliers[0]._id }));
+    }
+  }, [suppliers, isDapurUser]);
+
+  const calculateTotals = () => {
+    const subtotal = formData.items.reduce(
+      (sum, item) => sum + (item.totalPrice || 0),
+      0
+    );
+    const taxPercent = parseFloat(formData.taxPercent) || 0;
+    const tax = (subtotal * taxPercent) / 100;
+    return { subtotal, tax, total: subtotal + tax };
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Different validation for dapur vs non-dapur users
+    if (!isDapurUser) {
+      // Full validation for non-dapur users (removed supplier requirement)
+      // Supplier selection is now optional and can be done later
+      if (!formData.items || formData.items.length === 0) {
+        toast({
+          title: "Error",
+          description: "Minimal 1 item harus diisi.",
+          variant: "destructive",
+        });
+        return;
+      }
+      for (let i = 0; i < formData.items.length; i++) {
+        const item = formData.items[i];
+        if (
+          !item.productId ||
+          !item.unit ||
+          !item.quantity ||
+          item.quantity <= 0
+        ) {
+          toast({
+            title: "Error",
+            description: `Item ke-${i + 1} belum lengkap (produk, unit, quantity).`,
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+      const { subtotal, tax, total } = calculateTotals();
+      
+      // Determine supplier from items (use the most common supplier or first supplier)
+      let poSupplierId = "";
+      let poSupplierName = "";
+      
+      if (formData.items && formData.items.length > 0) {
+        // Count supplier occurrences
+        const supplierCounts: { [key: string]: number } = {};
+        const supplierNames: { [key: string]: string } = {};
+        
+        formData.items.forEach((item: any) => {
+          if (item.supplierId) {
+            supplierCounts[item.supplierId] = (supplierCounts[item.supplierId] || 0) + 1;
+            supplierNames[item.supplierId] = item.supplierName || `Supplier ${item.supplierId.substring(0, 8)}...`;
+          }
+        });
+        
+        // Find the most common supplier
+        const mostCommonSupplier = Object.keys(supplierCounts).reduce((a, b) => 
+          supplierCounts[a] > supplierCounts[b] ? a : b, "");
+        
+        if (mostCommonSupplier) {
+          poSupplierId = mostCommonSupplier;
+          poSupplierName = supplierNames[mostCommonSupplier];
+          
+          console.log('PurchaseOrderForm: Determined PO supplier:', {
+            supplierId: poSupplierId,
+            supplierName: poSupplierName,
+            supplierCounts,
+            totalItems: formData.items.length
+          });
+        }
+      }
+      
+      onSubmit({
+        ...formData,
+        expectedDate: new Date(formData.expectedDate),
+        taxPercent: parseFloat(formData.taxPercent) || 0,
+        // Set supplier from items (most common supplier)
+        supplierId: poSupplierId,
+        supplierName: poSupplierName,
+        paymentTerms: formData.paymentTerms || "NET 30",
+        deliveryAddress: formData.deliveryAddress || "",
+        subtotal,
+        tax,
+        total,
+      });
+    } else {
+      // Simplified validation for dapur users
+      if (!formData.orderDate) {
+        toast({
+          title: "Error",
+          description: "Order date harus diisi.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (!formData.expectedDate) {
+        toast({
+          title: "Error",
+          description: "Delivery date harus diisi.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (!formData.items || formData.items.length === 0) {
+        toast({
+          title: "Error",
+          description: "Minimal 1 item harus diisi.",
+          variant: "destructive",
+        });
+        return;
+      }
+      for (let i = 0; i < formData.items.length; i++) {
+        const item = formData.items[i];
+        if (
+          !item.productId ||
+          !item.unit ||
+          !item.quantity ||
+          item.quantity <= 0
+        ) {
+          toast({
+            title: "Error",
+            description: `Item ke-${i + 1} belum lengkap (produk, unit, quantity).`,
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+      onSubmit({
+        ...formData,
+        orderDate: new Date(formData.orderDate),
+        expectedDate: new Date(formData.expectedDate),
+        // Set default values for dapur
+        supplierId: "",
+        paymentTerms: "NET 30",
+        deliveryAddress: "",
+        taxPercent: "0",
+        subtotal: 0,
+        tax: 0,
+        total: 0,
+      });
+    }
+  };
+
+  const addItem = () => {
+    setFormData((prev) => ({
+      ...prev,
+      items: [
+        ...prev.items,
+        {
+          productId: "",
+          quantity: 0,
+          unit: "",
+          unitPrice: isDapurUser ? 0 : 0,
+          totalPrice: isDapurUser ? 0 : 0,
+          receivedQuantity: 0,
+        },
+      ],
+    }));
+  };
+
+  const removeItem = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.filter((_, i) => i !== index),
+    }));
+  };
+
+  const updateItem = (index: number, field: string, value: any) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.map((item, i) => {
+        if (i === index) {
+          const updatedItem = { ...item, [field]: value };
+          
+          // Auto-fill unit and supplier when product is selected
+          if (field === "productId" && value) {
+            const selectedProduct = products.find((p: any) => p._id === value);
+            if (selectedProduct) {
+              // Auto-fill unit
+              if (selectedProduct.unit) {
+                updatedItem.unit = selectedProduct.unit;
+              }
+              
+              // Auto-fill supplier from product's supplierIds (supplier sudah menempel di product)
+              if (selectedProduct.supplierIds && selectedProduct.supplierIds.length > 0) {
+                // Use the first supplier from the product's supplierIds
+                const supplierId = selectedProduct.supplierIds[0];
+                updatedItem.supplierId = supplierId;
+                
+                // Try to get supplier name from multiple sources
+                let supplierName = "";
+                
+                // First, try from product's supplierNames
+                if (selectedProduct.supplierNames && selectedProduct.supplierNames.length > 0) {
+                  supplierName = selectedProduct.supplierNames[0];
+                }
+                
+                // If not found, try to find from suppliers array
+                if (!supplierName && suppliers && suppliers.length > 0) {
+                  const supplier = suppliers.find((s: any) => s._id === supplierId);
+                  if (supplier) {
+                    supplierName = supplier.name;
+                  }
+                }
+                
+                // Fallback to supplier ID if name not found
+                if (!supplierName) {
+                  supplierName = `Supplier ${supplierId.substring(0, 8)}...`;
+                }
+                
+                updatedItem.supplierName = supplierName;
+                
+                console.log('PurchaseOrderForm: Auto-filled supplier from product:', {
+                  productName: selectedProduct.name,
+                  supplierId: updatedItem.supplierId,
+                  supplierName: updatedItem.supplierName,
+                  allSupplierIds: selectedProduct.supplierIds,
+                  allSupplierNames: selectedProduct.supplierNames,
+                  foundFromSuppliersArray: suppliers?.find((s: any) => s._id === supplierId)?.name
+                });
+              }
+            }
+          }
+          
+          // Only calculate total price for non-dapur users
+          if (!isDapurUser && (field === "quantity" || field === "unitPrice")) {
+            updatedItem.totalPrice =
+              updatedItem.quantity * updatedItem.unitPrice;
+          }
+          return updatedItem;
+        }
+        return item;
+      }),
+    }));
+  };
+
+  const { subtotal, tax, total } = calculateTotals();
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-3 gap-4">
+        <div>
+          <Label>Order Date *</Label>
+          <Input
+            type="date"
+            value={formData.orderDate}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                orderDate: e.target.value,
+              }))
+            }
+            required
+          />
+        </div>
+        <div>
+          <Label>Expected Date *</Label>
+          <Input
+            type="date"
+            value={formData.expectedDate}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                expectedDate: e.target.value,
+              }))
+            }
+            required
+          />
+        </div>
+        <div>
+          <Label>Delivery Address</Label>
+          <Input
+            value={formData.deliveryAddress}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                deliveryAddress: e.target.value,
+              }))
+            }
+          />
+        </div>
+      </div>
+
+      <div>
+        <Label>Tax Percent</Label>
+        <Input
+          type="number"
+          step="0.01"
+          value={formData.taxPercent}
+          onChange={(e) =>
+            setFormData((prev) => ({
+              ...prev,
+              taxPercent: e.target.value,
+            }))
+          }
+        />
+      </div>
+
+      <div>
+        <div className="flex justify-between items-center mb-4">
+          <Label>Items</Label>
+          <Button type="button" onClick={addItem} size="sm">
+            <Plus className="mr-2 h-4 w-4" />
+            Add Item
+          </Button>
+        </div>
+
+        <div className="space-y-3">
+          {formData.items.map((item: any, index: number) => {
+            // Enhanced debugging untuk product lookup
+            console.log(`PurchaseOrderForm: Item ${index} - Product ID:`, {
+              itemProductId: item.productId,
+              itemProductIdType: typeof item.productId,
+              itemProductIdLength: item.productId?.length
+            });
+            
+            console.log(`PurchaseOrderForm: Item ${index} - Available Products:`, {
+              totalProducts: products?.length || 0,
+              sampleProductIds: products?.slice(0, 5).map(p => ({
+                id: p._id,
+                idType: typeof p._id,
+                idLength: p._id?.length,
+                name: p.name
+              }))
+            });
+            
+            // Try multiple ways to find the product
+            let product = products.find((p: any) => p._id === item.productId);
+            
+            // If not found, try with string conversion
+            if (!product && item.productId) {
+              product = products.find((p: any) => String(p._id) === String(item.productId));
+            }
+            
+            // If still not found, try with ObjectId comparison
+            if (!product && item.productId) {
+              product = products.find((p: any) => p._id?.toString() === item.productId?.toString());
+            }
+            
+            // If still not found, try with numeric ID comparison (for legacy data)
+            if (!product && item.productId) {
+              product = products.find((p: any) => {
+                // Check if product has a numeric ID field
+                if (p.id && p.id.toString() === item.productId.toString()) {
+                  return true;
+                }
+                // Check if product has a numeric _id field
+                if (p._id && typeof p._id === 'number' && p._id.toString() === item.productId.toString()) {
+                  return true;
+                }
+                // Check if product has a productId field
+                if (p.productId && p.productId.toString() === item.productId.toString()) {
+                  return true;
+                }
+                // Check if product has a code field
+                if (p.code && p.code.toString() === item.productId.toString()) {
+                  return true;
+                }
+                return false;
+              });
+            }
+            
+            // If still not found, try to find by name (fallback)
+            if (!product && item.productName) {
+              product = products.find((p: any) => 
+                p.name && p.name.toLowerCase() === item.productName.toLowerCase()
+              );
+            }
+            
+            console.log(`PurchaseOrderForm: Item ${index} - Product lookup result:`, {
+              productId: item.productId,
+              productFound: !!product,
+              productName: product?.name,
+              productIdMatched: product?._id,
+              itemProductName: item.productName
+            });
+            
+            return (
+              <div
+                key={index}
+                className={`grid gap-2 items-end ${!isDapurUser ? "grid-cols-8" : "grid-cols-6"}`}
+              >
+                <div>
+                  <Label>Product *</Label>
+                  <Select
+                    value={item.productId || ""}
+                    onValueChange={(value) => updateItem(index, "productId", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select product" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {products.map((product: any) => (
+                        <SelectItem key={product._id} value={product._id}>
+                          {product.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+              <div>
+                <Label>Quantity</Label>
+                <Input
+                  type="number"
+                  value={item.quantity}
+                  onChange={(e) =>
+                    updateItem(index, "quantity", parseFloat(e.target.value))
+                  }
+                />
+              </div>
+
+              <div>
+                <Label>Unit</Label>
+                <Input
+                  value={item.unit}
+                  onChange={(e) => updateItem(index, "unit", e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Supplier</Label>
+                <div className="min-h-[40px] p-2 border rounded-md bg-gray-50">
+                  {item.supplierName ? (
+                    <div className="flex items-center">
+                      <Badge variant="secondary" className="text-sm max-w-full">
+                        <span className="truncate block" title={item.supplierName}>
+                          {item.supplierName}
+                        </span>
+                      </Badge>
+                    </div>
+                  ) : item.productId ? (
+                    // Show available suppliers from product
+                    (() => {
+                      const product = products.find((p: any) => p._id === item.productId);
+                      if (product && product.supplierNames && product.supplierNames.length > 0) {
+                        return (
+                          <div className="flex flex-wrap gap-1">
+                            {product.supplierNames.map((name: string, idx: number) => (
+                              <Badge key={idx} variant="outline" className="text-sm max-w-full">
+                                <span className="truncate block" title={name}>
+                                  {name}
+                                </span>
+                              </Badge>
+                            ))}
+                          </div>
+                        );
+                      }
+                      return (
+                        <span className="text-sm text-gray-400">No suppliers</span>
+                      );
+                    })()
+                  ) : (
+                    <span className="text-sm text-gray-400">Select product first</span>
+                  )}
+                </div>
+              </div>
+
+              {!isDapurUser && (
+                <>
+                  <div>
+                    <Label>Unit Price</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={item.unitPrice}
+                      onChange={(e) =>
+                        updateItem(
+                          index,
+                          "unitPrice",
+                          parseFloat(e.target.value)
+                        )
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <Label>Total Price</Label>
+                    <Input
+                      value={
+                        item.totalPrice
+                          ? `Rp ${item.totalPrice.toLocaleString()}`
+                          : "Rp 0"
+                      }
+                      readOnly
+                      className="bg-muted"
+                    />
+                  </div>
+                </>
+              )}
+
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={() => removeItem(index)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          );
+        })}
+        </div>
+      </div>
+
+      {!isDapurUser ? (
+        // Full summary for non-dapur users
+        <div className="space-y-4">
+          {/* Supplier Summary */}
+          <div className="p-4 border rounded-lg bg-blue-50">
+            <Label className="text-sm font-medium text-blue-800">Selected Supplier</Label>
+            <div className="mt-2">
+              {(() => {
+                const supplierCounts: { [key: string]: number } = {};
+                const supplierNames: { [key: string]: string } = {};
+                
+                formData.items.forEach((item: any) => {
+                  if (item.supplierId) {
+                    supplierCounts[item.supplierId] = (supplierCounts[item.supplierId] || 0) + 1;
+                    supplierNames[item.supplierId] = item.supplierName || `Supplier ${item.supplierId.substring(0, 8)}...`;
+                  }
+                });
+                
+                const mostCommonSupplier = Object.keys(supplierCounts).reduce((a, b) => 
+                  supplierCounts[a] > supplierCounts[b] ? a : b, "");
+                
+                if (mostCommonSupplier) {
+                  return (
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary" className="text-sm max-w-full flex-1">
+                        <span className="truncate block" title={supplierNames[mostCommonSupplier]}>
+                          {supplierNames[mostCommonSupplier]}
+                        </span>
+                      </Badge>
+                      <span className="text-sm text-blue-600 flex-shrink-0">
+                        ({supplierCounts[mostCommonSupplier]} items)
+                      </span>
+                    </div>
+                  );
+                }
+                return (
+                  <span className="text-sm text-gray-500">No supplier selected</span>
+                );
+              })()}
+            </div>
+          </div>
+          
+
+          
+          {/* Financial Summary */}
+          <div className="grid grid-cols-3 gap-4 text-right">
+            <div>
+              <Label>Subtotal</Label>
+              <div className="text-lg font-semibold">
+                Rp {subtotal.toLocaleString()}
+              </div>
+            </div>
+            <div>
+              <Label>Tax ({parseFloat(formData.taxPercent) || 0}%)</Label>
+              <div className="text-lg font-semibold">
+                Rp {tax.toLocaleString()}
+              </div>
+            </div>
+            <div>
+              <Label>Total</Label>
+              <div className="text-xl font-bold text-green-600">
+                Rp {total.toLocaleString()}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        // Simple summary for dapur users - just show total items
+        <div className="text-right">
+          <div>
+            <Label>Total Items</Label>
+            <div className="text-xl font-bold text-green-600">
+              {formData.items.length} items
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex space-x-2">
+        <Button type="submit" className="flex-1">
+          {item ? "Update" : "Create"} Purchase Order
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          className="flex-1"
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+const GoodsReceiptForm = ({
+  item,
+  purchaseOrders,
+  suppliers,
+  warehouses,
+  products,
+  goodsReceipts,
+  dapurs,
+  onSubmit,
+  onClose,
+}: any) => {
+  const { user } = useAuth();
+  
+  // Debug logging untuk memastikan props diterima dengan benar
+  console.log('GoodsReceiptForm: Props received:', {
+    item: item ? 'exists' : 'null',
+    purchaseOrdersCount: purchaseOrders?.length || 0,
+    suppliersCount: suppliers?.length || 0,
+    warehousesCount: warehouses?.length || 0,
+    productsCount: products?.length || 0,
+    goodsReceiptsCount: goodsReceipts?.length || 0,
+    dapursCount: dapurs?.length || 0,
+    user: user ? { role: user.role, entityType: user.entityType, entityId: user.entityId } : 'null'
+  });
+  const INITIAL_FORM_DATA = {
+    poId: item?.poId || "",
+    receiptDate: item?.receiptDate
+      ? new Date(item.receiptDate).toISOString().split("T")[0]
+      : "",
+    warehouseId: item?.warehouseId || "",
+    items: item?.items || [
+      {
+        productId: "",
+        quantity: 0,
+        unit: "",
+        receivedQuantity: 0,
+        batchNumber: "",
+        condition: "good",
+      },
+    ],
+    notes: item?.notes || "",
+    status: item?.status || "draft",
+  };
+
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
+
+  function generateGRNNumber(existingNumbers: string[] = []) {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const base = `GRN-${year}${month}-`;
+    const nums = existingNumbers
+      .filter((num) => num.startsWith(base))
+      .map((num) => parseInt(num.replace(base, ""), 10))
+      .filter((n) => !isNaN(n));
+    const next = (nums.length ? Math.max(...nums) : 0) + 1;
+    return `${base}${String(next).padStart(3, "0")}`;
+  }
+
+  const handlePOChange = (poId: string) => {
+    const po = purchaseOrders.find((p) => p._id === poId);
+    if (po) {
+      setFormData((prev) => ({
+        ...prev,
+        poId,
+        items: po.items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          unit: item.unit,
+          receivedQuantity: 0,
+          batchNumber: "",
+          condition: "good", // Default condition
+        })),
+      }));
+    }
+  };
+
+  useEffect(() => {
+    if (item) {
+      setFormData({
+        poId: item.poId || "",
+        receiptDate: item.receiptDate
+          ? new Date(item.receiptDate).toISOString().split("T")[0]
+          : "",
+        warehouseId: item.warehouseId || "",
+        status: item.status || "draft",
+        items: item.items || [
+          {
+            productId: "",
+            quantity: 0,
+            unit: "",
+            receivedQuantity: 0,
+            batchNumber: "",
+            condition: "good",
+          },
+        ],
+        notes: item.notes || "",
+      });
+    }
+  }, [item]);
+
+  useEffect(() => {
+    if (!formData.warehouseId && warehouses && warehouses.length === 1) {
+      setFormData((prev) => ({ ...prev, warehouseId: warehouses[0]._id }));
+    }
+  }, [warehouses, formData.warehouseId]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const grnNumber =
+      item?.grnNumber ||
+      generateGRNNumber((goodsReceipts || []).map((grn) => grn.grnNumber));
+    onSubmit({
+      ...formData,
+      grnNumber,
+      receiptDate: new Date(formData.receiptDate),
+    });
+  };
+
+  const updateItem = (index: number, field: string, value: any) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.map((item, i) => {
+        if (i === index) {
+          const updatedItem = { ...item, [field]: value };
+          
+          // Auto-fill unit when product is selected
+          if (field === "productId" && value) {
+            const selectedProduct = (products || []).find((p: any) => p._id === value);
+            if (selectedProduct && selectedProduct.unit) {
+              updatedItem.unit = selectedProduct.unit;
+            }
+          }
+          
+          return updatedItem;
+        }
+        return item;
+      }),
+    }));
+  };
+
+  // Debug logging untuk memahami masalah dropdown PO
+  console.log('GoodsReceiptForm: purchaseOrders received:', purchaseOrders?.length || 0);
+  console.log('GoodsReceiptForm: user info:', { role: user?.role, entityType: user?.entityType, entityId: user?.entityId });
+  console.log('GoodsReceiptForm: Sample purchaseOrders:', purchaseOrders?.slice(0, 3));
+
+  // Filter PO berdasarkan role dan status
+  const filteredPOs = (purchaseOrders || [])
+    .filter((po) => {
+      console.log('GoodsReceiptForm: Checking PO:', { 
+        poNumber: po.poNumber, 
+        status: po.status, 
+        entityId: po.entityId, 
+        entityType: po.entityType,
+        userRole: user?.role,
+        userEntityType: user?.entityType,
+        userEntityId: user?.entityId
+      });
+
+      // Filter berdasarkan role dan entity
+      if (user?.role === "superadmin") {
+        console.log('GoodsReceiptForm: Superadmin - allowing PO:', po.poNumber);
+        return true; // Superadmin bisa lihat semua
+      }
+      
+      if (user?.entityType === "koperasi") {
+        // Koperasi bisa lihat PO sendiri dan PO untuk supplier
+        const allowed = !po.entityId || po.entityType === "SUPPLIER";
+        console.log('GoodsReceiptForm: Koperasi user - PO allowed:', allowed, 'for PO:', po.poNumber);
+        return allowed;
+      }
+      
+      if (user?.entityType === "dapur") {
+        // Dapur hanya bisa lihat PO sendiri
+        const allowed = po.entityId === user.entityId;
+        console.log('GoodsReceiptForm: Dapur user - PO allowed:', allowed, 'for PO:', po.poNumber);
+        return allowed;
+      }
+      
+      console.log('GoodsReceiptForm: No matching user type - denying PO:', po.poNumber);
+      return false;
+    })
+    .filter((po) => {
+      // Filter berdasarkan status yang bisa di-GRN
+      const allowedStatuses = ["approved", "confirmed", "sent_to_koperasi", "received_by_koperasi"];
+      const allowed = allowedStatuses.includes(po.status);
+      console.log('GoodsReceiptForm: Status check - PO:', po.poNumber, 'Status:', po.status, 'Allowed:', allowed);
+      return allowed;
+    });
+
+  console.log('GoodsReceiptForm: Filtered POs count:', filteredPOs.length);
+  console.log('GoodsReceiptForm: Filtered POs:', filteredPOs.map(po => ({ poNumber: po.poNumber, status: po.status })));
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label>Purchase Order *</Label>
+          <Select value={formData.poId} onValueChange={handlePOChange}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select PO" />
+            </SelectTrigger>
+            <SelectContent>
+              {filteredPOs.length === 0 ? (
+                <SelectItem value="" disabled>
+                  No available Purchase Orders
+                </SelectItem>
+              ) : (
+                filteredPOs.map((po) => {
+                  const supplier = (suppliers || []).find((s) => s._id === po.supplierId);
+                  const dapur = (dapurs || []).find((d) => d._id === po.entityId);
+                  
+                  let source = "";
+                  if (po.entityId && po.entityType === "SUPPLIER") {
+                    source = `For ${supplier?.name || 'Supplier'}`;
+                  } else if (po.entityId) {
+                    source = `From ${dapur?.name || 'Dapur'}`;
+                  } else {
+                    source = `To ${supplier?.name || 'Supplier'}`;
+                  }
+                  
+                  return (
+                    <SelectItem key={po._id} value={po._id!}>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{po.poNumber}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {source} - {po.status} - Rp {po.total?.toLocaleString() || 0}
+                        </span>
+                      </div>
+                    </SelectItem>
+                  );
+                })
+              )}
+            </SelectContent>
+          </Select>
+          {filteredPOs.length === 0 && (
+            <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+              <p className="text-sm text-yellow-800">
+                <strong>No Purchase Orders Available</strong>
+              </p>
+              <p className="text-xs text-yellow-700 mt-1">
+                • Make sure you have Purchase Orders with status: approved, confirmed, sent_to_koperasi, or received_by_koperasi
+              </p>
+              <p className="text-xs text-yellow-700">
+                • Your role ({user?.role}) and entity ({user?.entityType}) may limit which POs you can see
+              </p>
+              <p className="text-xs text-yellow-700">
+                • Total POs in system: {purchaseOrders.length}
+              </p>
+            </div>
+          )}
+          {formData.poId && (
+            <div className="mt-2 text-sm text-muted-foreground">
+              {(() => {
+                const selectedPO = (purchaseOrders || []).find((po) => po._id === formData.poId);
+                if (selectedPO) {
+                  const supplier = (suppliers || []).find((s) => s._id === selectedPO.supplierId);
+                  const dapur = (dapurs || []).find((d) => d._id === selectedPO.entityId);
+                  return (
+                    <div>
+                      <p><strong>Supplier:</strong> {supplier?.name || 'N/A'}</p>
+                      <p><strong>Dapur:</strong> {dapur?.name || 'N/A'}</p>
+                      <p><strong>Total:</strong> Rp {selectedPO.total?.toLocaleString() || 0}</p>
+                      <p><strong>Status:</strong> {selectedPO.status}</p>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+            </div>
+          )}
+        </div>
+        <div>
+          <Label>Receipt Date *</Label>
+          <Input
+            type="date"
+            value={formData.receiptDate}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, receiptDate: e.target.value }))
+            }
+            required
+          />
+        </div>
+        <div>
+          <Label>Warehouse *</Label>
+          <Select
+            value={formData.warehouseId}
+            onValueChange={(value) =>
+              setFormData((prev) => ({ ...prev, warehouseId: value }))
+            }
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select warehouse" />
+            </SelectTrigger>
+            <SelectContent>
+              {(warehouses || []).map((warehouse: Warehouse) => (
+                <SelectItem key={warehouse._id} value={warehouse._id!}>
+                  {warehouse.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label>Status *</Label>
+          <Select
+            value={formData.status}
+            onValueChange={(value) =>
+              setFormData((prev) => ({ ...prev, status: value }))
+            }
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="draft">Draft</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div>
+        <Label>Items</Label>
+        {formData.items.length === 0 ? (
+          <div className="mt-2 p-4 border rounded bg-muted text-center text-muted-foreground">
+            Pilih Purchase Order terlebih dahulu untuk melihat items
+          </div>
+        ) : (
+          <div className="space-y-3 mt-2">
+            {formData.items.map((item: any, index: number) => {
+              const product = products.find((p) => p._id === item.productId);
+              const isOverReceived = item.receivedQuantity > item.quantity;
+              
+              return (
+                <div
+                  key={index}
+                  className={`grid grid-cols-6 gap-2 items-end p-3 border rounded ${
+                    isOverReceived ? 'border-red-200 bg-red-50' : ''
+                  }`}
+                >
+                  <div>
+                    <Label>Product</Label>
+                    <Input
+                      value={product?.name || ""}
+                      readOnly
+                      className="bg-muted"
+                    />
+                  </div>
+                  <div>
+                    <Label>Ordered Qty</Label>
+                    <Input 
+                      value={item.quantity} 
+                      readOnly 
+                      className="bg-muted" 
+                    />
+                  </div>
+                  <div>
+                    <Label>Unit</Label>
+                    <Input 
+                      value={item.unit} 
+                      readOnly 
+                      className="bg-muted" 
+                    />
+                  </div>
+                  <div>
+                    <Label>Received Qty *</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      max={item.quantity * 1.1} // Allow 10% over-receipt
+                      value={item.receivedQuantity}
+                      onChange={(e) =>
+                        updateItem(
+                          index,
+                          "receivedQuantity",
+                          parseFloat(e.target.value) || 0
+                        )
+                      }
+                      className={isOverReceived ? 'border-red-500' : ''}
+                    />
+                    {isOverReceived && (
+                      <p className="text-xs text-red-500 mt-1">
+                        Melebihi quantity yang dipesan
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <Label>Batch Number</Label>
+                    <Input
+                      value={item.batchNumber}
+                      onChange={(e) =>
+                        updateItem(index, "batchNumber", e.target.value)
+                      }
+                      placeholder="Opsional"
+                    />
+                  </div>
+                  <div>
+                    <Label>Condition</Label>
+                    <Select
+                      value={item.condition || "good"}
+                      onValueChange={(value) =>
+                        updateItem(index, "condition", value)
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="good">Good</SelectItem>
+                        <SelectItem value="damaged">Damaged</SelectItem>
+                        <SelectItem value="expired">Expired</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        
+        {/* Summary */}
+        {formData.items.length > 0 && (
+          <div className="mt-4 p-3 border rounded bg-muted">
+            <h4 className="font-medium mb-2">Summary:</h4>
+            <div className="grid grid-cols-3 gap-4 text-sm">
+              <div>
+                <span className="font-medium">Total Items:</span> {formData.items.length}
+              </div>
+              <div>
+                <span className="font-medium">Total Ordered:</span> {formData.items.reduce((sum, item) => sum + (item.quantity || 0), 0)}
+              </div>
+              <div>
+                <span className="font-medium">Total Received:</span> {formData.items.reduce((sum, item) => sum + (item.receivedQuantity || 0), 0)}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <Label>Notes</Label>
+        <Textarea
+          value={formData.notes}
+          onChange={(e) =>
+            setFormData((prev) => ({ ...prev, notes: e.target.value }))
+          }
+          rows={3}
+        />
+      </div>
+
+      <div className="flex space-x-2">
+        <Button type="submit" className="flex-1">
+          {item ? "Update" : "Create"} Goods Receipt Note
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          className="flex-1"
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+
+
+export default PurchaseModule;

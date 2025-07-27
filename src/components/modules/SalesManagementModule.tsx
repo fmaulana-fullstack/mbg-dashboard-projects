@@ -1,0 +1,1287 @@
+// src/components/modules/SalesManagementModule.tsx
+
+import React, { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Plus,
+  Edit,
+  Trash2,
+  FileText,
+  Printer,
+  Eye,
+  Calendar,
+  Truck,
+  TrendingUp,
+  DollarSign,
+  Package,
+  Users,
+  Clock,
+  CheckCircle,
+} from "lucide-react";
+import { toast, useToast } from "@/hooks/use-toast";
+import { getProducts } from "@/services/productService";
+import { getSekolahs } from "@/services/sekolahService";
+import { getDapurs } from "@/services/dapurService";
+import { getKoperasis } from "@/services/koperasiService";
+import { getSuppliers } from "@/services/supplierService";
+import { getPurchaseOrders } from "@/services/purchaseOrderService";
+import { useAuth } from "@/contexts/AuthContext";
+import { usePrinterSettings } from "@/hooks/usePrinterSettings";
+import { useModuleLoading } from "@/hooks/useNavigationLoading";
+import { TableSkeleton } from "@/components/ui/loading";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
+
+// Mock data for sales orders - replace with actual API calls
+interface SalesOrder {
+  _id: string;
+  soNumber: string;
+  targetEntityId: string;
+  targetEntityType: string;
+  targetEntityName: string;
+  orderDate: string;
+  deliveryDate: string;
+  status: 'draft' | 'confirmed' | 'sent_to_dapur' | 'received_by_dapur' | 'completed' | 'cancelled';
+  items: SalesOrderItem[];
+  subtotal: number;
+  tax: number;
+  total: number;
+  deliveryAddress: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string;
+  isActive: boolean;
+  sourcePOId?: string;
+  sentToDapurAt?: string;
+  receivedByDapurAt?: string;
+  statusHistory: StatusHistory[];
+  entityId?: string; // Added for koperasi
+}
+
+interface SalesOrderItem {
+  productId: string;
+  productName: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  totalPrice: number;
+  deliveredQuantity: number;
+}
+
+interface StatusHistory {
+  status: string;
+  by: string;
+  at: string;
+  notes: string;
+}
+
+const SalesManagementModule = () => {
+  const { user } = useAuth();
+  const [salesOrders, setSalesOrders] = useState<SalesOrder[]>([]);
+  const [filteredSalesOrders, setFilteredSalesOrders] = useState<SalesOrder[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
+  const [sekolahList, setSekolahList] = useState<any[]>([]);
+  const [dapurList, setDapurList] = useState<any[]>([]);
+  const [koperasiList, setKoperasiList] = useState<any[]>([]);
+  const [suppliers, setSuppliers] = useState<any[]>([]);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<SalesOrder | null>(null);
+  const [activeTab, setActiveTab] = useState("orders");
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false);
+  const [statusItemEditing, setStatusItemEditing] = useState<SalesOrder | null>(null);
+  const [newStatus, setNewStatus] = useState("");
+  const { toast } = useToast();
+  const [search, setSearch] = useState("");
+  const [detailDialogOpen, setDetailDialogOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<SalesOrder | null>(null);
+  const { printDocument } = usePrinterSettings();
+  const { withModuleLoading } = useModuleLoading("Sales Management");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  useEffect(() => {
+    if (user && salesOrders.length > 0) {
+      if (user.role === "superadmin") {
+        setFilteredSalesOrders(salesOrders);
+        return;
+      }
+      // FIX: Tampilkan SO milik koperasi (entityId === user.entityId)
+      const filtered = salesOrders.filter((so) => {
+        return so.entityId === user.entityId || so.createdBy === user.id;
+      });
+      setFilteredSalesOrders(filtered);
+    } else {
+      setFilteredSalesOrders(salesOrders);
+    }
+  }, [user, salesOrders]);
+
+  useEffect(() => {
+    if (search) {
+      const filtered = filteredSalesOrders.filter((so) =>
+        so.soNumber.toLowerCase().includes(search.toLowerCase()) ||
+        so.targetEntityName.toLowerCase().includes(search.toLowerCase())
+      );
+      setFilteredSalesOrders(filtered);
+    } else {
+      if (user && salesOrders.length > 0) {
+        if (user.role === "superadmin") {
+          setFilteredSalesOrders(salesOrders);
+        } else {
+          // FIX: Gunakan entityId, bukan targetEntityId
+          const filtered = salesOrders.filter((so) => {
+            return so.entityId === user.entityId || so.createdBy === user.id;
+          });
+          setFilteredSalesOrders(filtered);
+        }
+      } else {
+        setFilteredSalesOrders(salesOrders);
+      }
+    }
+  }, [search, salesOrders, user]);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Load all required data
+      const [productsData, sekolahData, dapurData, koperasiData, suppliersData, purchaseOrders] = await Promise.all([
+        getProducts(),
+        getSekolahs(),
+        getDapurs(),
+        getKoperasis(),
+        getSuppliers(),
+        getPurchaseOrders(), // Ambil PO dari backend
+      ]);
+
+      setProducts(productsData);
+      setSekolahList(sekolahData);
+      setDapurList(dapurData);
+      setKoperasiList(koperasiData);
+      setSuppliers(suppliersData);
+
+      // Debug logging for suppliers
+      console.log('SalesManagementModule: Suppliers loaded:', suppliersData?.length || 0);
+      console.log('SalesManagementModule: Sample suppliers:', suppliersData?.slice(0, 3));
+      if (suppliersData && suppliersData.length > 0) {
+        console.log('SalesManagementModule: First supplier structure:', {
+          id: suppliersData[0]._id,
+          name: suppliersData[0].name,
+          entityName: suppliersData[0].entityName
+        });
+      }
+      
+      // Debug logging for products with supplierIds
+      console.log('SalesManagementModule: Products with supplierIds:');
+      productsData?.forEach((product, index) => {
+        if (product.supplierIds && product.supplierIds.length > 0) {
+          console.log(`Product ${index}:`, {
+            name: product.name,
+            supplierIds: product.supplierIds,
+            supplierIdsType: typeof product.supplierIds,
+            isArray: Array.isArray(product.supplierIds)
+          });
+        }
+      });
+
+      // Filter PO yang statusnya received_by_koperasi
+      const soFromPO = purchaseOrders
+        .filter(po => po.status === "received_by_koperasi")
+        .map(po => ({
+          _id: po._id,
+          soNumber: po.poNumber || po._id, // atau generate nomor SO
+          orderDate: (po.orderDate || po.createdAt || new Date()).toISOString(),
+          deliveryDate: (po.expectedDate || po.createdAt || new Date()).toISOString(),
+          status: "confirmed" as const, // atau mapping status sesuai kebutuhan
+          items: po.items.map(item => ({
+            productId: item.productId,
+            productName: "",
+            quantity: item.quantity,
+            unit: item.unit,
+            unitPrice: item.unitPrice || 0,
+            totalPrice: item.totalPrice || 0,
+            deliveredQuantity: 0
+          })),
+          subtotal: po.subtotal || 0,
+          tax: po.tax || 0,
+          total: po.total || 0,
+          deliveryAddress: po.deliveryAddress || "",
+          notes: "",
+          createdAt: (po.createdAt || new Date()).toISOString(),
+          updatedAt: (po.updatedAt || new Date()).toISOString(),
+          createdBy: po.createdBy || "",
+          isActive: po.isActive !== false,
+          entityId: po.targetEntityId, // Koperasi sebagai pemilik SO
+          entityType: "koperasi",
+          entityName: koperasiData.find(k => k._id === po.targetEntityId)?.name || "",
+          targetEntityId: po.entityId, // Dapur sebagai customer
+          targetEntityType: "dapur",
+          targetEntityName: dapurData.find(d => d._id === po.entityId)?.name || "",
+          statusHistory: [],
+          sourcePOId: po._id,
+        }));
+
+      setSalesOrders(soFromPO); // Tampilkan hasil mapping sebagai SO
+
+      setLoading(false);
+    } catch (error) {
+      console.error("Error loading data:", error);
+      setError("Failed to load data. Please try again.");
+      setLoading(false);
+    }
+  };
+
+  const handleCreateItem = () => {
+    setEditingItem(null);
+    setIsFormOpen(true);
+  };
+
+  const handleEditItem = (item: SalesOrder) => {
+    setEditingItem(item);
+    setIsFormOpen(true);
+  };
+
+  const handleDeleteItem = async (item: SalesOrder) => {
+    if (!confirm("Are you sure you want to delete this sales order?")) return;
+
+    try {
+      await withModuleLoading(async () => {
+        // Mock delete - replace with actual API call
+        setSalesOrders(prev => prev.filter(so => so._id !== item._id));
+        toast({
+          title: "Success",
+          description: "Sales order deleted successfully.",
+        });
+      }, "Deleting sales order...");
+    } catch (error) {
+      console.error("Error deleting sales order:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete sales order. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSubmitForm = async (formData: any) => {
+    try {
+      await withModuleLoading(async () => {
+        const dataToSubmit = {
+          ...formData,
+          createdBy: user?.id,
+        };
+
+        if (editingItem) {
+          // Mock update - replace with actual API call
+          setSalesOrders(prev => prev.map(so => 
+            so._id === editingItem._id 
+              ? { ...so, ...dataToSubmit, updatedAt: new Date().toISOString() }
+              : so
+          ));
+          toast({
+            title: "Success",
+            description: "Sales order updated successfully.",
+          });
+        } else {
+          // Mock create - replace with actual API call
+          const newSalesOrder: SalesOrder = {
+            _id: Date.now().toString(),
+            soNumber: `SO-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(salesOrders.length + 1).padStart(3, '0')}`,
+            ...dataToSubmit,
+            status: "draft",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            isActive: true,
+            statusHistory: [
+              {
+                status: "draft",
+                by: user?.id || "system",
+                at: new Date().toISOString(),
+                notes: "Order created",
+              },
+            ],
+          };
+          setSalesOrders(prev => [...prev, newSalesOrder]);
+          toast({
+            title: "Success",
+            description: "Sales order created successfully.",
+          });
+        }
+        setIsFormOpen(false);
+        setEditingItem(null);
+      }, `${editingItem ? "Updating" : "Creating"} sales order...`);
+    } catch (error) {
+      console.error("Error saving sales order:", error);
+      toast({
+        title: "Error",
+        description: "Failed to save sales order. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePrintItem = async (item: SalesOrder) => {
+    try {
+      await printDocument('sales_order', {
+        ...item,
+        entityName: user?.entityName || 'MBG System',
+        customerName: item.targetEntityName,
+      });
+    } catch (error) {
+      console.error('Error printing document:', error);
+      toast({
+        title: "Error",
+        description: "Failed to print document. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleOpenStatusDialog = (item: SalesOrder) => {
+    setStatusItemEditing(item);
+    setNewStatus(item.status);
+    setStatusDialogOpen(true);
+  };
+
+  const handleChangeStatus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!statusItemEditing) return;
+
+    try {
+      await withModuleLoading(async () => {
+        // Mock status update - replace with actual API call
+        setSalesOrders(prev => prev.map(so => 
+          so._id === statusItemEditing._id 
+            ? {
+                ...so,
+                status: newStatus as any,
+                updatedAt: new Date().toISOString(),
+                statusHistory: [
+                  ...so.statusHistory,
+                  {
+                    status: newStatus,
+                    by: user?.id || "system",
+                    at: new Date().toISOString(),
+                    notes: `Status changed to ${newStatus}`,
+                  },
+                ],
+              }
+            : so
+        ));
+        setStatusDialogOpen(false);
+        setStatusItemEditing(null);
+        setNewStatus("");
+      }, "Updating sales order status...");
+      
+      toast({
+        title: "Success",
+        description: "Status updated successfully.",
+      });
+    } catch (error) {
+      console.error("Error updating status:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update status. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleViewDetails = (item: SalesOrder) => {
+    setSelectedItem(item);
+    setDetailDialogOpen(true);
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "draft":
+        return "bg-gray-100 text-gray-800";
+      case "confirmed":
+        return "bg-blue-100 text-blue-800";
+      case "sent_to_dapur":
+        return "bg-yellow-100 text-yellow-800";
+      case "received_by_dapur":
+        return "bg-orange-100 text-orange-800";
+      case "completed":
+        return "bg-green-100 text-green-800";
+      case "cancelled":
+        return "bg-red-100 text-red-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+    }).format(amount);
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("id-ID", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  if (loading) {
+    return <TableSkeleton />;
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">{error}</p>
+          <Button onClick={loadData}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <ErrorBoundary>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold flex items-center gap-3">
+              <Truck className="h-8 w-8 text-primary" />
+              Sales Management
+            </h1>
+            <p className="text-muted-foreground mt-2">
+              Manage sales orders and customer relationships
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary" className="text-sm">
+              {filteredSalesOrders.length} Orders
+            </Badge>
+            <Badge variant="outline" className="text-sm">
+              Active
+            </Badge>
+          </div>
+        </div>
+
+        {/* Quick Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+              <FileText className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{filteredSalesOrders.length}</div>
+              <p className="text-xs text-muted-foreground">
+                +12% from last month
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {formatCurrency(filteredSalesOrders.reduce((sum, so) => sum + so.total, 0))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                +8.1% from last month
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Pending Orders</CardTitle>
+              <Clock className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {filteredSalesOrders.filter(so => so.status === "confirmed" || so.status === "sent_to_dapur").length}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Requires attention
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Completed Orders</CardTitle>
+              <CheckCircle className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {filteredSalesOrders.filter(so => so.status === "completed").length}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                This month
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Main Content */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="orders">Sales Orders</TabsTrigger>
+            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          </TabsList>
+
+          {/* Sales Orders Tab */}
+          <TabsContent value="orders" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Sales Orders
+                </CardTitle>
+                <CardDescription>
+                  Manage and track all sales orders
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex justify-between items-center mb-4">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Search Order Number..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="w-48"
+                    />
+                    <Dialog
+                      open={isFormOpen}
+                      onOpenChange={setIsFormOpen}
+                    >
+                      <DialogTrigger asChild>
+                        <Button onClick={handleCreateItem}>
+                          <Plus className="mr-2 h-4 w-4" />
+                          Create Sales Order
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent
+                        className="max-w-4xl overflow-y-auto"
+                        style={{ maxHeight: "80vh" }}
+                      >
+                        <DialogHeader>
+                          <DialogTitle>
+                            {editingItem ? "Edit" : "Create"} Sales Order
+                          </DialogTitle>
+                        </DialogHeader>
+                        <SalesOrderForm
+                          user={user}
+                          item={editingItem}
+                          products={products}
+                          sekolahList={sekolahList}
+                          dapurList={dapurList}
+                          koperasiList={koperasiList}
+                          suppliers={suppliers}
+                          onSubmit={handleSubmitForm}
+                          onClose={() => setIsFormOpen(false)}
+                        />
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                </div>
+
+                <div className="rounded-md border">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-muted/50">
+                        <tr>
+                          <th className="p-3 text-left font-medium">Order Number</th>
+                          <th className="p-3 text-left font-medium">Customer</th>
+                          <th className="p-3 text-left font-medium">Order Date</th>
+                          <th className="p-3 text-left font-medium">Delivery Date</th>
+                          <th className="p-3 text-left font-medium">Total Amount</th>
+                          <th className="p-3 text-left font-medium">Status</th>
+                          <th className="p-3 text-left font-medium">Created</th>
+                          <th className="p-3 text-left font-medium">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredSalesOrders.map((item) => (
+                          <tr key={item._id} className="border-t">
+                            <td className="p-3">
+                              <div className="font-medium">{item.soNumber}</div>
+                            </td>
+                            <td className="p-3">
+                              <div className="font-medium">{item.targetEntityName}</div>
+                              <div className="text-sm text-muted-foreground">
+                                {item.targetEntityType}
+                              </div>
+                            </td>
+                            <td className="p-3">{formatDate(item.orderDate)}</td>
+                            <td className="p-3">{formatDate(item.deliveryDate)}</td>
+                            <td className="p-3">
+                              <div className="font-medium">{formatCurrency(item.total)}</div>
+                            </td>
+                            <td className="p-3">
+                              <Badge className={getStatusColor(item.status)}>
+                                {item.status.replace(/_/g, ' ')}
+                              </Badge>
+                            </td>
+                            <td className="p-3">{formatDate(item.createdAt)}</td>
+                            <td className="p-3">
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleViewDetails(item)}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleEditItem(item)}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleOpenStatusDialog(item)}
+                                >
+                                  <Calendar className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handlePrintItem(item)}
+                                >
+                                  <Printer className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleDeleteItem(item)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Analytics Tab */}
+          <TabsContent value="analytics" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5" />
+                  Sales Analytics
+                </CardTitle>
+                <CardDescription>
+                  Sales performance and insights
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">Sales by Status</h3>
+                    <div className="space-y-3">
+                      {['draft', 'confirmed', 'sent_to_dapur', 'received_by_dapur', 'completed', 'cancelled'].map(status => {
+                        const count = filteredSalesOrders.filter(so => so.status === status).length;
+                        const percentage = filteredSalesOrders.length > 0 ? (count / filteredSalesOrders.length) * 100 : 0;
+                        return (
+                          <div key={status} className="flex items-center justify-between">
+                            <span className="capitalize">{status.replace(/_/g, ' ')}</span>
+                            <div className="flex items-center gap-2">
+                              <div className="w-20 bg-gray-200 rounded-full h-2">
+                                <div 
+                                  className="bg-primary h-2 rounded-full" 
+                                  style={{ width: `${percentage}%` }}
+                                ></div>
+                              </div>
+                              <span className="text-sm font-medium">{count}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">Revenue Summary</h3>
+                    <div className="space-y-3">
+                      <div className="flex justify-between">
+                        <span>Total Revenue</span>
+                        <span className="font-medium">
+                          {formatCurrency(filteredSalesOrders.reduce((sum, so) => sum + so.total, 0))}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Average Order Value</span>
+                        <span className="font-medium">
+                          {formatCurrency(
+                            filteredSalesOrders.length > 0 
+                              ? filteredSalesOrders.reduce((sum, so) => sum + so.total, 0) / filteredSalesOrders.length 
+                              : 0
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Completed Orders</span>
+                        <span className="font-medium">
+                          {formatCurrency(
+                            filteredSalesOrders
+                              .filter(so => so.status === "completed")
+                              .reduce((sum, so) => sum + so.total, 0)
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+
+        {/* Status Change Dialog */}
+        <Dialog open={statusDialogOpen} onOpenChange={setStatusDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Change Order Status</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleChangeStatus} className="space-y-4">
+              <div>
+                <Label htmlFor="status">New Status</Label>
+                <Select value={newStatus} onValueChange={setNewStatus}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="confirmed">Confirmed</SelectItem>
+                    <SelectItem value="sent_to_dapur">Sent to Dapur</SelectItem>
+                    <SelectItem value="received_by_dapur">Received by Dapur</SelectItem>
+                    <SelectItem value="completed">Completed</SelectItem>
+                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setStatusDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit">Update Status</Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Detail Dialog */}
+        <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
+          <DialogContent className="max-w-4xl">
+            <DialogHeader>
+              <DialogTitle>Sales Order Details</DialogTitle>
+            </DialogHeader>
+            {selectedItem && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium">Order Number</Label>
+                    <p className="text-sm">{selectedItem.soNumber}</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Customer</Label>
+                    <p className="text-sm">{selectedItem.targetEntityName}</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Order Date</Label>
+                    <p className="text-sm">{formatDate(selectedItem.orderDate)}</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Delivery Date</Label>
+                    <p className="text-sm">{formatDate(selectedItem.deliveryDate)}</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Status</Label>
+                    <Badge className={getStatusColor(selectedItem.status)}>
+                      {selectedItem.status.replace(/_/g, ' ')}
+                    </Badge>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Total Amount</Label>
+                    <p className="text-sm font-medium">{formatCurrency(selectedItem.total)}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium">Items</Label>
+                  <div className="mt-2 border rounded-md">
+                    <table className="w-full">
+                      <thead className="bg-muted/50">
+                        <tr>
+                          <th className="p-2 text-left text-sm">Product</th>
+                          <th className="p-2 text-left text-sm">Quantity</th>
+                          <th className="p-2 text-left text-sm">Unit Price</th>
+                          <th className="p-2 text-left text-sm">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selectedItem.items.map((item, index) => (
+                          <tr key={index} className="border-t">
+                            <td className="p-2 text-sm">{item.productName}</td>
+                            <td className="p-2 text-sm">{item.quantity} {item.unit}</td>
+                            <td className="p-2 text-sm">{formatCurrency(item.unitPrice)}</td>
+                            <td className="p-2 text-sm">{formatCurrency(item.totalPrice)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium">Status History</Label>
+                  <div className="mt-2 space-y-2">
+                    {selectedItem.statusHistory.map((history, index) => (
+                      <div key={index} className="flex items-center gap-2 text-sm">
+                        <Badge variant="outline" className="text-xs">
+                          {history.status.replace(/_/g, ' ')}
+                        </Badge>
+                        <span>by {history.by}</span>
+                        <span className="text-muted-foreground">
+                          {formatDate(history.at)}
+                        </span>
+                        {history.notes && (
+                          <span className="text-muted-foreground">- {history.notes}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    </ErrorBoundary>
+  );
+};
+
+// Sales Order Form Component
+const SalesOrderForm = ({
+  user,
+  item,
+  products,
+  sekolahList,
+  dapurList,
+  koperasiList,
+  suppliers,
+  onSubmit,
+  onClose,
+}: any) => {
+  
+  // Helper function to get supplier names for a product
+  const getProductSupplierNames = (productId: string) => {
+    const product = products.find((p: any) => p._id === productId);
+    if (!product || !product.supplierIds || product.supplierIds.length === 0) {
+      return [];
+    }
+    
+    // Debug logging
+    console.log('SalesOrderForm - getProductSupplierNames: Product found:', product.name);
+    console.log('SalesOrderForm - getProductSupplierNames: Supplier IDs:', product.supplierIds);
+    console.log('SalesOrderForm - getProductSupplierNames: Available suppliers:', suppliers?.length || 0);
+    
+    // Check if suppliers data is available
+    if (!suppliers || suppliers.length === 0) {
+      console.warn('SalesOrderForm - getProductSupplierNames: No suppliers data available');
+      return product.supplierIds.map(id => `Supplier ${id.substring(0, 8)}...`);
+    }
+    
+    return product.supplierIds.map((supplierId: string) => {
+      const supplier = suppliers.find((s: any) => s._id === supplierId);
+      console.log('SalesOrderForm - getProductSupplierNames: Looking for supplier ID:', supplierId);
+      console.log('SalesOrderForm - getProductSupplierNames: Supplier found:', supplier?.name || 'NOT FOUND');
+      
+      if (!supplier) {
+        console.warn(`SalesOrderForm - getProductSupplierNames: Supplier not found for ID: ${supplierId}`);
+        return `Supplier ${supplierId.substring(0, 8)}...`;
+      }
+      
+      return supplier.name;
+    });
+  };
+  const [formData, setFormData] = useState({
+    targetEntityId: item?.targetEntityId || "",
+    targetEntityType: item?.targetEntityType || "sekolah",
+    orderDate: item?.orderDate
+      ? new Date(item.orderDate).toISOString().split("T")[0]
+      : new Date().toISOString().split("T")[0],
+    deliveryDate: item?.deliveryDate
+      ? new Date(item.deliveryDate).toISOString().split("T")[0]
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+    deliveryAddress: item?.deliveryAddress || "",
+    items: item?.items || [
+      { productId: "", productName: "", quantity: 0, unit: "", unitPrice: 0, totalPrice: 0, deliveredQuantity: 0 },
+    ],
+    taxPercent: typeof item?.taxPercent === "number" ? item.taxPercent.toString() : "10",
+    notes: item?.notes || "",
+  });
+
+  const calculateTotals = () => {
+    const subtotal = formData.items.reduce((sum: number, item: any) => sum + item.totalPrice, 0);
+    const taxPercent = parseFloat(formData.taxPercent) || 0;
+    const tax = subtotal * (taxPercent / 100);
+    return {
+      subtotal,
+      tax,
+      total: subtotal + tax,
+    };
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const { subtotal, tax, total } = calculateTotals();
+    onSubmit({
+      ...formData,
+      taxPercent: parseFloat(formData.taxPercent) || 0,
+      subtotal,
+      tax,
+      total,
+    });
+  };
+
+  const addItem = () => {
+    setFormData((prev) => ({
+      ...prev,
+      items: [
+        ...prev.items,
+        { productId: "", productName: "", quantity: 0, unit: "", unitPrice: 0, totalPrice: 0, deliveredQuantity: 0 },
+      ],
+    }));
+  };
+
+  const removeItem = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.filter((_: any, i: number) => i !== index),
+    }));
+  };
+
+  const updateItem = (index: number, field: string, value: any) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.map((item: any, i: number) => {
+        if (i === index) {
+          const updatedItem = { ...item, [field]: value };
+          if (field === "productId") {
+            const product = products.find((p: any) => p._id === value);
+            if (product) {
+              updatedItem.productName = product.name;
+              updatedItem.unitPrice = product.price || 0;
+              updatedItem.unit = product.unit || "pcs";
+            }
+          }
+          if (field === "quantity" || field === "unitPrice") {
+            updatedItem.totalPrice = updatedItem.quantity * updatedItem.unitPrice;
+          }
+          return updatedItem;
+        }
+        return item;
+      }),
+    }));
+  };
+
+  const getTargetEntityList = () => {
+    switch (formData.targetEntityType) {
+      case "sekolah":
+        return sekolahList;
+      case "dapur":
+        return dapurList;
+      case "koperasi":
+        return koperasiList;
+      default:
+        return [];
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label htmlFor="targetEntityType">Target Entity Type</Label>
+          <Select
+            value={formData.targetEntityType}
+            onValueChange={(value) => {
+              setFormData((prev) => ({ ...prev, targetEntityType: value, targetEntityId: "" }));
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="sekolah">Sekolah</SelectItem>
+              <SelectItem value="dapur">Dapur</SelectItem>
+              <SelectItem value="koperasi">Koperasi</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <Label htmlFor="targetEntityId">Target Entity</Label>
+          <Select
+            value={formData.targetEntityId}
+            onValueChange={(value) => {
+              setFormData((prev) => ({ ...prev, targetEntityId: value }));
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select entity" />
+            </SelectTrigger>
+            <SelectContent>
+              {getTargetEntityList().map((entity: any) => (
+                <SelectItem key={entity._id} value={entity._id}>
+                  {entity.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <Label htmlFor="orderDate">Order Date</Label>
+          <Input
+            type="date"
+            value={formData.orderDate}
+            onChange={(e) => setFormData((prev) => ({ ...prev, orderDate: e.target.value }))}
+          />
+        </div>
+
+        <div>
+          <Label htmlFor="deliveryDate">Delivery Date</Label>
+          <Input
+            type="date"
+            value={formData.deliveryDate}
+            onChange={(e) => setFormData((prev) => ({ ...prev, deliveryDate: e.target.value }))}
+          />
+        </div>
+      </div>
+
+      <div>
+        <Label htmlFor="deliveryAddress">Delivery Address</Label>
+        <Input
+          value={formData.deliveryAddress}
+          onChange={(e) => setFormData((prev) => ({ ...prev, deliveryAddress: e.target.value }))}
+          placeholder="Enter delivery address"
+        />
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <Label>Items</Label>
+          <Button type="button" variant="outline" size="sm" onClick={addItem}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Item
+          </Button>
+        </div>
+        <div className="space-y-4">
+          {formData.items.map((item: any, index: number) => (
+            <div key={index} className="grid grid-cols-7 gap-4 p-4 border rounded-lg">
+              <div>
+                <Label>Product</Label>
+                <Select
+                  value={item.productId}
+                  onValueChange={(value) => updateItem(index, "productId", value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select product" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {products.map((product: any) => (
+                      <SelectItem key={product._id} value={product._id}>
+                        {product.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Quantity</Label>
+                <Input
+                  type="number"
+                  value={item.quantity}
+                  onChange={(e) => updateItem(index, "quantity", parseFloat(e.target.value) || 0)}
+                  min="0"
+                />
+              </div>
+
+              <div>
+                <Label>Unit</Label>
+                <Input
+                  value={item.unit}
+                  onChange={(e) => updateItem(index, "unit", e.target.value)}
+                  placeholder="pcs, kg, etc"
+                />
+              </div>
+
+              <div>
+                <Label>Unit Price</Label>
+                <Input
+                  type="number"
+                  value={item.unitPrice}
+                  onChange={(e) => updateItem(index, "unitPrice", parseFloat(e.target.value) || 0)}
+                  min="0"
+                />
+              </div>
+
+              <div>
+                <Label>Suppliers</Label>
+                <div className="min-h-[40px] p-2 border rounded-md bg-gray-50">
+                  {item.productId ? (
+                    (() => {
+                      const supplierNames = getProductSupplierNames(item.productId);
+                      console.log('SalesOrderForm: Rendering suppliers for product:', item.productId);
+                      console.log('SalesOrderForm: Supplier names:', supplierNames);
+                      if (supplierNames.length > 0) {
+                        return (
+                          <div className="flex flex-wrap gap-1">
+                            {supplierNames.map((name, idx) => (
+                              <Badge key={idx} variant="outline" className="text-xs max-w-full">
+                                <span className="truncate block" title={name}>
+                                  {name}
+                                </span>
+                              </Badge>
+                            ))}
+                          </div>
+                        );
+                      }
+                      return (
+                        <span className="text-xs text-gray-400">No suppliers</span>
+                      );
+                    })()
+                  ) : (
+                    <span className="text-xs text-gray-400">Select product first</span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <Label>Total Price</Label>
+                <Input
+                  type="number"
+                  value={item.totalPrice}
+                  readOnly
+                  className="bg-muted"
+                />
+              </div>
+
+              <div className="flex items-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => removeItem(index)}
+                  disabled={formData.items.length === 1}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label htmlFor="taxPercent">Tax Percentage (%)</Label>
+          <Input
+            type="number"
+            value={formData.taxPercent}
+            onChange={(e) => setFormData((prev) => ({ ...prev, taxPercent: e.target.value }))}
+            min="0"
+            max="100"
+          />
+        </div>
+
+        <div>
+          <Label>Notes</Label>
+          <Input
+            value={formData.notes}
+            onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
+            placeholder="Additional notes"
+          />
+        </div>
+      </div>
+
+      <div className="bg-muted p-4 rounded-lg">
+        <div className="grid grid-cols-3 gap-4 text-sm">
+          <div>
+            <span className="font-medium">Subtotal:</span>
+            <span className="ml-2">{new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(calculateTotals().subtotal)}</span>
+          </div>
+          <div>
+            <span className="font-medium">Tax:</span>
+            <span className="ml-2">{new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(calculateTotals().tax)}</span>
+          </div>
+          <div>
+            <span className="font-medium">Total:</span>
+            <span className="ml-2">{new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(calculateTotals().total)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit">
+          {item ? "Update" : "Create"} Sales Order
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+export default SalesManagementModule; 
