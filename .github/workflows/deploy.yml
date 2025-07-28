@@ -32,9 +32,30 @@ jobs:
         username: ${{ secrets.VPS_USER }}
         key: ${{ secrets.VPS_SSH_KEY }}
         port: ${{ secrets.VPS_PORT }}
+        debug: true
         script: |
-          # Navigate to web directory (adjust path for your Hestia setup)
-          cd /home/admin/web/mbg.satuvisiraya.com/public_html
+          # Check current directory and find web directory
+          echo "Current user: $(whoami)"
+          echo "Current directory: $(pwd)"
+          echo "Looking for web directories..."
+          find /home -name "mbg.satuvisiraya.com" -type d 2>/dev/null || true
+          find /var/www -name "*mbg*" -type d 2>/dev/null || true
+          
+          # Try common Hestia paths
+          WEB_DIR=""
+          if [ -d "/home/admin/web/mbg.satuvisiraya.com/public_html" ]; then
+            WEB_DIR="/home/admin/web/mbg.satuvisiraya.com/public_html"
+          elif [ -d "/var/www/mbg.satuvisiraya.com" ]; then
+            WEB_DIR="/var/www/mbg.satuvisiraya.com"
+          elif [ -d "/var/www/html" ]; then
+            WEB_DIR="/var/www/html"
+          else
+            echo "❌ Could not find web directory!"
+            exit 1
+          fi
+          
+          echo "Using web directory: $WEB_DIR"
+          cd "$WEB_DIR"
           
           # Backup current deployment
           if [ -d "backup" ]; then rm -rf backup; fi
