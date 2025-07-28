@@ -800,7 +800,7 @@ const DapurDashboard: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <Card
               className="cursor-pointer hover:shadow-md transition-shadow"
-              onClick={() => handleQuickAction("/purchase-request")}
+              onClick={() => handleQuickAction("/purchase")}
             >
               <CardContent className="p-6 text-center">
                 <ShoppingCart className="h-8 w-8 mx-auto mb-2 text-blue-600" />
@@ -839,13 +839,13 @@ const DapurDashboard: React.FC = () => {
 
             <Card
               className="cursor-pointer hover:shadow-md transition-shadow"
-              onClick={() => handleQuickAction("/delivery-note")}
+              onClick={() => handleQuickAction("/invoice")}
             >
               <CardContent className="p-6 text-center">
                 <Truck className="h-8 w-8 mx-auto mb-2 text-orange-600" />
-                <h3 className="font-semibold">Create Delivery</h3>
+                <h3 className="font-semibold">Invoice</h3>
                 <p className="text-sm text-muted-foreground">
-                  Prepare delivery note
+                  Manage invoices
                 </p>
               </CardContent>
             </Card>
