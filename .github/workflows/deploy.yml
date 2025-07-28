@@ -2,97 +2,99 @@ name: Deploy to VPS
 
 on:
   push:
-    branches: [ main, master ]  # Change to your main branch name
-  workflow_dispatch:  # Allows manual trigger
+    branches: [main, master] # Change to your main branch name
+  workflow_dispatch: # Allows manual trigger
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    
+
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20'
-        cache: 'yarn'
-        
-    - name: Install dependencies
-      run: yarn install --frozen-lockfile
-      
-    - name: Build project
-      run: yarn build:prod
-      
-    - name: Deploy to VPS
-      uses: appleboy/ssh-action@v1.0.3
-      with:
-        host: ${{ secrets.VPS_HOST }}
-        username: ${{ secrets.VPS_USER }}
-        key: ${{ secrets.VPS_SSH_KEY }}
-        port: ${{ secrets.VPS_PORT }}
-        debug: true
-        script: |
-          # Check current directory and find web directory
-          echo "Current user: $(whoami)"
-          echo "Current directory: $(pwd)"
-          echo "Looking for web directories..."
-          find /home -name "mbg.satuvisiraya.com" -type d 2>/dev/null || true
-          find /var/www -name "*mbg*" -type d 2>/dev/null || true
-          
-          # Try common Hestia paths
-          WEB_DIR=""
-          if [ -d "/home/mbg/web/mbg.satuvisiraya.com/public_html" ]; then
-            WEB_DIR="/home/mbg/web/mbg.satuvisiraya.com/public_html"
-          elif [ -d "/home/admin/web/mbg.satuvisiraya.com/public_html" ]; then
-            WEB_DIR="/home/admin/web/mbg.satuvisiraya.com/public_html"
-          elif [ -d "/var/www/mbg.satuvisiraya.com" ]; then
-            WEB_DIR="/var/www/mbg.satuvisiraya.com"
-          elif [ -d "/var/www/html" ]; then
-            WEB_DIR="/var/www/html"
-          else
-            echo "❌ Could not find web directory!"
-            exit 1
-          fi
-          
-          echo "Using web directory: $WEB_DIR"
-          cd "$WEB_DIR"
-          
-          # Backup current deployment
-          if [ -d "backup" ]; then rm -rf backup; fi
-          mkdir backup
-          cp -r * backup/ 2>/dev/null || true
-          
-          # Clear current files (except backup)
-          find . -maxdepth 1 ! -name backup ! -name . -exec rm -rf {} +
-          
-    - name: Upload build files
-      uses: appleboy/scp-action@v0.1.7
-      with:
-        host: ${{ secrets.VPS_HOST }}
-        username: ${{ secrets.VPS_USER }}
-        key: ${{ secrets.VPS_SSH_KEY }}
-        port: ${{ secrets.VPS_PORT }}
-        source: "dist/*"
-        target: "/home/mbg/web/mbg.satuvisiraya.com/public_html/"
-        strip_components: 1
-        
-    - name: Set permissions and cleanup
-      uses: appleboy/ssh-action@v1.0.3
-      with:
-        host: ${{ secrets.VPS_HOST }}
-        username: ${{ secrets.VPS_USER }}
-        key: ${{ secrets.VPS_SSH_KEY }}
-        port: ${{ secrets.VPS_PORT }}
-        script: |
-          cd /home/mbg/web/mbg.satuvisiraya.com/public_html
-          
-          # Set proper permissions
-          chown -R mbg:mbg *
-          chmod -R 755 *
-          
-          # Remove backup if deployment successful
-          rm -rf backup
-          
-          echo "✅ Deployment completed successfully!"
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Build project
+        run: yarn build:prod
+        env:
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
+
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          debug: true
+          script: |
+            # Check current directory and find web directory
+            echo "Current user: $(whoami)"
+            echo "Current directory: $(pwd)"
+            echo "Looking for web directories..."
+            find /home -name "mbg.satuvisiraya.com" -type d 2>/dev/null || true
+            find /var/www -name "*mbg*" -type d 2>/dev/null || true
+
+            # Try common Hestia paths
+            WEB_DIR=""
+            if [ -d "/home/mbg/web/mbg.satuvisiraya.com/public_html" ]; then
+              WEB_DIR="/home/mbg/web/mbg.satuvisiraya.com/public_html"
+            elif [ -d "/home/admin/web/mbg.satuvisiraya.com/public_html" ]; then
+              WEB_DIR="/home/admin/web/mbg.satuvisiraya.com/public_html"
+            elif [ -d "/var/www/mbg.satuvisiraya.com" ]; then
+              WEB_DIR="/var/www/mbg.satuvisiraya.com"
+            elif [ -d "/var/www/html" ]; then
+              WEB_DIR="/var/www/html"
+            else
+              echo "❌ Could not find web directory!"
+              exit 1
+            fi
+
+            echo "Using web directory: $WEB_DIR"
+            cd "$WEB_DIR"
+
+            # Backup current deployment
+            if [ -d "backup" ]; then rm -rf backup; fi
+            mkdir backup
+            cp -r * backup/ 2>/dev/null || true
+
+            # Clear current files (except backup)
+            find . -maxdepth 1 ! -name backup ! -name . -exec rm -rf {} +
+
+      - name: Upload build files
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          source: 'dist/*'
+          target: '/home/mbg/web/mbg.satuvisiraya.com/public_html/'
+          strip_components: 1
+
+      - name: Set permissions and cleanup
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            cd /home/mbg/web/mbg.satuvisiraya.com/public_html
+
+            # Set proper permissions
+            chown -R mbg:mbg *
+            chmod -R 755 *
+
+            # Remove backup if deployment successful
+            rm -rf backup
+
+            echo "✅ Deployment completed successfully!"
