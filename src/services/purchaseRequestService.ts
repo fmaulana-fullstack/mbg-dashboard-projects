@@ -236,4 +236,54 @@ export async function submitPurchaseRequest(id: string): Promise<PurchaseRequest
     }
     throw new Error('Failed to submit purchase request. Please try again.');
   }
+}
+
+export async function convertPRtoPO(prId: string, supplierId: string): Promise<{ purchaseOrder: any; purchaseRequest: PurchaseRequest }> {
+  try {
+    console.log('PurchaseRequestService: Converting PR to PO:', { prId, supplierId });
+    const response = await api.post<any>(`/purchaseRequests/${prId}/convert-to-po`, { supplierId });
+    
+    console.log('PurchaseRequestService: Convert to PO response:', response);
+    
+    // Handle different response formats
+    let purchaseOrder, purchaseRequest;
+    
+    if (response && response.success && response.purchaseOrder && response.purchaseRequest) {
+      // Standard response format
+      purchaseOrder = response.purchaseOrder;
+      purchaseRequest = response.purchaseRequest;
+    } else if (response && response.data && response.data.purchaseOrder && response.data.purchaseRequest) {
+      // Wrapped response format from middleware
+      purchaseOrder = response.data.purchaseOrder;
+      purchaseRequest = response.data.purchaseRequest;
+    } else if (response && response.purchaseOrder && response.purchaseRequest) {
+      // Direct response format
+      purchaseOrder = response.purchaseOrder;
+      purchaseRequest = response.purchaseRequest;
+    } else {
+      console.error('PurchaseRequestService: Invalid convert to PO response format:', response);
+      throw new Error('Failed to convert PR to PO - invalid response format');
+    }
+    
+    if (purchaseOrder && purchaseRequest) {
+      console.log('PurchaseRequestService: PR to PO conversion successful:', {
+        poId: purchaseOrder._id,
+        poNumber: purchaseOrder.poNumber,
+        prId: purchaseRequest._id,
+        prNumber: purchaseRequest.prNumber
+      });
+      return {
+        purchaseOrder,
+        purchaseRequest
+      };
+    } else {
+      throw new Error('Failed to convert PR to PO - missing data in response');
+    }
+  } catch (error) {
+    console.error('Error converting PR to PO:', error);
+    if (error instanceof Error) {
+      throw error;
+    }
+    throw new Error('Failed to convert PR to PO. Please try again.');
+  }
 } 

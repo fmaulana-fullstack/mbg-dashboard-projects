@@ -600,57 +600,6 @@ const AhliGiziDashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* Performance Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-green-600 font-medium">
-              Menu Compliance Rate
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-700">
-              {stats.menuComplianceRate}%
-            </div>
-            <p className="text-xs text-green-600">
-              Kepatuhan standar nutrisi
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-blue-600 font-medium">
-              Recipe Utilization
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700">
-              {stats.recipeUtilizationRate}%
-            </div>
-            <p className="text-xs text-blue-600">
-              Tingkat penggunaan resep
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-purple-600 font-medium">
-              Ingredient Efficiency
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-purple-700">
-              {stats.ingredientEfficiency}%
-            </div>
-            <p className="text-xs text-purple-600">
-              Efisiensi penggunaan bahan
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Main Content */}
       <Tabs
         value={activeTab}

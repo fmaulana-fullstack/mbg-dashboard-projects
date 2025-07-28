@@ -397,7 +397,7 @@ const InventoryModule = () => {
               <SelectContent>
                 <SelectItem value="all">All Warehouses</SelectItem>
                 {visibleWarehouses.map((w) => (
-                  <SelectItem key={w._id} value={w._id!}>
+                                          <SelectItem key={w._id} value={w._id || ''}>
                     {w.name}
                   </SelectItem>
                 ))}
@@ -796,7 +796,7 @@ const InventoryForm = ({
             </SelectTrigger>
             <SelectContent>
               {availableProducts.map((product: Product) => (
-                <SelectItem key={product._id} value={product._id!}>
+                                        <SelectItem key={product._id} value={product._id || ''}>
                   {product.name}
                 </SelectItem>
               ))}
@@ -816,7 +816,7 @@ const InventoryForm = ({
             </SelectTrigger>
             <SelectContent>
               {warehouses.map((warehouse: WarehouseType) => (
-                <SelectItem key={warehouse._id} value={warehouse._id!}>
+                                        <SelectItem key={warehouse._id} value={warehouse._id || ''}>
                   {warehouse.name}
                 </SelectItem>
               ))}
@@ -979,7 +979,7 @@ const StockAdjustmentForm = ({
                 (w: WarehouseType) => w._id === item.warehouseId
               );
               return (
-                <SelectItem key={item._id} value={item._id!}>
+                                        <SelectItem key={item._id} value={item._id || ''}>
                   {product?.name} - {warehouse?.name} ({item.quantity}{" "}
                   {item.unit})
                 </SelectItem>

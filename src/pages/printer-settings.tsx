@@ -708,7 +708,7 @@ const PrinterSettingsPage = () => {
                           <SelectValue placeholder="Select printer type" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">System Printers</SelectItem>
+                          <SelectItem value="system" disabled>System Printers</SelectItem>
                           {printerTypes.map((type) => (
                             <SelectItem key={type._id} value={type._id}>
                               {type.brand} {type.model} ({type.type})

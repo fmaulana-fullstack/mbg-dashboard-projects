@@ -46,6 +46,7 @@ import {
   deletePurchaseRequest,
   approvePurchaseRequest,
   submitPurchaseRequest,
+  convertPRtoPO,
 } from "@/services/purchaseRequestService";
 import {
   getPurchaseOrders,
@@ -907,28 +908,66 @@ const PurchaseModule = () => {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => {
-                                  setEditingItem(null);
-                                  setConvertFromPRData({
-                                    createdFromPRId: pr._id,
-                                    items: pr.items.map((item) => {
-                                      // Find product to get pricing
+                                onClick={async () => {
+                                  try {
+                                    // Show loading state
+                                    toast({
+                                      title: "Converting PR to PO...",
+                                      description: "Please wait while we convert the purchase request to purchase order.",
+                                    });
+
+                                    // Get supplier from products with better logic
+                                    let supplierId = null;
+                                    
+                                    // Try to find supplier from all products in PR
+                                    for (const item of pr.items) {
                                       const product = products.find((p: any) => p._id === item.productId);
-                                      const unitPrice = product?.unitPrice || 0;
-                                      const totalPrice = item.quantity * unitPrice;
-                                      
-                                      return {
-                                        productId: item.productId,
-                                        quantity: item.quantity,
-                                        unit: item.unit,
-                                        unitPrice,
-                                        totalPrice,
-                                        receivedQuantity: 0,
-                                      };
-                                    }),
-                                  });
-                                  setFormType("po");
-                                  setIsFormOpen(true);
+                                      if (product?.supplierIds && product.supplierIds.length > 0) {
+                                        supplierId = product.supplierIds[0];
+                                        console.log("Found supplier from product:", {
+                                          productName: product.name,
+                                          supplierId: supplierId
+                                        });
+                                        break;
+                                      }
+                                    }
+                                    
+                                    // If no supplier found, try to get from suppliers array
+                                    if (!supplierId && suppliers.length > 0) {
+                                      supplierId = suppliers[0]._id;
+                                      console.log("Using first available supplier:", supplierId);
+                                    }
+                                    
+                                    if (!supplierId) {
+                                      toast({
+                                        title: "No supplier found",
+                                        description: "Please ensure products have suppliers assigned or add suppliers to the system.",
+                                        variant: "destructive",
+                                      });
+                                      return;
+                                    }
+
+                                    // Convert PR to PO using backend service
+                                    const result = await convertPRtoPO(pr._id, supplierId);
+                                    
+                                    // Refresh data
+                                    await loadData();
+                                    
+                                    toast({
+                                      title: "Success!",
+                                      description: `PR ${pr.prNumber} successfully converted to PO ${result.purchaseOrder.poNumber}`,
+                                    });
+
+                                    // Switch to PO tab to show the new PO
+                                    setActiveTab("po");
+                                  } catch (error) {
+                                    console.error("Error converting PR to PO:", error);
+                                    toast({
+                                      title: "Conversion failed",
+                                      description: error instanceof Error ? error.message : "Failed to convert PR to PO",
+                                      variant: "destructive",
+                                    });
+                                  }
                                 }}
                               >
                                 <ShoppingCart className="mr-1 h-3 w-3" />{" "}
@@ -1950,7 +1989,7 @@ const PurchaseRequestForm = ({
                   ? relatedDapurs
                   : dapurs
                 ).map((dapur: Dapur) => (
-                  <SelectItem key={dapur._id} value={dapur._id!}>
+                  <SelectItem key={dapur._id} value={dapur._id || ''}>
                     {dapur.name}
                   </SelectItem>
                 ))}
@@ -2005,24 +2044,27 @@ const PurchaseRequestForm = ({
           {formData.items.map((item: any, index: number) => {
             return (
               <div key={index} className="grid grid-cols-6 gap-2 items-end">
-                <div>
-                  <Label>Product</Label>
-                  <Select
-                    value={item.productId || ""}
-                    onValueChange={(value) => updateItem(index, "productId", value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select product" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {products.map((product: any) => (
-                        <SelectItem key={product._id} value={product._id}>
-                          {product.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                              <div>
+                <Label>Product</Label>
+                <Select
+                  value={item.productId || ""}
+                  onValueChange={(value) => updateItem(index, "productId", value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select product" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="placeholder" disabled>
+                      Select a product
+                    </SelectItem>
+                    {products.map((product: any) => (
+                      <SelectItem key={product._id} value={product._id || ''}>
+                        {product.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
               <div>
                 <Label>Quantity</Label>
@@ -2861,15 +2903,18 @@ const PurchaseOrderForm = ({
                 <div>
                   <Label>Product *</Label>
                   <Select
-                    value={item.productId || ""}
+                    value={item.productId || "placeholder"}
                     onValueChange={(value) => updateItem(index, "productId", value)}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select product" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="placeholder" disabled>
+                        Select a product
+                      </SelectItem>
                       {products.map((product: any) => (
-                        <SelectItem key={product._id} value={product._id}>
+                        <SelectItem key={product._id} value={product._id || ''}>
                           {product.name}
                         </SelectItem>
                       ))}
@@ -3113,16 +3158,16 @@ const GoodsReceiptForm = ({
       ? new Date(item.receiptDate).toISOString().split("T")[0]
       : "",
     warehouseId: item?.warehouseId || "",
-    items: item?.items || [
-      {
-        productId: "",
-        quantity: 0,
-        unit: "",
-        receivedQuantity: 0,
-        batchNumber: "",
-        condition: "good",
-      },
-    ],
+            items: item?.items || [
+          {
+            productId: "placeholder",
+            quantity: 0,
+            unit: "",
+            receivedQuantity: 0,
+            batchNumber: "",
+            condition: "good",
+          },
+        ],
     notes: item?.notes || "",
     status: item?.status || "draft",
   };
@@ -3171,7 +3216,7 @@ const GoodsReceiptForm = ({
         status: item.status || "draft",
         items: item.items || [
           {
-            productId: "",
+            productId: "placeholder",
             quantity: 0,
             unit: "",
             receivedQuantity: 0,
@@ -3281,15 +3326,18 @@ const GoodsReceiptForm = ({
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label>Purchase Order *</Label>
-          <Select value={formData.poId} onValueChange={handlePOChange}>
+          <Select value={formData.poId || "placeholder"} onValueChange={handlePOChange}>
             <SelectTrigger>
               <SelectValue placeholder="Select PO" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="placeholder" disabled>
+                Select a Purchase Order
+              </SelectItem>
               {filteredPOs.length === 0 ? (
-                <SelectItem value="" disabled>
-                  No available Purchase Orders
-                </SelectItem>
+                                        <SelectItem value="no-po" disabled>
+                          No available Purchase Orders
+                        </SelectItem>
               ) : (
                 filteredPOs.map((po) => {
                   const supplier = (suppliers || []).find((s) => s._id === po.supplierId);
@@ -3305,7 +3353,7 @@ const GoodsReceiptForm = ({
                   }
                   
                   return (
-                    <SelectItem key={po._id} value={po._id!}>
+                    <SelectItem key={po._id} value={po._id || ''}>
                       <div className="flex flex-col">
                         <span className="font-medium">{po.poNumber}</span>
                         <span className="text-xs text-muted-foreground">
@@ -3369,7 +3417,7 @@ const GoodsReceiptForm = ({
         <div>
           <Label>Warehouse *</Label>
           <Select
-            value={formData.warehouseId}
+            value={formData.warehouseId || "placeholder"}
             onValueChange={(value) =>
               setFormData((prev) => ({ ...prev, warehouseId: value }))
             }
@@ -3378,13 +3426,16 @@ const GoodsReceiptForm = ({
               <SelectValue placeholder="Select warehouse" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="placeholder" disabled>
+                Select a warehouse
+              </SelectItem>
               {(warehouses || []).length === 0 ? (
-                <SelectItem value="" disabled>
+                <SelectItem value="no-warehouse" disabled>
                   No warehouses available
                 </SelectItem>
               ) : (
                 (warehouses || []).map((warehouse: Warehouse) => (
-                  <SelectItem key={warehouse._id} value={warehouse._id!}>
+                  <SelectItem key={warehouse._id} value={warehouse._id || ''}>
                     {warehouse.name} ({warehouse.type})
                   </SelectItem>
                 ))

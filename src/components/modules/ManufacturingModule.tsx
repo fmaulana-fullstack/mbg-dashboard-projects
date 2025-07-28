@@ -392,7 +392,7 @@ const ManufacturingModule = () => {
               <SelectContent>
                 <SelectItem value="all">Semua Kategori</SelectItem>
                 {(categories || []).map((category) => (
-                  <SelectItem key={category.value} value={category.value}>
+                  <SelectItem key={category.value} value={category.value || ''}>
                     {category.label}
                   </SelectItem>
                 ))}
@@ -751,7 +751,7 @@ const RecipeForm: React.FC<RecipeFormProps> = ({
             </SelectTrigger>
             <SelectContent>
                                   {(products || []).map((product) => (
-                <SelectItem key={product._id} value={product._id!}>
+                <SelectItem key={product._id} value={product._id || ''}>
                   {product.name}
                 </SelectItem>
               ))}
@@ -835,7 +835,7 @@ const RecipeForm: React.FC<RecipeFormProps> = ({
                   </SelectTrigger>
                   <SelectContent>
                     {(products || []).map((product) => (
-                      <SelectItem key={product._id} value={product._id!}>
+                      <SelectItem key={product._id} value={product._id || ''}>
                         {product.name}
                       </SelectItem>
                     ))}
@@ -1063,7 +1063,7 @@ const MenuPlanForm: React.FC<MenuPlanFormProps> = ({
                   </SelectTrigger>
                   <SelectContent>
                     {(recipes || []).map((recipe) => (
-                      <SelectItem key={recipe._id} value={recipe._id}>
+                                              <SelectItem key={recipe._id} value={recipe._id || ''}>
                         {recipe.name}
                       </SelectItem>
                     ))}

@@ -214,39 +214,54 @@ const SalesManagementModule = () => {
       // Filter PO yang statusnya received_by_koperasi
       const soFromPO = purchaseOrders
         .filter(po => po.status === "received_by_koperasi")
-        .map(po => ({
-          _id: po._id,
-          soNumber: po.poNumber || po._id, // atau generate nomor SO
-          orderDate: (po.orderDate || po.createdAt || new Date()).toISOString(),
-          deliveryDate: (po.expectedDate || po.createdAt || new Date()).toISOString(),
-          status: "confirmed" as const, // atau mapping status sesuai kebutuhan
-          items: po.items.map(item => ({
-            productId: item.productId,
-            productName: "",
-            quantity: item.quantity,
-            unit: item.unit,
-            unitPrice: item.unitPrice || 0,
-            totalPrice: item.totalPrice || 0,
-            deliveredQuantity: 0
-          })),
-          subtotal: po.subtotal || 0,
-          tax: po.tax || 0,
-          total: po.total || 0,
-          deliveryAddress: po.deliveryAddress || "",
-          notes: "",
-          createdAt: (po.createdAt || new Date()).toISOString(),
-          updatedAt: (po.updatedAt || new Date()).toISOString(),
-          createdBy: po.createdBy || "",
-          isActive: po.isActive !== false,
-          entityId: po.targetEntityId, // Koperasi sebagai pemilik SO
-          entityType: "koperasi",
-          entityName: koperasiData.find(k => k._id === po.targetEntityId)?.name || "",
-          targetEntityId: po.entityId, // Dapur sebagai customer
-          targetEntityType: "dapur",
-          targetEntityName: dapurData.find(d => d._id === po.entityId)?.name || "",
-          statusHistory: [],
-          sourcePOId: po._id,
-        }));
+        .map(po => {
+          // Helper function to safely convert to Date and then to ISO string
+          const safeToISOString = (dateValue: any): string => {
+            try {
+              if (!dateValue) return new Date().toISOString();
+              if (dateValue instanceof Date) return dateValue.toISOString();
+              if (typeof dateValue === 'string') return new Date(dateValue).toISOString();
+              return new Date().toISOString();
+            } catch (error) {
+              console.warn('Error converting date to ISO string:', dateValue, error);
+              return new Date().toISOString();
+            }
+          };
+
+          return {
+            _id: po._id,
+            soNumber: po.poNumber || po._id, // atau generate nomor SO
+            orderDate: safeToISOString(po.orderDate || po.createdAt),
+            deliveryDate: safeToISOString(po.expectedDate || po.createdAt),
+            status: "confirmed" as const, // atau mapping status sesuai kebutuhan
+            items: po.items.map(item => ({
+              productId: item.productId,
+              productName: "",
+              quantity: item.quantity,
+              unit: item.unit,
+              unitPrice: item.unitPrice || 0,
+              totalPrice: item.totalPrice || 0,
+              deliveredQuantity: 0
+            })),
+            subtotal: po.subtotal || 0,
+            tax: po.tax || 0,
+            total: po.total || 0,
+            deliveryAddress: po.deliveryAddress || "",
+            notes: "",
+            createdAt: safeToISOString(po.createdAt),
+            updatedAt: safeToISOString(po.updatedAt),
+            createdBy: po.createdBy || "",
+            isActive: po.isActive !== false,
+            entityId: po.targetEntityId, // Koperasi sebagai pemilik SO
+            entityType: "koperasi",
+            entityName: koperasiData.find(k => k._id === po.targetEntityId)?.name || "",
+            targetEntityId: po.entityId, // Dapur sebagai customer
+            targetEntityType: "dapur",
+            targetEntityName: dapurData.find(d => d._id === po.entityId)?.name || "",
+            statusHistory: [],
+            sourcePOId: po._id,
+          };
+        });
 
       setSalesOrders(soFromPO); // Tampilkan hasil mapping sebagai SO
 
@@ -555,10 +570,6 @@ const SalesManagementModule = () => {
 
         {/* Main Content */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="orders">Sales Orders</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          </TabsList>
 
           {/* Sales Orders Tab */}
           <TabsContent value="orders" className="space-y-4">

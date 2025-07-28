@@ -522,56 +522,6 @@ const DapurDashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* Financial Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-green-600 font-medium">
-              Total Revenue
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-700">
-              {formatCurrency(stats.totalRevenue)}
-            </div>
-            <p className="text-xs text-green-600">
-              Bulan ini
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-gradient-to-r from-red-50 to-red-100 border-red-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-red-600 font-medium">
-              Total Expenses
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-700">
-              {formatCurrency(stats.totalExpenses)}
-            </div>
-            <p className="text-xs text-red-600">
-              Bulan ini
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-blue-600 font-medium">
-              Net Profit
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700">
-              {formatCurrency(stats.netProfit)}
-            </div>
-            <p className="text-xs text-blue-600">
-              Margin: {((stats.netProfit / stats.totalRevenue) * 100).toFixed(1)}%
-            </p>
-          </CardContent>
-        </Card>
-      </div>
 
       {/* Main Content */}
       <Tabs
