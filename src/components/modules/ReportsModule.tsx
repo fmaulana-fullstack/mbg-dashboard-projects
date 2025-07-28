@@ -53,6 +53,7 @@ import autoTable from "jspdf-autotable";
 // Import services
 import { getSalesOrders } from "@/services/salesOrderService";
 import { getPurchaseOrders } from "@/services/purchaseOrderService";
+import { getPurchaseRequests } from "@/services/purchaseRequestService";
 import { getInventoryItems } from "@/services/inventoryItemService";
 import { getStockMovements } from "@/services/stockMovementService";
 import { getProducts } from "@/services/productService";
@@ -123,6 +124,7 @@ const ReportsModule = () => {
   // State data laporan
   const [salesOrders, setSalesOrders] = useState<any[]>([]);
   const [purchaseOrders, setPurchaseOrders] = useState<any[]>([]);
+  const [purchaseRequests, setPurchaseRequests] = useState<any[]>([]);
   const [inventory, setInventory] = useState<any[]>([]);
   const [stockMovements, setStockMovements] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
@@ -350,6 +352,10 @@ const ReportsModule = () => {
             console.error("Error loading purchase orders:", err);
             return [];
           }),
+          getPurchaseRequests().catch((err) => {
+            console.error("Error loading purchase requests:", err);
+            return [];
+          }),
           getInventoryItems().catch((err) => {
             console.error("Error loading inventory items:", err);
             return [];
@@ -382,6 +388,7 @@ const ReportsModule = () => {
         const [
           sales,
           purchase,
+          purchaseRequests,
           inventory,
           movement,
           products,
@@ -390,13 +397,14 @@ const ReportsModule = () => {
         ] = await Promise.race([
           Promise.all(dataPromises),
           timeoutPromise
-        ]) as [any[], any[], any[], any[], any[], any[], any];
+        ]) as [any[], any[], any[], any[], any[], any[], any[], any];
 
         setProgress(60);
 
         // Validate and set data with better error handling
         const validSales = Array.isArray(sales) ? sales : [];
         const validPurchase = Array.isArray(purchase) ? purchase : [];
+        const validPurchaseRequests = Array.isArray(purchaseRequests) ? purchaseRequests : [];
         const validInventory = Array.isArray(inventory) ? inventory : [];
         const validMovement = Array.isArray(movement) ? movement : [];
         const validProducts = Array.isArray(products) ? products : [];
@@ -405,6 +413,7 @@ const ReportsModule = () => {
         console.log("ReportsModule: Data loaded successfully:", {
           sales: validSales.length,
           purchase: validPurchase.length,
+          purchaseRequests: validPurchaseRequests.length,
           inventory: validInventory.length,
           movement: validMovement.length,
           products: validProducts.length,
@@ -415,6 +424,7 @@ const ReportsModule = () => {
         // Set raw data first
         setSalesOrders(validSales);
         setPurchaseOrders(validPurchase);
+        setPurchaseRequests(validPurchaseRequests);
         setInventory(validInventory);
         setStockMovements(validMovement);
         setProducts(validProducts);
@@ -1156,52 +1166,101 @@ const ReportsModule = () => {
     try {
       setExporting(true);
 
+      console.log("ReportsModule: Starting Excel export with data:", {
+        salesOrders: salesOrders?.length || 0,
+        purchaseOrders: purchaseOrders?.length || 0,
+        purchaseRequests: purchaseRequests?.length || 0,
+        inventory: inventory?.length || 0,
+        stockMovements: stockMovements?.length || 0,
+        salesData: salesData?.length || 0,
+        purchaseData: purchaseData?.length || 0
+      });
+
       // Create workbook with multiple sheets
       const workbook = XLSX.utils.book_new();
 
-      // Sales Report Sheet
-      const salesSheet = XLSX.utils.json_to_sheet(
-        salesData.map((row) => ({
-          Month: row.month,
-          "Total Sales": row.total,
-          "Number of Orders": row.orders,
-          "Average Order Value": row.orders > 0 ? row.total / row.orders : 0,
-        }))
-      );
-      XLSX.utils.book_append_sheet(workbook, salesSheet, "Sales Report");
+      // Sales Report Sheet - Use raw sales orders data
+      const salesReportData = salesOrders?.map((order) => ({
+        "Order Number": order.soNumber || order.number || "N/A",
+        "Customer": order.customerName || order.entityName || "N/A",
+        "Order Date": order.orderDate ? new Date(order.orderDate).toLocaleDateString() : "N/A",
+        "Delivery Date": order.deliveryDate ? new Date(order.deliveryDate).toLocaleDateString() : "N/A",
+        "Status": order.status || "N/A",
+        "Total Amount": order.totalAmount || order.total || 0,
+        "Items Count": order.items?.length || 0,
+        "Created By": order.createdBy || "N/A",
+        "Entity Type": order.entityType || "N/A",
+        "Entity Name": order.entityName || "N/A"
+      })) || [];
 
-      // Purchase Report Sheet
-      const purchaseSheet = XLSX.utils.json_to_sheet(
-        purchaseData.map((row) => ({
-          Month: row.month,
-          "Total Purchase": row.total,
-          "Purchase Requests": row.pr,
-          "Average PR Value": row.pr > 0 ? row.total / row.pr : 0,
-        }))
-      );
-      XLSX.utils.book_append_sheet(workbook, purchaseSheet, "Purchase Report");
+      const salesSheet = XLSX.utils.json_to_sheet(salesReportData);
+      XLSX.utils.book_append_sheet(workbook, salesSheet, "Sales Orders");
+
+      // Purchase Orders Report Sheet
+      const purchaseOrdersData = purchaseOrders?.map((order) => ({
+        "PO Number": order.poNumber || order.number || "N/A",
+        "Supplier": order.supplierName || "N/A",
+        "Order Date": order.orderDate ? new Date(order.orderDate).toLocaleDateString() : "N/A",
+        "Expected Date": order.expectedDate ? new Date(order.expectedDate).toLocaleDateString() : "N/A",
+        "Status": order.status || "N/A",
+        "Total Amount": order.totalAmount || order.total || 0,
+        "Items Count": order.items?.length || 0,
+        "Created By": order.createdBy || "N/A",
+        "Entity Type": order.entityType || "N/A",
+        "Entity Name": order.entityName || "N/A"
+      })) || [];
+
+      const purchaseOrdersSheet = XLSX.utils.json_to_sheet(purchaseOrdersData);
+      XLSX.utils.book_append_sheet(workbook, purchaseOrdersSheet, "Purchase Orders");
+
+      // Purchase Requests Report Sheet
+      const purchaseRequestsData = purchaseRequests?.map((request) => ({
+        "PR Number": request.prNumber || request.number || "N/A",
+        "Dapur": request.dapurName || request.entityName || "N/A",
+        "Request Date": request.requestDate ? new Date(request.requestDate).toLocaleDateString() : "N/A",
+        "Required Date": request.requiredDate ? new Date(request.requiredDate).toLocaleDateString() : "N/A",
+        "Status": request.status || "N/A",
+        "Priority": request.priority || "Normal",
+        "Items Count": request.items?.length || 0,
+        "Requested By": request.requestedBy || "N/A",
+        "Entity Type": request.entityType || "N/A",
+        "Entity Name": request.entityName || "N/A"
+      })) || [];
+
+      const purchaseRequestsSheet = XLSX.utils.json_to_sheet(purchaseRequestsData);
+      XLSX.utils.book_append_sheet(workbook, purchaseRequestsSheet, "Purchase Requests");
 
       // Inventory Report Sheet
-      const inventorySheet = XLSX.utils.json_to_sheet(
-        inventory.map((item) => ({
-          "Product Name":
-            item.displayName ||
-            item.name ||
-            item.productName ||
-            "Unknown Product",
-          Quantity: item.quantity || 0,
-          Unit: item.unit || "-",
-          "Unit Cost": item.averageCost || item.unitCost || 0,
-          "Total Value":
-            (item.quantity || 0) * (item.averageCost || item.unitCost || 0),
-          Status: (item.quantity || 0) > 0 ? "In Stock" : "Out of Stock",
-        }))
-      );
-      XLSX.utils.book_append_sheet(
-        workbook,
-        inventorySheet,
-        "Inventory Report"
-      );
+      const inventoryReportData = inventory?.map((item) => ({
+        "Product Name": item.displayName || item.name || item.productName || "Unknown Product",
+        "Quantity": item.quantity || 0,
+        "Unit": item.unit || "-",
+        "Unit Cost": item.averageCost || item.unitCost || 0,
+        "Total Value": (item.quantity || 0) * (item.averageCost || item.unitCost || 0),
+        "Status": (item.quantity || 0) > 0 ? "In Stock" : "Out of Stock",
+        "Warehouse": item.displayWarehouseName || item.warehouseName || "N/A",
+        "Entity Type": item.entityType || "N/A",
+        "Entity Name": item.entityName || "N/A"
+      })) || [];
+
+      const inventorySheet = XLSX.utils.json_to_sheet(inventoryReportData);
+      XLSX.utils.book_append_sheet(workbook, inventorySheet, "Inventory Report");
+
+      // Stock Movements Report Sheet
+      const stockMovementsData = stockMovements?.map((movement) => ({
+        "Movement Type": movement.type || movement.movementType || "N/A",
+        "Product": movement.displayProductName || movement.productName || "N/A",
+        "Warehouse": movement.displayWarehouseName || movement.warehouseName || "N/A",
+        "Quantity": movement.quantity || 0,
+        "Reference Type": movement.referenceType || "N/A",
+        "Reference Number": movement.referenceNumber || "N/A",
+        "Date": movement.createdAt ? new Date(movement.createdAt).toLocaleDateString() : "N/A",
+        "Entity Type": movement.entityType || "N/A",
+        "Entity Name": movement.entityName || "N/A"
+      })) || [];
+
+      const stockMovementsSheet = XLSX.utils.json_to_sheet(stockMovementsData);
+      XLSX.utils.book_append_sheet(workbook, stockMovementsSheet, "Stock Movements");
 
       // Financial Summary Sheet
       if (financialMetrics) {
@@ -1215,14 +1274,47 @@ const ReportsModule = () => {
             "Inventory Turnover": financialMetrics.inventoryTurnover,
             "Days Sales Outstanding": financialMetrics.daysSalesOutstanding,
             "Days Payable Outstanding": financialMetrics.daysPayableOutstanding,
+            "Total Revenue": financialMetrics.totalRevenue || 0,
+            "Total Expenses": financialMetrics.totalExpenses || 0,
+            "Net Profit": financialMetrics.netProfit || 0,
+            "Profit Margin (%)": financialMetrics.profitMargin || 0,
+            "Cash Flow": financialMetrics.cashFlow || 0,
+            "Inventory Value": financialMetrics.inventoryValue || 0,
           },
         ]);
-        XLSX.utils.book_append_sheet(
-          workbook,
-          financialSheet,
-          "Financial Metrics"
-        );
+        XLSX.utils.book_append_sheet(workbook, financialSheet, "Financial Metrics");
       }
+
+      // Summary Sheet
+      const summaryData = [
+        {
+          "Metric": "Total Sales Orders",
+          "Value": salesOrders?.length || 0
+        },
+        {
+          "Metric": "Total Purchase Orders", 
+          "Value": purchaseOrders?.length || 0
+        },
+        {
+          "Metric": "Total Purchase Requests",
+          "Value": purchaseRequests?.length || 0
+        },
+        {
+          "Metric": "Total Inventory Items",
+          "Value": inventory?.length || 0
+        },
+        {
+          "Metric": "Total Stock Movements",
+          "Value": stockMovements?.length || 0
+        },
+        {
+          "Metric": "Export Date",
+          "Value": new Date().toLocaleString()
+        }
+      ];
+
+      const summarySheet = XLSX.utils.json_to_sheet(summaryData);
+      XLSX.utils.book_append_sheet(workbook, summarySheet, "Summary");
 
       // Save file
       const fileName = `reports_analytics_${new Date().toISOString().split("T")[0]}.xlsx`;
@@ -1230,7 +1322,7 @@ const ReportsModule = () => {
 
       toast({
         title: "Success",
-        description: "Reports exported to Excel successfully",
+        description: `Reports exported to Excel successfully with ${workbook.SheetNames.length} sheets`,
       });
     } catch (error) {
       console.error("Error exporting to Excel:", error);
@@ -1248,6 +1340,14 @@ const ReportsModule = () => {
     try {
       setExporting(true);
 
+      console.log("ReportsModule: Starting PDF export with data:", {
+        salesOrders: salesOrders?.length || 0,
+        purchaseOrders: purchaseOrders?.length || 0,
+        purchaseRequests: purchaseRequests?.length || 0,
+        inventory: inventory?.length || 0,
+        stockMovements: stockMovements?.length || 0
+      });
+
       const doc = new jsPDF();
       let yPos = 20;
 
@@ -1256,55 +1356,106 @@ const ReportsModule = () => {
       doc.text("Reports & Analytics", 20, yPos);
       yPos += 20;
 
-      // Sales Report
+      // Summary Section
       doc.setFontSize(16);
-      doc.text("Sales Report", 20, yPos);
+      doc.text("Summary", 20, yPos);
       yPos += 10;
 
-      if (salesData.length > 0) {
-        const salesTableData = salesData.map((row) => [
-          row.month,
-          formatCurrency(row.total),
-          row.orders.toString(),
-          formatCurrency(row.orders > 0 ? row.total / row.orders : 0),
+      const summaryData = [
+        ["Total Sales Orders", (salesOrders?.length || 0).toString()],
+        ["Total Purchase Orders", (purchaseOrders?.length || 0).toString()],
+        ["Total Purchase Requests", (purchaseRequests?.length || 0).toString()],
+        ["Total Inventory Items", (inventory?.length || 0).toString()],
+        ["Total Stock Movements", (stockMovements?.length || 0).toString()],
+        ["Export Date", new Date().toLocaleDateString()]
+      ];
+
+      autoTable(doc, {
+        startY: yPos,
+        head: [["Metric", "Value"]],
+        body: summaryData,
+        theme: "grid",
+      });
+      yPos = (doc as any).lastAutoTable.finalY + 15;
+
+      // Sales Orders Report
+      doc.setFontSize(16);
+      doc.text("Sales Orders", 20, yPos);
+      yPos += 10;
+
+      if (salesOrders && salesOrders.length > 0) {
+        const salesTableData = salesOrders.slice(0, 10).map((order) => [
+          order.soNumber || order.number || "N/A",
+          order.customerName || order.entityName || "N/A",
+          order.orderDate ? new Date(order.orderDate).toLocaleDateString() : "N/A",
+          order.status || "N/A",
+          formatCurrency(order.totalAmount || order.total || 0),
         ]);
 
         autoTable(doc, {
           startY: yPos,
-          head: [["Month", "Total Sales", "Orders", "Avg. Order Value"]],
+          head: [["Order #", "Customer", "Date", "Status", "Amount"]],
           body: salesTableData,
           theme: "grid",
         });
         yPos = (doc as any).lastAutoTable.finalY + 15;
       } else {
         doc.setFontSize(12);
-        doc.text("No sales data available", 20, yPos);
+        doc.text("No sales orders available", 20, yPos);
         yPos += 15;
       }
 
-      // Purchase Report
+      // Purchase Orders Report
       doc.setFontSize(16);
-      doc.text("Purchase Report", 20, yPos);
+      doc.text("Purchase Orders", 20, yPos);
       yPos += 10;
 
-      if (purchaseData.length > 0) {
-        const purchaseTableData = purchaseData.map((row) => [
-          row.month,
-          formatCurrency(row.total),
-          row.pr.toString(),
-          formatCurrency(row.pr > 0 ? row.total / row.pr : 0),
+      if (purchaseOrders && purchaseOrders.length > 0) {
+        const purchaseTableData = purchaseOrders.slice(0, 10).map((order) => [
+          order.poNumber || order.number || "N/A",
+          order.supplierName || "N/A",
+          order.orderDate ? new Date(order.orderDate).toLocaleDateString() : "N/A",
+          order.status || "N/A",
+          formatCurrency(order.totalAmount || order.total || 0),
         ]);
 
         autoTable(doc, {
           startY: yPos,
-          head: [["Month", "Total Purchase", "PR Count", "Avg. PR Value"]],
+          head: [["PO #", "Supplier", "Date", "Status", "Amount"]],
           body: purchaseTableData,
           theme: "grid",
         });
         yPos = (doc as any).lastAutoTable.finalY + 15;
       } else {
         doc.setFontSize(12);
-        doc.text("No purchase data available", 20, yPos);
+        doc.text("No purchase orders available", 20, yPos);
+        yPos += 15;
+      }
+
+      // Purchase Requests Report
+      doc.setFontSize(16);
+      doc.text("Purchase Requests", 20, yPos);
+      yPos += 10;
+
+      if (purchaseRequests && purchaseRequests.length > 0) {
+        const prTableData = purchaseRequests.slice(0, 10).map((request) => [
+          request.prNumber || request.number || "N/A",
+          request.dapurName || request.entityName || "N/A",
+          request.requestDate ? new Date(request.requestDate).toLocaleDateString() : "N/A",
+          request.status || "N/A",
+          request.priority || "Normal",
+        ]);
+
+        autoTable(doc, {
+          startY: yPos,
+          head: [["PR #", "Dapur", "Date", "Status", "Priority"]],
+          body: prTableData,
+          theme: "grid",
+        });
+        yPos = (doc as any).lastAutoTable.finalY + 15;
+      } else {
+        doc.setFontSize(12);
+        doc.text("No purchase requests available", 20, yPos);
         yPos += 15;
       }
 
@@ -1317,12 +1468,13 @@ const ReportsModule = () => {
         const metricsData = [
           ["Current Ratio", financialMetrics.currentRatio.toFixed(2)],
           ["Quick Ratio", financialMetrics.quickRatio.toFixed(2)],
-          [
-            "Debt to Equity Ratio",
-            financialMetrics.debtToEquityRatio.toFixed(2),
-          ],
+          ["Debt to Equity Ratio", financialMetrics.debtToEquityRatio.toFixed(2)],
           ["Return on Assets (%)", financialMetrics.returnOnAssets.toFixed(2)],
           ["Return on Equity (%)", financialMetrics.returnOnEquity.toFixed(2)],
+          ["Total Revenue", formatCurrency(financialMetrics.totalRevenue || 0)],
+          ["Total Expenses", formatCurrency(financialMetrics.totalExpenses || 0)],
+          ["Net Profit", formatCurrency(financialMetrics.netProfit || 0)],
+          ["Profit Margin (%)", (financialMetrics.profitMargin || 0).toFixed(2)],
         ];
 
         autoTable(doc, {
