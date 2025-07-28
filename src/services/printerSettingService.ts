@@ -523,6 +523,59 @@ class PrinterSettingService {
           size: ${layout.paperSize} ${layout.orientation};
           margin: ${margins.top}${margins.unit} ${margins.right}${margins.unit} ${margins.bottom}${margins.unit} ${margins.left}${margins.unit};
         }
+        
+        body {
+          margin: 0;
+          padding: 0;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        
+        /* Hide browser-added headers and footers */
+        .browser-header, .browser-footer {
+          display: none !important;
+        }
+        
+        /* Prevent page breaks inside table rows */
+        tr {
+          page-break-inside: avoid;
+        }
+        
+        /* Allow page breaks between sections */
+        .page-break {
+          page-break-before: always;
+        }
+        
+        /* Ensure content fits on page */
+        .content-wrapper {
+          max-width: 100%;
+          overflow: hidden;
+        }
+        
+        /* Prevent text overflow */
+        * {
+          overflow-wrap: break-word;
+          word-wrap: break-word;
+        }
+        
+        /* Ensure tables don't overflow */
+        table {
+          table-layout: fixed;
+          width: 100%;
+        }
+        
+        /* Responsive text sizing */
+        @media print and (max-width: 210mm) {
+          body {
+            font-size: ${Math.max(font.size - 2, 8)}px;
+          }
+          .header h1 {
+            font-size: ${Math.max(font.headerSize - 4, 16)}px;
+          }
+          .header h2 {
+            font-size: ${Math.max(font.titleSize - 4, 12)}px;
+          }
+        }
       }
       
       body {
@@ -532,6 +585,8 @@ class PrinterSettingService {
         margin: 0;
         padding: 0;
         color: ${layout.colorMode === 'monochrome' ? '#000' : '#333'};
+        overflow-wrap: break-word;
+        word-wrap: break-word;
       }
       
       .header {
@@ -556,23 +611,28 @@ class PrinterSettingService {
         display: flex;
         justify-content: space-between;
         margin-bottom: 5px;
+        flex-wrap: wrap;
       }
       
       .info-label {
         font-weight: bold;
         min-width: 120px;
+        flex-shrink: 0;
       }
       
       table {
         width: 100%;
         border-collapse: collapse;
         margin: 20px 0;
+        table-layout: fixed;
         ${documentSettings.tableBorders ? 'border: 1px solid #000;' : ''}
       }
       
       th, td {
         padding: 8px;
         text-align: left;
+        overflow-wrap: break-word;
+        word-wrap: break-word;
         ${documentSettings.tableBorders ? 'border: 1px solid #000;' : ''}
       }
       
@@ -606,11 +666,14 @@ class PrinterSettingService {
         display: flex;
         justify-content: space-between;
         margin-top: 50px;
+        flex-wrap: wrap;
       }
       
       .signature-box {
         text-align: center;
         width: 30%;
+        min-width: 150px;
+        margin-bottom: 20px;
       }
       
       .signature-line {
@@ -707,38 +770,71 @@ class PrinterSettingService {
       <html>
         <head>
           <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <title>${documentType.replace('_', ' ').toUpperCase()}</title>
           <style>
             ${css}
             
-            /* Hide browser-added headers and footers for print */
+            /* Additional print-specific styles */
             @media print {
               @page {
-                margin: 0;
+                margin: 15mm;
                 size: A4;
               }
               body {
-                margin: 10;
+                margin: 0;
                 padding: 0;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
               }
               /* Hide browser timestamps and URLs */
               .browser-header, .browser-footer {
                 display: none !important;
               }
-              /* Additional CSS to hide browser elements */
-              html, body {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
+              /* Ensure content fits properly */
+              .content {
+                max-width: 100%;
+                overflow: hidden;
+              }
+              /* Prevent orphaned elements */
+              h1, h2, h3, h4, h5, h6 {
+                page-break-after: avoid;
+              }
+              /* Allow page breaks between major sections */
+              .page-break {
+                page-break-before: always;
+              }
+              /* Prevent page breaks inside important elements */
+              table, tr, .signature-section {
+                page-break-inside: avoid;
+              }
+            }
+            
+            /* Screen styles for preview */
+            @media screen {
+              body {
+                background: #f5f5f5;
+                padding: 20px;
+              }
+              .content {
+                background: white;
+                max-width: 800px;
+                margin: 0 auto;
+                padding: 20px;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                border-radius: 8px;
               }
             }
           </style>
         </head>
         <body>
-          ${headerHTML}
-          <div class="content">
-            ${documentContent}
+          <div class="content-wrapper">
+            ${headerHTML}
+            <div class="content">
+              ${documentContent}
+            </div>
+            ${footerHTML}
           </div>
-          ${footerHTML}
           <script>
             // Auto-print functionality
             window.onload = function() {
@@ -1074,80 +1170,132 @@ class PrinterSettingService {
   // Generate Sales Order HTML
   generateSalesOrderHTML(data: any, layout: PrinterLayout): string {
     return `
-      <div class="header">
-        <h1>SALES ORDER</h1>
-        <h2>${data.soNumber || data.number}</h2>
-      </div>
-      
-      <div class="info-section">
-        <div class="info-row">
-          <span class="info-label">Customer:</span>
-          <span>${data.customerName || data.entityName || 'N/A'}</span>
+      <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: white;">
+        <style>
+          @media print {
+            @page {
+              margin: 15mm;
+              size: A4;
+            }
+            body {
+              margin: 0;
+              padding: 0;
+            }
+            .browser-header, .browser-footer {
+              display: none !important;
+            }
+            /* Prevent page breaks inside table rows */
+            tr {
+              page-break-inside: avoid;
+            }
+            /* Allow page breaks between sections */
+            .page-break {
+              page-break-before: always;
+            }
+            /* Ensure content fits on page */
+            .content-wrapper {
+              max-width: 100%;
+              overflow: hidden;
+            }
+          }
+        </style>
+        
+        <!-- Header Section -->
+        <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 15px;">
+          <h1 style="font-size: 28px; font-weight: bold; margin: 0 0 8px 0; color: #333;">SALES ORDER</h1>
+          <h2 style="font-size: 16px; font-weight: normal; margin: 0; color: #666;">${data.soNumber || data.number || 'SO-NUMBER'}</h2>
         </div>
-        <div class="info-row">
-          <span class="info-label">Order Date:</span>
-          <span>${new Date(data.orderDate).toLocaleDateString()}</span>
+        
+        <!-- Order Information Section -->
+        <div style="margin-bottom: 25px; padding: 15px; background: #f9f9f9; border-radius: 6px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; padding: 6px 0;">
+              <span style="font-weight: bold; color: #333; min-width: 100px;">Customer:</span>
+              <span style="color: #555; word-break: break-word;">${data.customerName || data.entityName || 'N/A'}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 6px 0;">
+              <span style="font-weight: bold; color: #333; min-width: 100px;">Order Date:</span>
+              <span style="color: #555;">${data.orderDate ? new Date(data.orderDate).toLocaleDateString() : 'N/A'}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 6px 0;">
+              <span style="font-weight: bold; color: #333; min-width: 100px;">Delivery Date:</span>
+              <span style="color: #555;">${data.deliveryDate ? new Date(data.deliveryDate).toLocaleDateString() : 'N/A'}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 6px 0;">
+              <span style="font-weight: bold; color: #333; min-width: 100px;">Status:</span>
+              <span style="color: #555; text-transform: capitalize;">${data.status || 'N/A'}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 6px 0; grid-column: 1 / -1;">
+              <span style="font-weight: bold; color: #333; min-width: 100px;">Delivery Address:</span>
+              <span style="color: #555; word-break: break-word; flex: 1; margin-left: 10px;">${data.deliveryAddress || 'N/A'}</span>
+            </div>
+          </div>
         </div>
-        <div class="info-row">
-          <span class="info-label">Delivery Date:</span>
-          <span>${new Date(data.deliveryDate).toLocaleDateString()}</span>
+        
+        <!-- Products Table -->
+        <div style="margin-bottom: 30px; overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; border: 1px solid #ddd; font-size: 12px;">
+            <thead>
+              <tr style="background: #f5f5f5;">
+                <th style="border: 1px solid #ddd; padding: 10px 6px; text-align: left; font-weight: bold; color: #333; width: 35%;">Product</th>
+                <th style="border: 1px solid #ddd; padding: 10px 6px; text-align: center; font-weight: bold; color: #333; width: 15%;">Quantity</th>
+                <th style="border: 1px solid #ddd; padding: 10px 6px; text-align: center; font-weight: bold; color: #333; width: 15%;">Unit</th>
+                <th style="border: 1px solid #ddd; padding: 10px 6px; text-align: right; font-weight: bold; color: #333; width: 17.5%;">Unit Price</th>
+                <th style="border: 1px solid #ddd; padding: 10px 6px; text-align: right; font-weight: bold; color: #333; width: 17.5%;">Total Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(data.items || []).map((item: any, index: number) => `
+                <tr style="background: ${index % 2 === 0 ? '#fff' : '#fafafa'};">
+                  <td style="border: 1px solid #ddd; padding: 8px 6px; text-align: left; word-break: break-word;">${item.productName || 'N/A'}</td>
+                  <td style="border: 1px solid #ddd; padding: 8px 6px; text-align: center;">${item.quantity || '0'}</td>
+                  <td style="border: 1px solid #ddd; padding: 8px 6px; text-align: center;">${item.unit || 'N/A'}</td>
+                  <td style="border: 1px solid #ddd; padding: 8px 6px; text-align: right;">Rp ${(item.unitPrice || 0).toLocaleString()}</td>
+                  <td style="border: 1px solid #ddd; padding: 8px 6px; text-align: right;">Rp ${(item.totalPrice || 0).toLocaleString()}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr style="background: #f0f0f0; font-weight: bold;">
+                <td colspan="4" style="border: 1px solid #ddd; padding: 10px 6px; text-align: right; color: #333;">Total:</td>
+                <td style="border: 1px solid #ddd; padding: 10px 6px; text-align: right; color: #333;">Rp ${(data.total || 0).toLocaleString()}</td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
-        <div class="info-row">
-          <span class="info-label">Status:</span>
-          <span>${data.status}</span>
+        
+        <!-- Additional Information -->
+        ${data.notes ? `
+          <div style="margin-bottom: 25px; padding: 15px; background: #f9f9f9; border-radius: 6px;">
+            <h3 style="font-size: 14px; font-weight: bold; margin: 0 0 10px 0; color: #333;">Notes:</h3>
+            <p style="font-size: 13px; margin: 0; color: #555; word-break: break-word;">${data.notes}</p>
+          </div>
+        ` : ''}
+        
+        <!-- Signature Section -->
+        <div style="display: flex; justify-content: space-between; margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd;">
+          <div style="text-align: center; flex: 1; margin-right: 20px;">
+            <p style="font-weight: bold; margin-bottom: 30px; color: #333; font-size: 13px;">Prepared By:</p>
+            <div style="border-top: 1px solid #333; width: 150px; margin: 0 auto; height: 1px;"></div>
+            <p style="margin-top: 8px; font-size: 12px; color: #666;">${data.preparedBy || 'Preparer Name'}</p>
+          </div>
+          <div style="text-align: center; flex: 1; margin: 0 10px;">
+            <p style="font-weight: bold; margin-bottom: 30px; color: #333; font-size: 13px;">Approved By:</p>
+            <div style="border-top: 1px solid #333; width: 150px; margin: 0 auto; height: 1px;"></div>
+            <p style="margin-top: 8px; font-size: 12px; color: #666;">${data.approvedBy || 'Approver Name'}</p>
+          </div>
+          <div style="text-align: center; flex: 1; margin-left: 20px;">
+            <p style="font-weight: bold; margin-bottom: 30px; color: #333; font-size: 13px;">Customer Signature:</p>
+            <div style="border-top: 1px solid #333; width: 150px; margin: 0 auto; height: 1px;"></div>
+            <p style="margin-top: 8px; font-size: 12px; color: #666;">Customer Name</p>
+          </div>
         </div>
-        <div class="info-row">
-          <span class="info-label">Delivery Address:</span>
-          <span>${data.deliveryAddress || 'N/A'}</span>
+        
+        <!-- Footer -->
+        <div style="margin-top: 30px; padding-top: 15px; border-top: 1px solid #eee; text-align: center; color: #999; font-size: 11px;">
+          <p style="margin: 0;">Generated on ${new Date().toLocaleString()}</p>
+          <p style="margin: 5px 0 0 0;">Page 1 of 1</p>
         </div>
-      </div>
-      
-      <table>
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th>Quantity</th>
-            <th>Unit</th>
-            <th>Unit Price</th>
-            <th>Total Price</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${(data.items || []).map((item: any) => `
-            <tr>
-              <td>${item.productName || 'N/A'}</td>
-              <td>${item.quantity}</td>
-              <td>${item.unit}</td>
-              <td>Rp ${item.unitPrice?.toLocaleString() || '0'}</td>
-              <td>Rp ${item.totalPrice?.toLocaleString() || '0'}</td>
-            </tr>
-          `).join('')}
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="4" style="text-align: right; font-weight: bold;">Total:</td>
-            <td style="font-weight: bold;">Rp ${data.total?.toLocaleString() || '0'}</td>
-          </tr>
-        </tfoot>
-      </table>
-      
-      <div class="signature-section">
-        <div class="signature-box">
-          <p>Prepared By:</p>
-          <div class="signature-line"></div>
-        </div>
-        <div class="signature-box">
-          <p>Approved By:</p>
-          <div class="signature-line"></div>
-        </div>
-        <div class="signature-box">
-          <p>Customer Signature:</p>
-          <div class="signature-line"></div>
-        </div>
-      </div>
-      
-      <div class="footer">
-        <p>Generated on ${new Date().toLocaleString()}</p>
       </div>
     `;
   }
