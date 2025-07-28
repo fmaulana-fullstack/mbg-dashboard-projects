@@ -122,10 +122,10 @@ export function UserProfile({ onClose }: UserProfileProps) {
         <CardContent className="space-y-6">
           {/* Personal Information */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center">
+            {/* <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center">
               <User className="w-4 h-4 mr-2" />
               Informasi Pribadi
-            </h3>
+            </h3> */}
             <div className="space-y-3">
               <div className="flex items-center space-x-3">
                 <Mail className="w-4 h-4 text-gray-500" />
@@ -140,11 +140,7 @@ export function UserProfile({ onClose }: UserProfileProps) {
           <Separator />
 
           {/* Entity Information */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center">
-              <Building className="w-4 h-4 mr-2" />
-              Informasi Entitas
-            </h3>
+          <div>          
             <div className="space-y-3">
               <div className="flex items-center space-x-3">
                 <Building className="w-4 h-4 text-gray-500" />
@@ -159,14 +155,6 @@ export function UserProfile({ onClose }: UserProfileProps) {
                 <div className="flex-1">
                   <p className="text-sm font-medium">Tipe Entitas</p>
                   <p className="text-sm text-gray-600">{getEntityTypeLabel(user.entityType)}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-3">
-                <Shield className="w-4 h-4 text-gray-500" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Entity ID</p>
-                  <p className="text-sm text-gray-600">{user.entityId || 'N/A'}</p>
                 </div>
               </div>
             </div>

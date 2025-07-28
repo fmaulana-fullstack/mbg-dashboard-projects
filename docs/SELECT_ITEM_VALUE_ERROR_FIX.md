@@ -65,109 +65,11 @@ The error occurred because some `<SelectItem />` components had:
 <SelectItem key={po._id} value={po._id!}>
 <SelectItem key={warehouse._id} value={warehouse._id!}>
 <SelectItem key={dapur._id} value={dapur._id!}>
-<SelectItem key={product._id} value={product._id}>
 
 // After
 <SelectItem key={po._id} value={po._id || ''}>
 <SelectItem key={warehouse._id} value={warehouse._id || ''}>
 <SelectItem key={dapur._id} value={dapur._id || ''}>
-<SelectItem key={product._id} value={product._id || ''}>
-```
-
-### **3. `InventoryModule.tsx`**
-```typescript
-// Before
-<SelectItem key={w._id} value={w._id!}>
-<SelectItem key={product._id} value={product._id!}>
-<SelectItem key={warehouse._id} value={warehouse._id!}>
-<SelectItem key={item._id} value={item._id!}>
-
-// After
-<SelectItem key={w._id} value={w._id || ''}>
-<SelectItem key={product._id} value={product._id || ''}>
-<SelectItem key={warehouse._id} value={warehouse._id || ''}>
-<SelectItem key={item._id} value={item._id || ''}>
-```
-
-### **4. `ManufacturingModule.tsx`**
-```typescript
-// Before
-<SelectItem key={product._id} value={product._id!}>
-
-// After
-<SelectItem key={product._id} value={product._id || ''}>
-```
-
-### **5. Additional Fixes for Empty Values**
-```typescript
-// Before: Empty string values in form data
-productId: ""
-
-// After: Meaningful placeholder values
-productId: "placeholder"
-
-// Before: No placeholder SelectItem
-<SelectContent>
-  {products.map((product: any) => (
-    <SelectItem key={product._id} value={product._id || ''}>
-      {product.name}
-    </SelectItem>
-  ))}
-</SelectContent>
-
-// After: Added placeholder SelectItem
-<SelectContent>
-  <SelectItem value="placeholder" disabled>
-    Select a product
-  </SelectItem>
-  {products.map((product: any) => (
-    <SelectItem key={product._id} value={product._id || ''}>
-      {product.name}
-    </SelectItem>
-  ))}
-</SelectContent>
-```
-
-### **6. Additional Fixes for Select Values**
-```typescript
-// Before: Select value without fallback
-<Select value={formData.poId} onValueChange={handlePOChange}>
-
-// After: Select value with fallback
-<Select value={formData.poId || "placeholder"} onValueChange={handlePOChange}>
-
-// Before: No placeholder SelectItem for main selects
-<SelectContent>
-  {filteredPOs.length === 0 ? (
-    <SelectItem value="no-po" disabled>
-      No available Purchase Orders
-    </SelectItem>
-  ) : (
-    filteredPOs.map((po) => (
-      <SelectItem key={po._id} value={po._id || ''}>
-        {po.poNumber}
-      </SelectItem>
-    ))
-  )}
-</SelectContent>
-
-// After: Added placeholder SelectItem for main selects
-<SelectContent>
-  <SelectItem value="placeholder" disabled>
-    Select a Purchase Order
-  </SelectItem>
-  {filteredPOs.length === 0 ? (
-    <SelectItem value="no-po" disabled>
-      No available Purchase Orders
-    </SelectItem>
-  ) : (
-    filteredPOs.map((po) => (
-      <SelectItem key={po._id} value={po._id || ''}>
-        {po.poNumber}
-      </SelectItem>
-    ))
-  )}
-</SelectContent>
 ```
 
 ## Benefits of the Fix

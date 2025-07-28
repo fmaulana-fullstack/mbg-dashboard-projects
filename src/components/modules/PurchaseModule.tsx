@@ -1023,16 +1023,18 @@ const PurchaseModule = () => {
                           </td>
                           <td className="px-3 py-2 border">
                             <div className="text-sm">
-                              <Badge variant={po.entityId ? "secondary" : "default"}>
-                                {po.entityId ? "From Dapur" : "Koperasi PO"}
+                              <Badge variant={po.entityType === "DAPUR" ? "secondary" : "default"}>
+                                {po.entityType === "DAPUR" ? "From Dapur" : "Koperasi PO"}
                               </Badge>
                             </div>
                           </td>
                           <td className="px-3 py-2 border">
                             <div className="text-sm">
-                              {po.entityId 
-                                ? dapurs.find((d) => d._id === po.entityId)?.name || po.entityName || "Unknown Dapur"
-                                : suppliers.find((s) => s._id === po.supplierId)?.name || po.supplierName || "Unknown Supplier"
+                              {po.entityType === "DAPUR"
+                                ? po.entityName || "Unknown Dapur"
+                                : po.entityType === "KOPERASI"
+                                  ? po.entityName || "Unknown Koperasi"
+                                  : suppliers.find((s) => s._id === po.supplierId)?.name || po.supplierName || "Unknown Supplier"
                               }
                             </div>
                           </td>
@@ -1082,7 +1084,7 @@ const PurchaseModule = () => {
                               
                               {/* Generate Invoice button for PO from Dapur */}
                               {user?.role === "akunting" &&
-                                po.entityId && // PO from dapur
+                                po.entityType === "DAPUR" && // PO from dapur
                                 po.status === "received_by_koperasi" && (
                                   <Button
                                     variant="outline"
@@ -1112,7 +1114,7 @@ const PurchaseModule = () => {
 
                               {/* Generate AP button for Koperasi's own PO */}
                               {user?.role === "akunting" &&
-                                !po.entityId && // Koperasi's own PO
+                                po.entityType === "KOPERASI" && // Koperasi's own PO
                                 po.status === "approved" && (
                                   <Button
                                     variant="outline"
@@ -1454,10 +1456,10 @@ const PurchaseModule = () => {
                         </td>
                         <td className="px-3 py-2 border">
                           <div className="text-sm">
-                            <Badge variant={grn.entityId ? "secondary" : "default"}>
-                              {grn.entityId && grn.entityType === "SUPPLIER" 
+                            <Badge variant={grn.entityType === "DAPUR" ? "secondary" : "default"}>
+                              {grn.entityType === "SUPPLIER" 
                                 ? "For Supplier" 
-                                : grn.entityId 
+                                : grn.entityType === "DAPUR"
                                   ? "From Dapur" 
                                   : "Koperasi GRN"}
                             </Badge>
@@ -1508,7 +1510,7 @@ const PurchaseModule = () => {
                             {/* Generate Invoice button for GRN from Dapur (Koperasi Akunting) */}
                             {user?.role === "akunting" &&
                               user?.entityType === "koperasi" &&
-                              grn.entityId && // GRN from dapur
+                              grn.entityType === "DAPUR" && // GRN from dapur
                               grn.status === "completed" && (
                                 <Button
                                   variant="outline"
@@ -1539,7 +1541,7 @@ const PurchaseModule = () => {
                             {/* Generate AP button for GRN from Koperasi (Koperasi Akunting) */}
                             {user?.role === "akunting" &&
                               user?.entityType === "koperasi" &&
-                              !grn.entityId && // Koperasi's own GRN
+                              grn.entityType === "KOPERASI" && // Koperasi's own GRN
                               grn.status === "completed" && (
                                 <Button
                                   variant="outline"
@@ -2054,9 +2056,6 @@ const PurchaseRequestForm = ({
                     <SelectValue placeholder="Select product" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="placeholder" disabled>
-                      Select a product
-                    </SelectItem>
                     {products.map((product: any) => (
                       <SelectItem key={product._id} value={product._id || ''}>
                         {product.name}
@@ -2903,16 +2902,13 @@ const PurchaseOrderForm = ({
                 <div>
                   <Label>Product *</Label>
                   <Select
-                    value={item.productId || "placeholder"}
+                    value={item.productId || ""}
                     onValueChange={(value) => updateItem(index, "productId", value)}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select product" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="placeholder" disabled>
-                        Select a product
-                      </SelectItem>
                       {products.map((product: any) => (
                         <SelectItem key={product._id} value={product._id || ''}>
                           {product.name}
@@ -3158,16 +3154,16 @@ const GoodsReceiptForm = ({
       ? new Date(item.receiptDate).toISOString().split("T")[0]
       : "",
     warehouseId: item?.warehouseId || "",
-            items: item?.items || [
-          {
-            productId: "placeholder",
-            quantity: 0,
-            unit: "",
-            receivedQuantity: 0,
-            batchNumber: "",
-            condition: "good",
-          },
-        ],
+    items: item?.items || [
+      {
+        productId: "",
+        quantity: 0,
+        unit: "",
+        receivedQuantity: 0,
+        batchNumber: "",
+        condition: "good",
+      },
+    ],
     notes: item?.notes || "",
     status: item?.status || "draft",
   };
@@ -3216,7 +3212,7 @@ const GoodsReceiptForm = ({
         status: item.status || "draft",
         items: item.items || [
           {
-            productId: "placeholder",
+            productId: "",
             quantity: 0,
             unit: "",
             receivedQuantity: 0,
@@ -3326,18 +3322,15 @@ const GoodsReceiptForm = ({
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label>Purchase Order *</Label>
-          <Select value={formData.poId || "placeholder"} onValueChange={handlePOChange}>
+          <Select value={formData.poId} onValueChange={handlePOChange}>
             <SelectTrigger>
               <SelectValue placeholder="Select PO" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="placeholder" disabled>
-                Select a Purchase Order
-              </SelectItem>
               {filteredPOs.length === 0 ? (
-                                        <SelectItem value="no-po" disabled>
-                          No available Purchase Orders
-                        </SelectItem>
+                <SelectItem value="" disabled>
+                  No available Purchase Orders
+                </SelectItem>
               ) : (
                 filteredPOs.map((po) => {
                   const supplier = (suppliers || []).find((s) => s._id === po.supplierId);
@@ -3417,7 +3410,7 @@ const GoodsReceiptForm = ({
         <div>
           <Label>Warehouse *</Label>
           <Select
-            value={formData.warehouseId || "placeholder"}
+            value={formData.warehouseId}
             onValueChange={(value) =>
               setFormData((prev) => ({ ...prev, warehouseId: value }))
             }
@@ -3426,11 +3419,8 @@ const GoodsReceiptForm = ({
               <SelectValue placeholder="Select warehouse" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="placeholder" disabled>
-                Select a warehouse
-              </SelectItem>
               {(warehouses || []).length === 0 ? (
-                <SelectItem value="no-warehouse" disabled>
+                <SelectItem value="" disabled>
                   No warehouses available
                 </SelectItem>
               ) : (

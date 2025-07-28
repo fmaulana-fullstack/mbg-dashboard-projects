@@ -1731,39 +1731,7 @@ const ReportsModule = () => {
                 </Card>
               </div>
 
-              {/* Financial Metrics */}
-              {financialMetrics && (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                  <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200">
-                    <CardContent className="py-4 px-5 flex flex-col gap-2">
-                      <div className="text-sm text-green-600 font-medium">
-                        Net Profit
-                      </div>
-                      <div className="text-xl font-bold text-green-700">
-                        {formatCurrency(financialMetrics.netProfit || 0)}
-                      </div>
-                      <div className="text-xs text-green-600">
-                        {(financialMetrics.profitMargin || 0).toFixed(1)}%
-                        margin
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
-                    <CardContent className="py-4 px-5 flex flex-col gap-2">
-                      <div className="text-sm text-blue-600 font-medium">
-                        Cash Flow
-                      </div>
-                      <div className="text-xl font-bold text-blue-700">
-                        {formatCurrency(financialMetrics.cashFlow || 0)}
-                      </div>
-                      <div className="text-xs text-blue-600">
-                        Operating cash flow
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                </div>
-              )}
+       
 
               {/* Charts */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
