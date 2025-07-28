@@ -3273,7 +3273,7 @@ const GoodsReceiptForm = ({
             </SelectTrigger>
             <SelectContent>
               {filteredPOs.length === 0 ? (
-                <SelectItem value="" disabled>
+                <SelectItem value="no-pos" disabled>
                   No available Purchase Orders
                 </SelectItem>
               ) : (
