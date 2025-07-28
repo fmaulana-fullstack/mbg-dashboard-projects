@@ -19,14 +19,13 @@ import {
   Trash2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { getAPData, ARAPItem, updateARAPStatus, deleteARAP } from "@/services/arapService";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "../ui/dialog";
+  getAPData,
+  ARAPItem,
+  updateARAPStatus,
+  deleteARAP,
+} from "@/services/arapService";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,7 +60,7 @@ import { getSalesOrders } from "@/services/salesOrderService";
 import { getInvoices } from "@/services/invoiceService";
 
 // AP Item type based on API response
-type APItem = ARAPItem & { 
+type APItem = ARAPItem & {
   type: "AP";
   entityType?: string;
 };
@@ -79,18 +78,18 @@ const AccountsPayableModule = () => {
     "unpaid" | "partial" | "paid"
   >("unpaid");
   const [updatePaidAmount, setUpdatePaidAmount] = useState<number>(0);
-  
+
   // Entity data for name resolution
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [koperasis, setKoperasis] = useState<any[]>([]);
   const [dapurs, setDapurs] = useState<any[]>([]);
   const [sekolahs, setSekolahs] = useState<any[]>([]);
-  
+
   // Reference data for name resolution
   const [purchaseOrders, setPurchaseOrders] = useState<any[]>([]);
   const [salesOrders, setSalesOrders] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
-  
+
   const { toast } = useToast();
   const { withModuleLoading } = useModuleLoading("Accounts Payable");
 
@@ -102,17 +101,17 @@ const AccountsPayableModule = () => {
     try {
       await withModuleLoading(async () => {
         setError(null);
-        
+
         // Load entity data and reference data for name resolution
         const [
-          apData, 
-          suppliersData, 
-          koperasisData, 
-          dapursData, 
+          apData,
+          suppliersData,
+          koperasisData,
+          dapursData,
           sekolahsData,
           purchaseOrdersData,
           salesOrdersData,
-          invoicesData
+          invoicesData,
         ] = await Promise.all([
           getAPData(),
           getSuppliers().catch(() => []),
@@ -121,35 +120,41 @@ const AccountsPayableModule = () => {
           getSekolahs().catch(() => []),
           getPurchaseOrders().catch(() => []),
           getSalesOrders().catch(() => []),
-          getInvoices().catch(() => [])
+          getInvoices().catch(() => []),
         ]);
-        
+
         // Set entity data
         setSuppliers(suppliersData);
         setKoperasis(koperasisData);
         setDapurs(dapursData);
         setSekolahs(sekolahsData);
-        
+
         // Set reference data
         setPurchaseOrders(purchaseOrdersData);
         setSalesOrders(salesOrdersData);
         setInvoices(invoicesData);
-        
+
         // Validate and set AP data
         if (Array.isArray(apData)) {
           // Filter agar hanya type AP
-          const filteredAPData = (apData as ARAPItem[]).filter((item) => item.type === "AP") as APItem[];
+          const filteredAPData = (apData as ARAPItem[]).filter(
+            (item) => item.type === "AP"
+          ) as APItem[];
           setApList(filteredAPData);
         } else {
-          console.error('AccountsPayableModule: Invalid AP data format:', apData);
+          console.error(
+            "AccountsPayableModule: Invalid AP data format:",
+            apData
+          );
           setApList([]);
-          throw new Error('Invalid AP data format received from server');
+          throw new Error("Invalid AP data format received from server");
         }
-
       }, "Loading accounts payable data...");
     } catch (error) {
-      console.error('AccountsPayableModule: Error loading AP data:', error);
-      setError(error instanceof Error ? error.message : 'Failed to load AP data');
+      console.error("AccountsPayableModule: Error loading AP data:", error);
+      setError(
+        error instanceof Error ? error.message : "Failed to load AP data"
+      );
     } finally {
       setLoading(false);
     }
@@ -157,70 +162,89 @@ const AccountsPayableModule = () => {
 
   // Helper function to get reference name by type and ID
   const getReferenceName = (referenceType: string, referenceId: string) => {
-    if (!referenceType || !referenceId) return 'Unknown Reference';
-    
+    if (!referenceType || !referenceId) return "Unknown Reference";
+
     try {
       switch (referenceType.toUpperCase()) {
-        case 'PO':
-        case 'PURCHASEORDER':
+        case "PO":
+        case "PURCHASEORDER":
           // Look for purchase order
-          const po = purchaseOrders.find((p: any) => p._id === referenceId || p.id === referenceId);
+          const po = purchaseOrders.find(
+            (p: any) => p._id === referenceId || p.id === referenceId
+          );
           if (po) {
             return `PO: ${po.poNumber || po.number || po._id.slice(-8)}`;
           }
           break;
-          
-        case 'SO':
-        case 'SALESORDER':
+
+        case "SO":
+        case "SALESORDER":
           // Look for sales order
-          const so = salesOrders.find((s: any) => s._id === referenceId || s.id === referenceId);
+          const so = salesOrders.find(
+            (s: any) => s._id === referenceId || s.id === referenceId
+          );
           if (so) {
             return `SO: ${so.soNumber || so.number || so._id.slice(-8)}`;
           }
           break;
-          
-        case 'INVOICE':
+
+        case "INVOICE":
           // Look for invoice
-          const invoice = invoices.find((i: any) => i._id === referenceId || i.id === referenceId);
+          const invoice = invoices.find(
+            (i: any) => i._id === referenceId || i.id === referenceId
+          );
           if (invoice) {
             return `Invoice: ${invoice.invoiceNumber || invoice.number || invoice._id.slice(-8)}`;
           }
           break;
-          
+
         default:
           break;
       }
-      
+
       // If not found, return reference type with truncated ID
       return `${referenceType}: ${referenceId.slice(-8)}`;
     } catch (error) {
-      console.error('AccountsPayableModule: Error getting reference name:', error);
+      console.error(
+        "AccountsPayableModule: Error getting reference name:",
+        error
+      );
       return `${referenceType}: ${referenceId.slice(-8)}`;
     }
   };
 
   // Helper function to get entity name by ID and type
   const getEntityName = (entityId: string, entityType?: string) => {
-    if (!entityId) return 'Unknown Entity';
-    
+    if (!entityId) return "Unknown Entity";
+
     // Try to find entity in different arrays based on entityType or by searching all
     if (entityType) {
       switch (entityType.toLowerCase()) {
-        case 'supplier':
-          const supplier = suppliers.find(s => s._id === entityId || s.id === entityId);
+        case "supplier":
+          const supplier = suppliers.find(
+            (s) => s._id === entityId || s.id === entityId
+          );
           return supplier?.name || `Supplier ${entityId.slice(-8)}`;
-        case 'koperasi':
-          const koperasi = koperasis.find(k => k._id === entityId || k.id === entityId);
+        case "koperasi":
+          const koperasi = koperasis.find(
+            (k) => k._id === entityId || k.id === entityId
+          );
           return koperasi?.name || `Koperasi ${entityId.slice(-8)}`;
-        case 'dapur':
-          const dapur = dapurs.find(d => d._id === entityId || d.id === entityId);
+        case "dapur":
+          const dapur = dapurs.find(
+            (d) => d._id === entityId || d.id === entityId
+          );
           return dapur?.name || `Dapur ${entityId.slice(-8)}`;
-        case 'sekolah':
-          const sekolah = sekolahs.find(s => s._id === entityId || s.id === entityId);
+        case "sekolah":
+          const sekolah = sekolahs.find(
+            (s) => s._id === entityId || s.id === entityId
+          );
           return sekolah?.name || `Sekolah ${entityId.slice(-8)}`;
-        case 'yayasan':
+        case "yayasan":
           // For yayasan, we might need to check if it's stored as sekolah or other entity
-          const yayasanSekolah = sekolahs.find(s => s._id === entityId || s.id === entityId);
+          const yayasanSekolah = sekolahs.find(
+            (s) => s._id === entityId || s.id === entityId
+          );
           if (yayasanSekolah) {
             return yayasanSekolah.name;
           }
@@ -229,28 +253,34 @@ const AccountsPayableModule = () => {
           break;
       }
     }
-    
+
     // Fallback: search in all entity arrays
-    const supplier = suppliers.find(s => s._id === entityId || s.id === entityId);
+    const supplier = suppliers.find(
+      (s) => s._id === entityId || s.id === entityId
+    );
     if (supplier) {
       return supplier.name;
     }
-    
-    const koperasi = koperasis.find(k => k._id === entityId || k.id === entityId);
+
+    const koperasi = koperasis.find(
+      (k) => k._id === entityId || k.id === entityId
+    );
     if (koperasi) {
       return koperasi.name;
     }
-    
-    const dapur = dapurs.find(d => d._id === entityId || d.id === entityId);
+
+    const dapur = dapurs.find((d) => d._id === entityId || d.id === entityId);
     if (dapur) {
       return dapur.name;
     }
-    
-    const sekolah = sekolahs.find(s => s._id === entityId || s.id === entityId);
+
+    const sekolah = sekolahs.find(
+      (s) => s._id === entityId || s.id === entityId
+    );
     if (sekolah) {
       return sekolah.name;
     }
-    
+
     // If not found, return truncated ID
     return `Entity ${entityId.slice(-8)}`;
   };
@@ -354,7 +384,7 @@ const AccountsPayableModule = () => {
     try {
       setDeletingAPId(ap._id);
       const success = await deleteARAP(ap._id);
-      
+
       if (success) {
         toast({
           title: "Success",
@@ -511,7 +541,10 @@ const AccountsPayableModule = () => {
                           <FileText className="h-4 w-4 text-gray-400" />
                           <div>
                             <div className="font-medium">
-                              {getReferenceName(ap.referenceType, ap.referenceId)}
+                              {getReferenceName(
+                                ap.referenceType,
+                                ap.referenceId
+                              )}
                             </div>
                             <div className="text-xs text-gray-500">
                               {ap.referenceId}
@@ -520,7 +553,9 @@ const AccountsPayableModule = () => {
                         </div>
                       </td>
                       <td className="px-3 py-2 border">
-                        <div className="font-medium">{getEntityName(ap.entityId, ap.entityType)}</div>
+                        <div className="font-medium">
+                          {getEntityName(ap.entityId, ap.entityType)}
+                        </div>
                       </td>
                       <td className="px-3 py-2 border">
                         <div className="font-semibold text-red-600">
@@ -603,30 +638,56 @@ const AccountsPayableModule = () => {
                               </AlertDialogTrigger>
                               <AlertDialogContent>
                                 <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete AP Item</AlertDialogTitle>
+                                  <AlertDialogTitle>
+                                    Delete AP Item
+                                  </AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    Are you sure you want to delete this AP item? This action cannot be undone and will permanently remove the item from the system.
+                                    Are you sure you want to delete this AP
+                                    item? This action cannot be undone and will
+                                    permanently remove the item from the system.
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <div className="py-4">
                                   <div className="bg-gray-50 p-3 rounded-md">
-                                    <p className="text-sm font-medium">AP Details:</p>
-                                    <p className="text-sm text-gray-600">Reference: {getReferenceName(ap.referenceType, ap.referenceId)}</p>
-                                    <p className="text-sm text-gray-600">Entity: {getEntityName(ap.entityId, ap.entityType)}</p>
-                                    <p className="text-sm text-gray-600">Amount: {formatCurrency(ap.amount)}</p>
-                                    <p className="text-sm text-gray-600">Status: {getStatusText(ap.status)}</p>
+                                    <p className="text-sm font-medium">
+                                      AP Details:
+                                    </p>
+                                    <p className="text-sm text-gray-600">
+                                      Reference:{" "}
+                                      {getReferenceName(
+                                        ap.referenceType,
+                                        ap.referenceId
+                                      )}
+                                    </p>
+                                    <p className="text-sm text-gray-600">
+                                      Entity:{" "}
+                                      {getEntityName(
+                                        ap.entityId,
+                                        ap.entityType
+                                      )}
+                                    </p>
+                                    <p className="text-sm text-gray-600">
+                                      Amount: {formatCurrency(ap.amount)}
+                                    </p>
+                                    <p className="text-sm text-gray-600">
+                                      Status: {getStatusText(ap.status)}
+                                    </p>
                                   </div>
                                   <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-md">
                                     <p className="text-sm text-red-700">
-                                      <strong>Warning:</strong> Deleting this AP item will remove all associated data and cannot be recovered.
+                                      <strong>Warning:</strong> Deleting this AP
+                                      item will remove all associated data and
+                                      cannot be recovered.
                                     </p>
                                   </div>
                                 </div>
                                 <AlertDialogFooter>
-                                  <AlertDialogCancel disabled={deletingAPId === ap._id}>
+                                  <AlertDialogCancel
+                                    disabled={deletingAPId === ap._id}
+                                  >
                                     Cancel
                                   </AlertDialogCancel>
-                                  <AlertDialogAction 
+                                  <AlertDialogAction
                                     onClick={() => handleDelete(ap)}
                                     disabled={deletingAPId === ap._id}
                                     className="bg-red-600 hover:bg-red-700"
@@ -719,7 +780,10 @@ const AccountsPayableModule = () => {
                     Reference Type
                   </Label>
                   <p className="text-lg font-semibold">
-                    {getReferenceName(selectedAP.referenceType, selectedAP.referenceId)}
+                    {getReferenceName(
+                      selectedAP.referenceType,
+                      selectedAP.referenceId
+                    )}
                   </p>
                 </div>
                 <div>
@@ -734,7 +798,9 @@ const AccountsPayableModule = () => {
                   <Label className="text-sm font-medium text-gray-500">
                     Entity
                   </Label>
-                  <p className="text-lg font-semibold">{getEntityName(selectedAP.entityId, selectedAP.entityType)}</p>
+                  <p className="text-lg font-semibold">
+                    {getEntityName(selectedAP.entityId, selectedAP.entityType)}
+                  </p>
                 </div>
                 <div>
                   <Label className="text-sm font-medium text-gray-500">

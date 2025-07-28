@@ -131,7 +131,7 @@ class DeliveryNoteService {
   // Generate delivery note from sales order
   async generateFromSO(soId: string): Promise<{ deliveryNote: DeliveryNote; salesOrder: any }> {
     try {
-      const response = await api.post(`/deliveryNotes/generate-from-so/${soId}`, {});
+      const response = await api.post<{ deliveryNote: DeliveryNote; salesOrder: any }>(`/deliveryNotes/generate-from-so/${soId}`, {});
       return response;
     } catch (error) {
       console.error('Error generating delivery note from SO:', error);
@@ -182,8 +182,15 @@ class DeliveryNoteService {
     cancelled: number;
   }> {
     try {
-      const response = await api.get('/delivery-notes/stats');
-      return response.data;
+      const response = await api.get<{
+        total: number;
+        draft: number;
+        sent_to_dapur: number;
+        received_by_dapur: number;
+        completed: number;
+        cancelled: number;
+      }>('/delivery-notes/stats');
+      return response;
     } catch (error) {
       console.error('Error fetching delivery note stats:', error);
       throw new Error('Failed to fetch delivery note statistics');
@@ -193,10 +200,13 @@ class DeliveryNoteService {
   // Export delivery notes
   async exportDeliveryNotes(format: 'pdf' | 'excel'): Promise<Blob> {
     try {
-      const response = await api.get(`/delivery-notes/export?format=${format}`, {
-        responseType: 'blob'
+      const response = await fetch(`${process.env.REACT_APP_API_BASE_URL || ''}/delivery-notes/export?format=${format}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
+        },
       });
-      return response.data;
+      return await response.blob();
     } catch (error) {
       console.error('Error exporting delivery notes:', error);
       throw new Error('Failed to export delivery notes');
@@ -206,10 +216,13 @@ class DeliveryNoteService {
   // Print delivery note
   async printDeliveryNote(id: string): Promise<Blob> {
     try {
-      const response = await api.get(`/delivery-notes/${id}/print`, {
-        responseType: 'blob'
+      const response = await fetch(`${process.env.REACT_APP_API_BASE_URL || ''}/delivery-notes/${id}/print`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
+        },
       });
-      return response.data;
+      return await response.blob();
     } catch (error) {
       console.error('Error printing delivery note:', error);
       throw new Error('Failed to print delivery note');
@@ -223,7 +236,7 @@ class DeliveryNoteService {
         receivedBy,
         receivedAt: new Date()
       });
-      return response.data;
+      return response;
     } catch (error) {
       console.error('Error marking delivery note as received:', error);
       throw new Error('Failed to mark delivery note as received');
@@ -234,7 +247,7 @@ class DeliveryNoteService {
   async updateDeliveredQuantities(id: string, items: { productId: string; deliveredQuantity: number }[]): Promise<DeliveryNote> {
     try {
       const response = await api.put<DeliveryNote>(`/delivery-notes/${id}/quantities`, { items });
-      return response.data;
+      return response;
     } catch (error) {
       console.error('Error updating delivered quantities:', error);
       throw new Error('Failed to update delivered quantities');
@@ -254,8 +267,18 @@ class DeliveryNoteService {
     };
   }> {
     try {
-      const response = await api.get('/delivery-notes/dashboard');
-      return response.data;
+      const response = await api.get<{
+        recent: DeliveryNote[];
+        pending: DeliveryNote[];
+        completed: DeliveryNote[];
+        stats: {
+          total: number;
+          pending: number;
+          completed: number;
+          cancelled: number;
+        };
+      }>('/delivery-notes/dashboard');
+      return response;
     } catch (error) {
       console.error('Error fetching dashboard delivery notes:', error);
       throw new Error('Failed to fetch dashboard delivery notes');
@@ -265,8 +288,8 @@ class DeliveryNoteService {
   // Validate delivery note
   async validateDeliveryNote(data: CreateDeliveryNoteData): Promise<{ valid: boolean; errors: string[] }> {
     try {
-      const response = await api.post('/delivery-notes/validate', data);
-      return response.data;
+      const response = await api.post<{ valid: boolean; errors: string[] }>('/delivery-notes/validate', data);
+      return response;
     } catch (error) {
       console.error('Error validating delivery note:', error);
       throw new Error('Failed to validate delivery note');
@@ -280,7 +303,7 @@ class DeliveryNoteService {
         ids,
         status
       });
-      return response.data;
+      return response;
     } catch (error) {
       console.error('Error bulk updating delivery note status:', error);
       throw new Error('Failed to bulk update delivery note status');
@@ -289,7 +312,7 @@ class DeliveryNoteService {
 
   async bulkDelete(ids: string[]): Promise<void> {
     try {
-      await api.delete('/delivery-notes/bulk', { data: { ids } });
+      await api.post<void>('/delivery-notes/bulk-delete', { ids }, {});
     } catch (error) {
       console.error('Error bulk deleting delivery notes:', error);
       throw new Error('Failed to bulk delete delivery notes');
@@ -302,8 +325,11 @@ class DeliveryNoteService {
     auditLog: any[];
   }> {
     try {
-      const response = await api.get(`/delivery-notes/${id}/history`);
-      return response.data;
+      const response = await api.get<{
+        statusHistory: DeliveryNote['statusHistory'];
+        auditLog: any[];
+      }>(`/delivery-notes/${id}/history`);
+      return response;
     } catch (error) {
       console.error('Error fetching delivery note history:', error);
       throw new Error('Failed to fetch delivery note history');
@@ -313,8 +339,8 @@ class DeliveryNoteService {
   // Generate QR code for delivery note
   async generateQRCode(id: string): Promise<{ qrCode: string; qrCodeUrl: string }> {
     try {
-      const response = await api.post(`/delivery-notes/${id}/qr-code`);
-      return response.data;
+      const response = await api.post<{ qrCode: string; qrCodeUrl: string }>(`/delivery-notes/${id}/qr-code`, {});
+      return response;
     } catch (error) {
       console.error('Error generating QR code:', error);
       throw new Error('Failed to generate QR code');
@@ -332,8 +358,16 @@ class DeliveryNoteService {
     };
   }> {
     try {
-      const response = await api.get(`/delivery-notes/track/${dnNumber}`);
-      return response.data;
+      const response = await api.get<{
+        deliveryNote: DeliveryNote;
+        trackingInfo: {
+          currentLocation: string;
+          estimatedDelivery: Date;
+          lastUpdate: Date;
+          status: string;
+        };
+      }>(`/delivery-notes/track/${dnNumber}`);
+      return response;
     } catch (error) {
       console.error('Error tracking delivery note:', error);
       throw new Error('Failed to track delivery note');
@@ -348,8 +382,13 @@ class DeliveryNoteService {
     template: any;
   }[]> {
     try {
-      const response = await api.get('/delivery-notes/templates');
-      return response.data;
+      const response = await api.get<{
+        id: string;
+        name: string;
+        description: string;
+        template: any;
+      }[]>('/delivery-notes/templates');
+      return response;
     } catch (error) {
       console.error('Error fetching delivery note templates:', error);
       throw new Error('Failed to fetch delivery note templates');
@@ -360,7 +399,7 @@ class DeliveryNoteService {
   async createFromTemplate(templateId: string, data: Partial<CreateDeliveryNoteData>): Promise<DeliveryNote> {
     try {
       const response = await api.post<DeliveryNote>(`/delivery-notes/template/${templateId}`, data);
-      return response.data;
+      return response;
     } catch (error) {
       console.error('Error creating delivery note from template:', error);
       throw new Error('Failed to create delivery note from template');

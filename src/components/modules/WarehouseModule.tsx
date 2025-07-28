@@ -886,10 +886,6 @@ const WarehouseForm = ({
   );
 };
 
-// ============================================================================
-// EXPORT WITH ERROR BOUNDARY
-// ============================================================================
-
 export default function WarehouseModuleWithErrorBoundary() {
   return (
     <ErrorBoundary>

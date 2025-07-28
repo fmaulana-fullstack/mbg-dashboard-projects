@@ -38,12 +38,10 @@ import {
   Truck,
   TrendingUp,
   DollarSign,
-  Package,
-  Users,
   Clock,
   CheckCircle,
 } from "lucide-react";
-import { toast, useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { getProducts } from "@/services/productService";
 import { getSekolahs } from "@/services/sekolahService";
 import { getDapurs } from "@/services/dapurService";

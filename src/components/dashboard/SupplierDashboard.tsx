@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
+import React, { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
 import {
   Package,
   ShoppingCart,
@@ -14,58 +14,15 @@ import {
   Clock,
   BarChart3,
   Activity,
-  Target,
-  Award,
-  Zap,
-  Heart,
   Star,
-  Gift,
-  Coffee,
-  Pizza,
-  Salad,
-  Soup,
-  Cake,
-  IceCream,
-  Printer,
-  Factory,
-  Warehouse,
-  Globe,
-  MapPin,
-  Phone,
-  Mail,
-  Calendar,
-  FileText,
-  CreditCard,
-  Receipt,
-  Banknote,
-  Coins,
-  PiggyBank,
-  Wallet,
-  Calculator,
-  ChartBar,
-  LineChart,
-  AreaChart,
-  ScatterChart,
   PieChart as PieChartIcon,
   Eye,
-  Plus,
-  Edit,
-  Trash2,
-  Download,
-  Upload,
-  RefreshCw,
-  Monitor,
-  HardDrive,
-  Cpu,
-  MemoryStick,
-  Building2,
-  Users,
-  DollarSign
-} from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { useToast } from '@/hooks/use-toast';
-import { ProgressLoading } from '@/components/ui/loading';
+  DollarSign,
+} from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
+import { ProgressLoading } from "@/components/ui/loading";
 
 interface SupplierStats {
   totalOrders: number;
@@ -99,7 +56,7 @@ interface OrderSummary {
   orderDate: Date;
   expectedDelivery: Date;
   items: number;
-  priority: 'low' | 'normal' | 'high' | 'urgent';
+  priority: "low" | "normal" | "high" | "urgent";
 }
 
 interface ProductSummary {
@@ -110,16 +67,21 @@ interface ProductSummary {
   reorderPoint: number;
   unitPrice: number;
   totalSales: number;
-  status: 'active' | 'inactive' | 'discontinued';
+  status: "active" | "inactive" | "discontinued";
 }
 
 interface RecentActivity {
   id: string;
-  type: 'order_received' | 'order_confirmed' | 'delivery_sent' | 'payment_received' | 'product_updated';
+  type:
+    | "order_received"
+    | "order_confirmed"
+    | "delivery_sent"
+    | "payment_received"
+    | "product_updated";
   title: string;
   description: string;
   timestamp: Date;
-  status: 'success' | 'warning' | 'error' | 'info';
+  status: "success" | "warning" | "error" | "info";
 }
 
 interface FinancialMetrics {
@@ -134,7 +96,7 @@ const SupplierDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState("overview");
   const [stats, setStats] = useState<SupplierStats>({
     totalOrders: 0,
     pendingOrders: 0,
@@ -155,19 +117,23 @@ const SupplierDashboard: React.FC = () => {
     orderGrowth: 0,
     revenueGrowth: 0,
     profitMargin: 0,
-    totalProfit: 0
+    totalProfit: 0,
   });
 
   const [financialMetrics, setFinancialMetrics] = useState<FinancialMetrics>({
     revenue: { current: 0, previous: 0, growth: 0 },
     orders: { current: 0, previous: 0, growth: 0 },
     profit: { current: 0, previous: 0, growth: 0 },
-    cashFlow: { inflow: 0, outflow: 0, net: 0 }
+    cashFlow: { inflow: 0, outflow: 0, net: 0 },
   });
 
   const [orderSummaries, setOrderSummaries] = useState<OrderSummary[]>([]);
-  const [productSummaries, setProductSummaries] = useState<ProductSummary[]>([]);
-  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
+  const [productSummaries, setProductSummaries] = useState<ProductSummary[]>(
+    []
+  );
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>(
+    []
+  );
 
   useEffect(() => {
     loadDashboardData();
@@ -177,8 +143,8 @@ const SupplierDashboard: React.FC = () => {
     try {
       setLoading(true);
       // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+
       // Mock data - replace with actual API calls
       setStats({
         totalOrders: 156,
@@ -200,126 +166,125 @@ const SupplierDashboard: React.FC = () => {
         orderGrowth: 15.6,
         revenueGrowth: 12.3,
         profitMargin: 28,
-        totalProfit: 35000000
+        totalProfit: 35000000,
       });
 
       setFinancialMetrics({
         revenue: { current: 25000000, previous: 22000000, growth: 13.6 },
         orders: { current: 45, previous: 39, growth: 15.4 },
         profit: { current: 7000000, previous: 6000000, growth: 16.7 },
-        cashFlow: { inflow: 28000000, outflow: 21000000, net: 7000000 }
+        cashFlow: { inflow: 28000000, outflow: 21000000, net: 7000000 },
       });
 
       setOrderSummaries([
         {
-          id: '1',
-          orderNumber: 'PO-2024-089',
-          customerName: 'Koperasi MBG',
+          id: "1",
+          orderNumber: "PO-2024-089",
+          customerName: "Koperasi MBG",
           totalAmount: 12500000,
-          status: 'pending',
-          orderDate: new Date('2024-01-15'),
-          expectedDelivery: new Date('2024-01-20'),
+          status: "pending",
+          orderDate: new Date("2024-01-15"),
+          expectedDelivery: new Date("2024-01-20"),
           items: 8,
-          priority: 'high'
+          priority: "high",
         },
         {
-          id: '2',
-          orderNumber: 'PO-2024-090',
-          customerName: 'Dapur Jakarta',
+          id: "2",
+          orderNumber: "PO-2024-090",
+          customerName: "Dapur Jakarta",
           totalAmount: 8500000,
-          status: 'confirmed',
-          orderDate: new Date('2024-01-14'),
-          expectedDelivery: new Date('2024-01-18'),
+          status: "confirmed",
+          orderDate: new Date("2024-01-14"),
+          expectedDelivery: new Date("2024-01-18"),
           items: 5,
-          priority: 'normal'
+          priority: "normal",
         },
         {
-          id: '3',
-          orderNumber: 'PO-2024-091',
-          customerName: 'Koperasi MBG',
+          id: "3",
+          orderNumber: "PO-2024-091",
+          customerName: "Koperasi MBG",
           totalAmount: 15600000,
-          status: 'completed',
-          orderDate: new Date('2024-01-10'),
-          expectedDelivery: new Date('2024-01-15'),
+          status: "completed",
+          orderDate: new Date("2024-01-10"),
+          expectedDelivery: new Date("2024-01-15"),
           items: 12,
-          priority: 'urgent'
-        }
+          priority: "urgent",
+        },
       ]);
 
       setProductSummaries([
         {
-          id: '1',
-          name: 'Beras Premium',
-          category: 'Bahan Pokok',
+          id: "1",
+          name: "Beras Premium",
+          category: "Bahan Pokok",
           stockLevel: 500,
           reorderPoint: 100,
           unitPrice: 12000,
           totalSales: 2500,
-          status: 'active'
+          status: "active",
         },
         {
-          id: '2',
-          name: 'Daging Sapi',
-          category: 'Protein',
+          id: "2",
+          name: "Daging Sapi",
+          category: "Protein",
           stockLevel: 75,
           reorderPoint: 50,
           unitPrice: 85000,
           totalSales: 800,
-          status: 'active'
+          status: "active",
         },
         {
-          id: '3',
-          name: 'Sayur Segar',
-          category: 'Sayuran',
+          id: "3",
+          name: "Sayur Segar",
+          category: "Sayuran",
           stockLevel: 200,
           reorderPoint: 80,
           unitPrice: 15000,
           totalSales: 1200,
-          status: 'active'
-        }
+          status: "active",
+        },
       ]);
 
       setRecentActivities([
         {
-          id: '1',
-          type: 'order_received',
-          title: 'PO Baru Diterima',
-          description: 'PO-2024-089 dari Koperasi MBG untuk beras 500kg',
-          timestamp: new Date('2024-01-15T10:30:00'),
-          status: 'info'
+          id: "1",
+          type: "order_received",
+          title: "PO Baru Diterima",
+          description: "PO-2024-089 dari Koperasi MBG untuk beras 500kg",
+          timestamp: new Date("2024-01-15T10:30:00"),
+          status: "info",
         },
         {
-          id: '2',
-          type: 'order_confirmed',
-          title: 'PO Dikonfirmasi',
-          description: 'PO-2024-090 dikonfirmasi untuk pengiriman 18 Jan',
-          timestamp: new Date('2024-01-15T09:15:00'),
-          status: 'success'
+          id: "2",
+          type: "order_confirmed",
+          title: "PO Dikonfirmasi",
+          description: "PO-2024-090 dikonfirmasi untuk pengiriman 18 Jan",
+          timestamp: new Date("2024-01-15T09:15:00"),
+          status: "success",
         },
         {
-          id: '3',
-          type: 'delivery_sent',
-          title: 'Pengiriman Dikirim',
-          description: 'Pengiriman PO-2024-087 ke Dapur Bandung',
-          timestamp: new Date('2024-01-15T08:00:00'),
-          status: 'success'
+          id: "3",
+          type: "delivery_sent",
+          title: "Pengiriman Dikirim",
+          description: "Pengiriman PO-2024-087 ke Dapur Bandung",
+          timestamp: new Date("2024-01-15T08:00:00"),
+          status: "success",
         },
         {
-          id: '4',
-          type: 'payment_received',
-          title: 'Pembayaran Diterima',
-          description: 'Pembayaran Rp 12.5M untuk PO-2024-085',
-          timestamp: new Date('2024-01-14T16:45:00'),
-          status: 'success'
-        }
+          id: "4",
+          type: "payment_received",
+          title: "Pembayaran Diterima",
+          description: "Pembayaran Rp 12.5M untuk PO-2024-085",
+          timestamp: new Date("2024-01-14T16:45:00"),
+          status: "success",
+        },
       ]);
-
     } catch (error) {
-      console.error('Error loading dashboard data:', error);
+      console.error("Error loading dashboard data:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to load dashboard data',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to load dashboard data",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -328,42 +293,63 @@ const SupplierDashboard: React.FC = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'pending': return 'text-yellow-600 bg-yellow-100';
-      case 'confirmed': return 'text-blue-600 bg-blue-100';
-      case 'completed': return 'text-green-600 bg-green-100';
-      case 'cancelled': return 'text-red-600 bg-red-100';
-      default: return 'text-gray-600 bg-gray-100';
+      case "pending":
+        return "text-yellow-600 bg-yellow-100";
+      case "confirmed":
+        return "text-blue-600 bg-blue-100";
+      case "completed":
+        return "text-green-600 bg-green-100";
+      case "cancelled":
+        return "text-red-600 bg-red-100";
+      default:
+        return "text-gray-600 bg-gray-100";
     }
   };
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'urgent': return 'text-red-600 bg-red-100';
-      case 'high': return 'text-orange-600 bg-orange-100';
-      case 'normal': return 'text-blue-600 bg-blue-100';
-      case 'low': return 'text-green-600 bg-green-100';
-      default: return 'text-gray-600 bg-gray-100';
+      case "urgent":
+        return "text-red-600 bg-red-100";
+      case "high":
+        return "text-orange-600 bg-orange-100";
+      case "normal":
+        return "text-blue-600 bg-blue-100";
+      case "low":
+        return "text-green-600 bg-green-100";
+      default:
+        return "text-gray-600 bg-gray-100";
     }
   };
 
   const getActivityIcon = (type: string) => {
     switch (type) {
-      case 'order_received': return <ShoppingCart className="h-4 w-4" />;
-      case 'order_confirmed': return <CheckCircle className="h-4 w-4" />;
-      case 'delivery_sent': return <Truck className="h-4 w-4" />;
-      case 'payment_received': return <DollarSign className="h-4 w-4" />;
-      case 'product_updated': return <Package className="h-4 w-4" />;
-      default: return <Activity className="h-4 w-4" />;
+      case "order_received":
+        return <ShoppingCart className="h-4 w-4" />;
+      case "order_confirmed":
+        return <CheckCircle className="h-4 w-4" />;
+      case "delivery_sent":
+        return <Truck className="h-4 w-4" />;
+      case "payment_received":
+        return <DollarSign className="h-4 w-4" />;
+      case "product_updated":
+        return <Package className="h-4 w-4" />;
+      default:
+        return <Activity className="h-4 w-4" />;
     }
   };
 
   const getActivityColor = (status: string) => {
     switch (status) {
-      case 'success': return 'text-green-600';
-      case 'warning': return 'text-yellow-600';
-      case 'error': return 'text-red-600';
-      case 'info': return 'text-blue-600';
-      default: return 'text-gray-600';
+      case "success":
+        return "text-green-600";
+      case "warning":
+        return "text-yellow-600";
+      case "error":
+        return "text-red-600";
+      case "info":
+        return "text-blue-600";
+      default:
+        return "text-gray-600";
     }
   };
 
@@ -377,16 +363,17 @@ const SupplierDashboard: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-3">
-            <Building2 className="h-8 w-8 text-primary" />
+            {/* <Building2 className="h-8 w-8 text-primary" /> */}
             Supplier Dashboard
           </h1>
           <p className="text-muted-foreground mt-2">
-            Selamat datang di dashboard supplier {user?.entityName || 'Supplier'}
+            Selamat datang di dashboard supplier{" "}
+            {user?.entityName || "Supplier"}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="secondary" className="text-sm">
-            {user?.entityId || 'SUP001'}
+            {user?.entityId || "SUP001"}
           </Badge>
           <Badge variant="outline" className="text-sm">
             Supplier Terpercaya
@@ -400,9 +387,13 @@ const SupplierDashboard: React.FC = () => {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Total Orders</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Total Orders
+                </p>
                 <p className="text-2xl font-bold">{stats.totalOrders}</p>
-                <p className="text-xs text-green-600">+{stats.orderGrowth}% dari bulan lalu</p>
+                <p className="text-xs text-green-600">
+                  +{stats.orderGrowth}% dari bulan lalu
+                </p>
               </div>
               <ShoppingCart className="h-8 w-8 text-blue-600" />
             </div>
@@ -413,9 +404,15 @@ const SupplierDashboard: React.FC = () => {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Revenue Bulanan</p>
-                <p className="text-2xl font-bold">Rp {(stats.monthlyRevenue / 1000000).toFixed(1)}M</p>
-                <p className="text-xs text-green-600">+{stats.revenueGrowth}% dari bulan lalu</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Revenue Bulanan
+                </p>
+                <p className="text-2xl font-bold">
+                  Rp {(stats.monthlyRevenue / 1000000).toFixed(1)}M
+                </p>
+                <p className="text-xs text-green-600">
+                  +{stats.revenueGrowth}% dari bulan lalu
+                </p>
               </div>
               <TrendingUp className="h-8 w-8 text-green-600" />
             </div>
@@ -426,7 +423,9 @@ const SupplierDashboard: React.FC = () => {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Pending Orders</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Pending Orders
+                </p>
                 <p className="text-2xl font-bold">{stats.pendingOrders}</p>
                 <p className="text-xs text-yellow-600">Perlu konfirmasi</p>
               </div>
@@ -439,8 +438,12 @@ const SupplierDashboard: React.FC = () => {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Customer Satisfaction</p>
-                <p className="text-2xl font-bold">{stats.customerSatisfaction}%</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Customer Satisfaction
+                </p>
+                <p className="text-2xl font-bold">
+                  {stats.customerSatisfaction}%
+                </p>
                 <p className="text-xs text-green-600">Sangat Baik</p>
               </div>
               <Star className="h-8 w-8 text-purple-600" />
@@ -450,7 +453,11 @@ const SupplierDashboard: React.FC = () => {
       </div>
 
       {/* Main Content */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="space-y-4"
+      >
         <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
@@ -473,10 +480,15 @@ const SupplierDashboard: React.FC = () => {
               <CardContent>
                 <div className="space-y-3">
                   {orderSummaries.slice(0, 5).map((order) => (
-                    <div key={order.id} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div
+                      key={order.id}
+                      className="flex items-center justify-between p-3 border rounded-lg"
+                    >
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">{order.orderNumber}</span>
+                          <span className="font-medium">
+                            {order.orderNumber}
+                          </span>
                           <Badge className={getStatusColor(order.status)}>
                             {order.status}
                           </Badge>
@@ -484,8 +496,12 @@ const SupplierDashboard: React.FC = () => {
                             {order.priority}
                           </Badge>
                         </div>
-                        <p className="text-sm text-muted-foreground">{order.customerName}</p>
-                        <p className="text-sm">Rp {order.totalAmount.toLocaleString()}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {order.customerName}
+                        </p>
+                        <p className="text-sm">
+                          Rp {order.totalAmount.toLocaleString()}
+                        </p>
                       </div>
                       <div className="text-right">
                         <p className="text-xs text-muted-foreground">
@@ -498,10 +514,10 @@ const SupplierDashboard: React.FC = () => {
                     </div>
                   ))}
                 </div>
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   className="w-full mt-4"
-                  onClick={() => navigate('/purchase')}
+                  onClick={() => navigate("/purchase")}
                 >
                   View All Orders
                 </Button>
@@ -537,7 +553,10 @@ const SupplierDashboard: React.FC = () => {
                       <span>Customer Satisfaction</span>
                       <span>{stats.customerSatisfaction}%</span>
                     </div>
-                    <Progress value={stats.customerSatisfaction} className="h-2" />
+                    <Progress
+                      value={stats.customerSatisfaction}
+                      className="h-2"
+                    />
                   </div>
                   <div>
                     <div className="flex justify-between text-sm mb-1">
@@ -580,7 +599,9 @@ const SupplierDashboard: React.FC = () => {
                       <tr key={order.id} className="border-b hover:bg-gray-50">
                         <td className="p-2 font-medium">{order.orderNumber}</td>
                         <td className="p-2">{order.customerName}</td>
-                        <td className="p-2">Rp {order.totalAmount.toLocaleString()}</td>
+                        <td className="p-2">
+                          Rp {order.totalAmount.toLocaleString()}
+                        </td>
                         <td className="p-2">
                           <Badge className={getStatusColor(order.status)}>
                             {order.status}
@@ -591,7 +612,9 @@ const SupplierDashboard: React.FC = () => {
                             {order.priority}
                           </Badge>
                         </td>
-                        <td className="p-2">{order.expectedDelivery.toLocaleDateString()}</td>
+                        <td className="p-2">
+                          {order.expectedDelivery.toLocaleDateString()}
+                        </td>
                         <td className="p-2">
                           <Button variant="outline" size="sm">
                             <Eye className="h-3 w-3 mr-1" />
@@ -631,7 +654,10 @@ const SupplierDashboard: React.FC = () => {
                   </thead>
                   <tbody>
                     {productSummaries.map((product) => (
-                      <tr key={product.id} className="border-b hover:bg-gray-50">
+                      <tr
+                        key={product.id}
+                        className="border-b hover:bg-gray-50"
+                      >
                         <td className="p-2 font-medium">{product.name}</td>
                         <td className="p-2">{product.category}</td>
                         <td className="p-2">
@@ -642,10 +668,18 @@ const SupplierDashboard: React.FC = () => {
                             )}
                           </div>
                         </td>
-                        <td className="p-2">Rp {product.unitPrice.toLocaleString()}</td>
+                        <td className="p-2">
+                          Rp {product.unitPrice.toLocaleString()}
+                        </td>
                         <td className="p-2">{product.totalSales}</td>
                         <td className="p-2">
-                          <Badge variant={product.status === 'active' ? 'default' : 'secondary'}>
+                          <Badge
+                            variant={
+                              product.status === "active"
+                                ? "default"
+                                : "secondary"
+                            }
+                          >
                             {product.status}
                           </Badge>
                         </td>
@@ -673,15 +707,24 @@ const SupplierDashboard: React.FC = () => {
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <span>Current Month</span>
-                    <span className="font-bold">Rp {(financialMetrics.revenue.current / 1000000).toFixed(1)}M</span>
+                    <span className="font-bold">
+                      Rp{" "}
+                      {(financialMetrics.revenue.current / 1000000).toFixed(1)}M
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span>Previous Month</span>
-                    <span>Rp {(financialMetrics.revenue.previous / 1000000).toFixed(1)}M</span>
+                    <span>
+                      Rp{" "}
+                      {(financialMetrics.revenue.previous / 1000000).toFixed(1)}
+                      M
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span>Growth</span>
-                    <span className="text-green-600">+{financialMetrics.revenue.growth}%</span>
+                    <span className="text-green-600">
+                      +{financialMetrics.revenue.growth}%
+                    </span>
                   </div>
                 </div>
               </CardContent>
@@ -699,7 +742,9 @@ const SupplierDashboard: React.FC = () => {
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <span>Total Profit</span>
-                    <span className="font-bold">Rp {(stats.totalProfit / 1000000).toFixed(1)}M</span>
+                    <span className="font-bold">
+                      Rp {(stats.totalProfit / 1000000).toFixed(1)}M
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span>Profit Margin</span>
@@ -727,13 +772,20 @@ const SupplierDashboard: React.FC = () => {
             <CardContent>
               <div className="space-y-3">
                 {recentActivities.map((activity) => (
-                  <div key={activity.id} className="flex items-start gap-3 p-3 border rounded-lg">
-                    <div className={`mt-1 ${getActivityColor(activity.status)}`}>
+                  <div
+                    key={activity.id}
+                    className="flex items-start gap-3 p-3 border rounded-lg"
+                  >
+                    <div
+                      className={`mt-1 ${getActivityColor(activity.status)}`}
+                    >
                       {getActivityIcon(activity.type)}
                     </div>
                     <div className="flex-1">
                       <h4 className="font-medium">{activity.title}</h4>
-                      <p className="text-sm text-muted-foreground">{activity.description}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {activity.description}
+                      </p>
                       <p className="text-xs text-muted-foreground mt-1">
                         {activity.timestamp.toLocaleString()}
                       </p>
@@ -753,23 +805,22 @@ const SupplierDashboard: React.FC = () => {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="h-20 flex flex-col items-center justify-center gap-2"
-              onClick={() => navigate('/purchase')}
+              onClick={() => navigate("/purchase")}
             >
               <ShoppingCart className="h-6 w-6" />
               <span>View Orders</span>
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="h-20 flex flex-col items-center justify-center gap-2"
-              onClick={() => navigate('/products')}
+              onClick={() => navigate("/products")}
             >
               <Package className="h-6 w-6" />
               <span>Manage Products</span>
             </Button>
-
           </div>
         </CardContent>
       </Card>
@@ -777,4 +828,4 @@ const SupplierDashboard: React.FC = () => {
   );
 };
 
-export default SupplierDashboard; 
+export default SupplierDashboard;

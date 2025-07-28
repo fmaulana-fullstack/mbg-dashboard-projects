@@ -30,10 +30,6 @@ export async function getProducts(): Promise<Product[]> {
     // Backend returns { success: true, data: Product[], count: number }
     const response = await api.get<Product[]>('/products');
     
-    console.log('ProductService: Raw response:', response);
-    console.log('ProductService: Response type:', typeof response);
-    console.log('ProductService: Is array:', Array.isArray(response));
-    
     // apiClient already handles the response format, so we get Product[] directly
     if (Array.isArray(response)) {
       console.log('ProductService: Successfully loaded', response.length, 'products');

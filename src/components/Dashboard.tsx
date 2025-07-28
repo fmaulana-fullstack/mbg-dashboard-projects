@@ -29,6 +29,7 @@ import DapurDashboard from "./dashboard/DapurDashboard";
 import KoperasiDashboard from "./dashboard/KoperasiDashboard";
 import SupplierDashboard from "./dashboard/SupplierDashboard";
 import SuperAdminDashboard from "./dashboard/SuperAdminDashboard";
+import AhliGiziDashboard from "./dashboard/AhliGiziDashboard";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -328,8 +329,14 @@ const Dashboard = () => {
     return <KoperasiDashboard />;
   }
 
+  // Ahli Gizi users - dedicated dashboard
+  if (userRole === "ahligizi") {
+    console.log('🔍 Dashboard: Rendering AhliGiziDashboard for ahligizi user');
+    return <AhliGiziDashboard />;
+  }
+
   // Dapur users
-  if (userRole === "dapur" || userRole === "ahligizi" || user?.entityType === "dapur") {
+  if (userRole === "dapur" || user?.entityType === "dapur") {
     console.log('🔍 Dashboard: Rendering DapurDashboard for dapur user');
     return <DapurDashboard />;
   }

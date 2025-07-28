@@ -26,7 +26,7 @@ export const getDefaultRouteForRole = (role: UserRole): string => {
       return '/';
       
     case 'ahligizi':
-      // Ahli gizi should go to main dashboard (will show DapurDashboard)
+      // Ahli gizi should go to main dashboard (will show AhliGiziDashboard)
       return '/';
       
     case 'akunting':

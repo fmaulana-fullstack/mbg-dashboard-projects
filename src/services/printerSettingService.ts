@@ -1554,7 +1554,6 @@ class PrinterSettingService {
           </div>
           <div style="text-align: right; flex: 1;">
             <div style="font-size: 17px; font-weight: bold;">${data.entityName || 'TOKO KOPERASI BIMA SAKTI'}</div>
-            <div style="font-size: 11px; color: #444;">${data.entitySubName || 'KSU PONPES AR RAHMAN'}</div>
             <div style="font-size: 13px; margin-top: 8px;">INV.NO#${data.invoiceNumber || data.number || '-'}</div>
           </div>
         </div>

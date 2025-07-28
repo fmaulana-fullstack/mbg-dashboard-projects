@@ -606,6 +606,43 @@ export const MODULES: Record<string, ModuleConfig> = {
     route: "/manufacturing",
   },
 
+  // Ahli Gizi Module (Disabled - functionality moved to dashboard)
+  ahligizi: {
+    id: "ahligizi",
+    name: "Ahli Gizi",
+    description: "Manajemen menu dan nutrisi",
+    icon: "ChefHat",
+    isActive: false, // Disabled - functionality available in dashboard
+    requiredRoles: ["superadmin", "ahligizi"],
+    permissions: [
+      {
+        id: "ahligizi.menu.create",
+        name: "Create Menu",
+        description: "Membuat menu perencanaan",
+        action: "create",
+      },
+      {
+        id: "ahligizi.menu.read",
+        name: "View Menu",
+        description: "Melihat menu perencanaan",
+        action: "read",
+      },
+      {
+        id: "ahligizi.nutrition.calculate",
+        name: "Calculate Nutrition",
+        description: "Menghitung nilai nutrisi",
+        action: "create",
+      },
+      {
+        id: "ahligizi.ingredients.manage",
+        name: "Manage Ingredients",
+        description: "Mengelola bahan baku",
+        action: "create",
+      },
+    ],
+    route: "/ahligizi",
+  },
+
   // Dapur Module (Disabled - now handled by main dashboard)
   dapur: {
     id: "dapur",
@@ -962,7 +999,7 @@ export const hasPermission = (
 export const MODULE_ACCESS: Record<string, Record<string, string[]>> = {
   dapur: {
     ahligizi: ["dashboard", "products", "manufacturing", "purchase"],
-    akunting: ["dashboard", "products", "purchase", "inventory", "reports", "deliveryNote"],
+    akunting: ["dashboard", "products", "purchase", "inventory", "reports"],
   },
   koperasi: {
     operasional: ["dashboard", "products", "inventory", "warehouse", "assets", "purchase", "deliveryNote"],

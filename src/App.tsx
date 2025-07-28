@@ -60,6 +60,7 @@ const AccountsReceivableModule = lazy(() => import("@/components/modules/Account
 const InvoiceModule = lazy(() => import("@/components/modules/InvoiceModule"));
 const DeliveryNoteModule = lazy(() => import("@/components/modules/DeliveryNoteModule"));
 const ManufacturingModule = lazy(() => import("@/components/modules/ManufacturingModule"));
+const AhliGiziModule = lazy(() => import("@/components/modules/AhliGiziModule"));
 const DapurModule = lazy(() => import("@/components/modules/DapurModule"));
 const PrinterSettingsPage = lazy(() => import("./pages/printer-settings"));
 const FinancialDashboardPage = lazy(() => import("./pages/FinancialDashboard"));
@@ -262,6 +263,14 @@ const AuthenticatedRoutes = () => {
           element={
             <ComponentWrapper>
               <ManufacturingModule />
+            </ComponentWrapper>
+          }
+        />
+        <Route
+          path="/ahligizi"
+          element={
+            <ComponentWrapper>
+              <AhliGiziModule />
             </ComponentWrapper>
           }
         />

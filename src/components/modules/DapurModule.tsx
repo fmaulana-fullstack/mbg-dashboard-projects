@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -14,14 +14,10 @@ import {
   ShoppingCart,
   Factory,
   Package,
-  Truck,
-  Users,
-  Calendar,
+  Truck,  
   AlertTriangle,
-  TrendingUp,
   Clock,
   CheckCircle,
-  XCircle,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";

@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
+import React, { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
 import {
   Shield,
   Users,
@@ -27,7 +27,7 @@ import {
   Gift,
   Coffee,
   Pizza,
-//   Hamburger,
+  //   Hamburger,
   Salad,
   Soup,
   Cake,
@@ -67,12 +67,12 @@ import {
   Monitor,
   HardDrive,
   Cpu,
-  MemoryStick
-} from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { useToast } from '@/hooks/use-toast';
-import { ProgressLoading } from '@/components/ui/loading';
+  MemoryStick,
+} from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
+import { ProgressLoading } from "@/components/ui/loading";
 
 interface SuperAdminStats {
   totalUsers: number;
@@ -101,7 +101,7 @@ interface EntitySummary {
   id: string;
   name: string;
   type: string;
-  status: 'active' | 'inactive' | 'maintenance';
+  status: "active" | "inactive" | "maintenance";
   users: number;
   products: number;
   orders: number;
@@ -113,16 +113,16 @@ interface SystemMetrics {
   performance: { current: number; previous: number; growth: number };
   security: { current: number; previous: number; growth: number };
   uptime: { current: number; previous: number; growth: number };
-  storage: { used: number; total: number; percentage: number }
+  storage: { used: number; total: number; percentage: number };
 }
 
 interface RecentActivity {
   id: string;
-  type: 'user' | 'entity' | 'system' | 'security' | 'backup';
+  type: "user" | "entity" | "system" | "security" | "backup";
   action: string;
   description: string;
   timestamp: string;
-  severity: 'low' | 'medium' | 'high' | 'critical';
+  severity: "low" | "medium" | "high" | "critical";
   entity?: string;
   user?: string;
 }
@@ -130,7 +130,7 @@ interface RecentActivity {
 interface ModuleStatus {
   id: string;
   name: string;
-  status: 'active' | 'inactive' | 'maintenance' | 'error';
+  status: "active" | "inactive" | "maintenance" | "error";
   users: number;
   performance: number;
   lastUpdate: string;
@@ -142,7 +142,7 @@ const SuperAdminDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState("overview");
   const [stats, setStats] = useState<SuperAdminStats>({
     totalUsers: 0,
     activeUsers: 0,
@@ -163,19 +163,21 @@ const SuperAdminDashboard: React.FC = () => {
     systemAlerts: 0,
     pendingUpdates: 0,
     activeSessions: 0,
-    totalSessions: 0
+    totalSessions: 0,
   });
 
   const [systemMetrics, setSystemMetrics] = useState<SystemMetrics>({
     performance: { current: 0, previous: 0, growth: 0 },
     security: { current: 0, previous: 0, growth: 0 },
     uptime: { current: 0, previous: 0, growth: 0 },
-    storage: { used: 0, total: 0, percentage: 0 }
+    storage: { used: 0, total: 0, percentage: 0 },
   });
 
   const [entitySummaries, setEntitySummaries] = useState<EntitySummary[]>([]);
   const [moduleStatuses, setModuleStatuses] = useState<ModuleStatus[]>([]);
-  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>(
+    []
+  );
 
   useEffect(() => {
     loadDashboardData();
@@ -184,10 +186,10 @@ const SuperAdminDashboard: React.FC = () => {
   const loadDashboardData = async () => {
     try {
       setLoading(true);
-      
+
       // Simulate API calls for superadmin dashboard data
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
       // Mock data for demonstration
       setStats({
         totalUsers: 156,
@@ -209,151 +211,150 @@ const SuperAdminDashboard: React.FC = () => {
         systemAlerts: 2,
         pendingUpdates: 1,
         activeSessions: 67,
-        totalSessions: 234
+        totalSessions: 234,
       });
 
       setSystemMetrics({
         performance: { current: 92, previous: 89, growth: 3.4 },
         security: { current: 95, previous: 93, growth: 2.2 },
         uptime: { current: 99.7, previous: 99.5, growth: 0.2 },
-        storage: { used: 2.4, total: 5.0, percentage: 48 }
+        storage: { used: 2.4, total: 5.0, percentage: 48 },
       });
 
       setEntitySummaries([
         {
-          id: '1',
-          name: 'Koperasi Surabaya',
-          type: 'koperasi',
-          status: 'active',
+          id: "1",
+          name: "Koperasi Surabaya",
+          type: "koperasi",
+          status: "active",
           users: 23,
           products: 156,
           orders: 1247,
-          lastActivity: '2 minutes ago',
-          health: 98
+          lastActivity: "2 minutes ago",
+          health: 98,
         },
         {
-          id: '2',
-          name: 'Dapur Surabaya',
-          type: 'dapur',
-          status: 'active',
+          id: "2",
+          name: "Dapur Surabaya",
+          type: "dapur",
+          status: "active",
           users: 15,
           products: 89,
           orders: 567,
-          lastActivity: '5 minutes ago',
-          health: 95
+          lastActivity: "5 minutes ago",
+          health: 95,
         },
         {
-          id: '3',
-          name: 'Koperasi Jakarta',
-          type: 'koperasi',
-          status: 'active',
+          id: "3",
+          name: "Koperasi Jakarta",
+          type: "koperasi",
+          status: "active",
           users: 18,
           products: 134,
           orders: 892,
-          lastActivity: '1 hour ago',
-          health: 92
+          lastActivity: "1 hour ago",
+          health: 92,
         },
         {
-          id: '4',
-          name: 'Dapur Jakarta',
-          type: 'dapur',
-          status: 'maintenance',
+          id: "4",
+          name: "Dapur Jakarta",
+          type: "dapur",
+          status: "maintenance",
           users: 12,
           products: 67,
           orders: 234,
-          lastActivity: '3 hours ago',
-          health: 78
-        }
+          lastActivity: "3 hours ago",
+          health: 78,
+        },
       ]);
 
       setModuleStatuses([
         {
-          id: 'dashboard',
-          name: 'Dashboard',
-          status: 'active',
+          id: "dashboard",
+          name: "Dashboard",
+          status: "active",
           users: 156,
           performance: 98,
-          lastUpdate: '1 hour ago',
-          version: '2.1.0'
+          lastUpdate: "1 hour ago",
+          version: "2.1.0",
         },
         {
-          id: 'purchase',
-          name: 'Purchase Management',
-          status: 'active',
+          id: "purchase",
+          name: "Purchase Management",
+          status: "active",
           users: 89,
           performance: 95,
-          lastUpdate: '2 hours ago',
-          version: '2.0.5'
+          lastUpdate: "2 hours ago",
+          version: "2.0.5",
         },
         {
-          id: 'sales',
-          name: 'Sales Management',
-          status: 'active',
+          id: "sales",
+          name: "Sales Management",
+          status: "active",
           users: 67,
           performance: 92,
-          lastUpdate: '3 hours ago',
-          version: '2.0.3'
+          lastUpdate: "3 hours ago",
+          version: "2.0.3",
         },
         {
-          id: 'inventory',
-          name: 'Inventory Management',
-          status: 'active',
+          id: "inventory",
+          name: "Inventory Management",
+          status: "active",
           users: 78,
           performance: 94,
-          lastUpdate: '4 hours ago',
-          version: '2.0.7'
+          lastUpdate: "4 hours ago",
+          version: "2.0.7",
         },
         {
-          id: 'manufacturing',
-          name: 'Manufacturing',
-          status: 'maintenance',
+          id: "manufacturing",
+          name: "Manufacturing",
+          status: "maintenance",
           users: 34,
           performance: 85,
-          lastUpdate: '1 day ago',
-          version: '1.9.8'
-        }
+          lastUpdate: "1 day ago",
+          version: "1.9.8",
+        },
       ]);
 
       setRecentActivities([
         {
-          id: '1',
-          type: 'user',
-          action: 'User Login',
-          description: 'New user login from IP 192.168.1.100',
-          timestamp: '2 minutes ago',
-          severity: 'low',
-          user: 'john.doe@koperasi.com'
+          id: "1",
+          type: "user",
+          action: "User Login",
+          description: "New user login from IP 192.168.1.100",
+          timestamp: "2 minutes ago",
+          severity: "low",
+          user: "john.doe@koperasi.com",
         },
         {
-          id: '2',
-          type: 'entity',
-          action: 'Entity Update',
-          description: 'Dapur Jakarta status changed to maintenance',
-          timestamp: '3 hours ago',
-          severity: 'medium',
-          entity: 'Dapur Jakarta'
+          id: "2",
+          type: "entity",
+          action: "Entity Update",
+          description: "Dapur Jakarta status changed to maintenance",
+          timestamp: "3 hours ago",
+          severity: "medium",
+          entity: "Dapur Jakarta",
         },
         {
-          id: '3',
-          type: 'system',
-          action: 'System Backup',
-          description: 'Daily backup completed successfully',
-          timestamp: '6 hours ago',
-          severity: 'low'
+          id: "3",
+          type: "system",
+          action: "System Backup",
+          description: "Daily backup completed successfully",
+          timestamp: "6 hours ago",
+          severity: "low",
         },
         {
-          id: '4',
-          type: 'security',
-          action: 'Failed Login Attempt',
-          description: 'Multiple failed login attempts detected',
-          timestamp: '1 day ago',
-          severity: 'high',
-          user: 'unknown@192.168.1.50'
-        }
+          id: "4",
+          type: "security",
+          action: "Failed Login Attempt",
+          description: "Multiple failed login attempts detected",
+          timestamp: "1 day ago",
+          severity: "high",
+          user: "unknown@192.168.1.50",
+        },
       ]);
-
     } catch (error) {
-      console.error('Error loading superadmin dashboard data:', error);
+      console.error("Error loading superadmin dashboard data:", error);
       toast({
         title: "Error",
         description: "Failed to load dashboard data",
@@ -370,28 +371,41 @@ const SuperAdminDashboard: React.FC = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active': return 'bg-green-100 text-green-800';
-      case 'inactive': return 'bg-gray-100 text-gray-800';
-      case 'maintenance': return 'bg-yellow-100 text-yellow-800';
-      case 'error': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case "active":
+        return "bg-green-100 text-green-800";
+      case "inactive":
+        return "bg-gray-100 text-gray-800";
+      case "maintenance":
+        return "bg-yellow-100 text-yellow-800";
+      case "error":
+        return "bg-red-100 text-red-800";
+      default:
+        return "bg-gray-100 text-gray-800";
     }
   };
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'low': return 'bg-blue-100 text-blue-800';
-      case 'medium': return 'bg-yellow-100 text-yellow-800';
-      case 'high': return 'bg-orange-100 text-orange-800';
-      case 'critical': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case "low":
+        return "bg-blue-100 text-blue-800";
+      case "medium":
+        return "bg-yellow-100 text-yellow-800";
+      case "high":
+        return "bg-orange-100 text-orange-800";
+      case "critical":
+        return "bg-red-100 text-red-800";
+      default:
+        return "bg-gray-100 text-gray-800";
     }
   };
 
   if (loading) {
     return (
       <div className="pt-12 max-w-lg mx-auto">
-        <ProgressLoading progress={50} message="Loading Super Admin Dashboard..." />
+        <ProgressLoading
+          progress={50}
+          message="Loading Super Admin Dashboard..."
+        />
       </div>
     );
   }
@@ -402,23 +416,22 @@ const SuperAdminDashboard: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-            <Shield className="h-8 w-8 text-blue-600" />
+            {/* <Shield className="h-8 w-8 text-blue-600" /> */}
             Super Admin Dashboard
           </h1>
-          <p className="text-muted-foreground">
+          {/* <p className="text-muted-foreground">
             System overview and administration panel
-          </p>
+          </p> */}
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+          {/* <Badge
+            variant="outline"
+            className="bg-green-50 text-green-700 border-green-200"
+          >
             <CheckCircle className="w-3 h-3 mr-1" />
             System Healthy
-          </Badge>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={loadDashboardData}
-          >
+          </Badge> */}
+          <Button variant="outline" size="sm" onClick={loadDashboardData}>
             <RefreshCw className="w-4 h-4 mr-2" />
             Refresh
           </Button>
@@ -442,7 +455,9 @@ const SuperAdminDashboard: React.FC = () => {
 
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Entities</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Active Entities
+            </CardTitle>
             <Building2 className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
@@ -468,7 +483,9 @@ const SuperAdminDashboard: React.FC = () => {
 
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Modules</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Active Modules
+            </CardTitle>
             <Package className="h-4 w-4 text-orange-600" />
           </CardHeader>
           <CardContent>
@@ -481,7 +498,11 @@ const SuperAdminDashboard: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="space-y-6"
+      >
         <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="entities">Entities</TabsTrigger>
@@ -506,30 +527,42 @@ const SuperAdminDashboard: React.FC = () => {
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Performance</span>
                     <span className="text-sm text-muted-foreground">
-                      {systemMetrics.performance.current}% (+{systemMetrics.performance.growth}%)
+                      {systemMetrics.performance.current}% (+
+                      {systemMetrics.performance.growth}%)
                     </span>
                   </div>
-                  <Progress value={systemMetrics.performance.current} className="h-2" />
+                  <Progress
+                    value={systemMetrics.performance.current}
+                    className="h-2"
+                  />
                 </div>
-                
+
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Security</span>
                     <span className="text-sm text-muted-foreground">
-                      {systemMetrics.security.current}% (+{systemMetrics.security.growth}%)
+                      {systemMetrics.security.current}% (+
+                      {systemMetrics.security.growth}%)
                     </span>
                   </div>
-                  <Progress value={systemMetrics.security.current} className="h-2" />
+                  <Progress
+                    value={systemMetrics.security.current}
+                    className="h-2"
+                  />
                 </div>
-                
+
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Storage</span>
                     <span className="text-sm text-muted-foreground">
-                      {systemMetrics.storage.used}GB / {systemMetrics.storage.total}GB
+                      {systemMetrics.storage.used}GB /{" "}
+                      {systemMetrics.storage.total}GB
                     </span>
                   </div>
-                  <Progress value={systemMetrics.storage.percentage} className="h-2" />
+                  <Progress
+                    value={systemMetrics.storage.percentage}
+                    className="h-2"
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -546,7 +579,7 @@ const SuperAdminDashboard: React.FC = () => {
                 <Button
                   className="w-full justify-start"
                   variant="outline"
-                  onClick={() => handleQuickAction('/admin/users')}
+                  onClick={() => handleQuickAction("/admin/users")}
                 >
                   <Users className="mr-2 h-4 w-4" />
                   Manage Users
@@ -554,7 +587,7 @@ const SuperAdminDashboard: React.FC = () => {
                 <Button
                   className="w-full justify-start"
                   variant="outline"
-                  onClick={() => handleQuickAction('/admin/entities')}
+                  onClick={() => handleQuickAction("/admin/entities")}
                 >
                   <Building2 className="mr-2 h-4 w-4" />
                   Manage Entities
@@ -562,7 +595,7 @@ const SuperAdminDashboard: React.FC = () => {
                 <Button
                   className="w-full justify-start"
                   variant="outline"
-                  onClick={() => handleQuickAction('/admin/settings')}
+                  onClick={() => handleQuickAction("/admin/settings")}
                 >
                   <Settings className="mr-2 h-4 w-4" />
                   System Settings
@@ -570,7 +603,7 @@ const SuperAdminDashboard: React.FC = () => {
                 <Button
                   className="w-full justify-start"
                   variant="outline"
-                  onClick={() => handleQuickAction('/financial')}
+                  onClick={() => handleQuickAction("/financial")}
                 >
                   <BarChart3 className="mr-2 h-4 w-4" />
                   Financial Dashboard
@@ -593,7 +626,9 @@ const SuperAdminDashboard: React.FC = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm font-medium">Active Sessions</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Active Sessions
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{stats.activeSessions}</div>
@@ -603,7 +638,9 @@ const SuperAdminDashboard: React.FC = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm font-medium">System Alerts</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  System Alerts
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{stats.systemAlerts}</div>
@@ -625,7 +662,10 @@ const SuperAdminDashboard: React.FC = () => {
             <CardContent>
               <div className="space-y-4">
                 {entitySummaries.map((entity) => (
-                  <div key={entity.id} className="flex items-center justify-between p-4 border rounded-lg">
+                  <div
+                    key={entity.id}
+                    className="flex items-center justify-between p-4 border rounded-lg"
+                  >
                     <div className="flex items-center space-x-4">
                       <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
                         <Building2 className="w-5 h-5 text-blue-600" />
@@ -633,7 +673,8 @@ const SuperAdminDashboard: React.FC = () => {
                       <div>
                         <h3 className="font-semibold">{entity.name}</h3>
                         <p className="text-sm text-muted-foreground">
-                          {entity.type} • {entity.users} users • {entity.products} products
+                          {entity.type} • {entity.users} users •{" "}
+                          {entity.products} products
                         </p>
                       </div>
                     </div>
@@ -642,8 +683,12 @@ const SuperAdminDashboard: React.FC = () => {
                         {entity.status}
                       </Badge>
                       <div className="text-right">
-                        <div className="text-sm font-medium">{entity.health}%</div>
-                        <div className="text-xs text-muted-foreground">Health</div>
+                        <div className="text-sm font-medium">
+                          {entity.health}%
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Health
+                        </div>
                       </div>
                       <Button variant="outline" size="sm">
                         <Eye className="w-4 h-4" />
@@ -668,7 +713,10 @@ const SuperAdminDashboard: React.FC = () => {
             <CardContent>
               <div className="space-y-4">
                 {moduleStatuses.map((module) => (
-                  <div key={module.id} className="flex items-center justify-between p-4 border rounded-lg">
+                  <div
+                    key={module.id}
+                    className="flex items-center justify-between p-4 border rounded-lg"
+                  >
                     <div className="flex items-center space-x-4">
                       <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
                         <Package className="w-5 h-5 text-green-600" />
@@ -685,8 +733,12 @@ const SuperAdminDashboard: React.FC = () => {
                         {module.status}
                       </Badge>
                       <div className="text-right">
-                        <div className="text-sm font-medium">{module.performance}%</div>
-                        <div className="text-xs text-muted-foreground">Performance</div>
+                        <div className="text-sm font-medium">
+                          {module.performance}%
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Performance
+                        </div>
                       </div>
                       <Button variant="outline" size="sm">
                         <Settings className="w-4 h-4" />
@@ -715,19 +767,19 @@ const SuperAdminDashboard: React.FC = () => {
                   <span className="text-sm text-muted-foreground">45%</span>
                 </div>
                 <Progress value={45} className="h-2" />
-                
+
                 <div className="flex justify-between items-center">
                   <span className="text-sm font-medium">Memory Usage</span>
                   <span className="text-sm text-muted-foreground">67%</span>
                 </div>
                 <Progress value={67} className="h-2" />
-                
+
                 <div className="flex justify-between items-center">
                   <span className="text-sm font-medium">Disk Usage</span>
                   <span className="text-sm text-muted-foreground">48%</span>
                 </div>
                 <Progress value={48} className="h-2" />
-                
+
                 <div className="flex justify-between items-center">
                   <span className="text-sm font-medium">Network</span>
                   <span className="text-sm text-muted-foreground">23%</span>
@@ -746,9 +798,11 @@ const SuperAdminDashboard: React.FC = () => {
               <CardContent className="space-y-4">
                 <div className="flex justify-between items-center">
                   <span className="text-sm font-medium">Security Score</span>
-                  <span className="text-sm font-medium text-green-600">{stats.securityScore}%</span>
+                  <span className="text-sm font-medium text-green-600">
+                    {stats.securityScore}%
+                  </span>
                 </div>
-                
+
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span>Recent Logins</span>
@@ -763,7 +817,7 @@ const SuperAdminDashboard: React.FC = () => {
                     <span>{stats.activeSessions}</span>
                   </div>
                 </div>
-                
+
                 <Button variant="outline" size="sm" className="w-full">
                   <Lock className="w-4 h-4 mr-2" />
                   Security Settings
@@ -785,7 +839,10 @@ const SuperAdminDashboard: React.FC = () => {
             <CardContent>
               <div className="space-y-4">
                 {recentActivities.map((activity) => (
-                  <div key={activity.id} className="flex items-start space-x-4 p-4 border rounded-lg">
+                  <div
+                    key={activity.id}
+                    className="flex items-start space-x-4 p-4 border rounded-lg"
+                  >
                     <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
                       <Activity className="w-4 h-4 text-blue-600" />
                     </div>
@@ -801,7 +858,9 @@ const SuperAdminDashboard: React.FC = () => {
                       </p>
                       <div className="flex items-center space-x-4 mt-2 text-xs text-muted-foreground">
                         <span>{activity.timestamp}</span>
-                        {activity.entity && <span>Entity: {activity.entity}</span>}
+                        {activity.entity && (
+                          <span>Entity: {activity.entity}</span>
+                        )}
                         {activity.user && <span>User: {activity.user}</span>}
                       </div>
                     </div>
@@ -816,4 +875,4 @@ const SuperAdminDashboard: React.FC = () => {
   );
 };
 
-export default SuperAdminDashboard; 
+export default SuperAdminDashboard;

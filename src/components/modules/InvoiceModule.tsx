@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
@@ -22,7 +22,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -36,47 +35,150 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-  Plus,
   Edit,
   Trash2,
-  FileText,
   CheckCircle,
-  DollarSign,
   Eye,
   RefreshCw,
   Printer,
   Package,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Invoice, getInvoices, updateInvoice, deleteInvoice, markInvoiceAsPaid, testInvoices, testRegularInvoices, debugInvoices } from "@/services/invoiceService";
+import {
+  Invoice,
+  getInvoices,
+  updateInvoice,
+  deleteInvoice,
+  markInvoiceAsPaid,
+  testInvoices,
+  testRegularInvoices,
+  debugInvoices,
+} from "@/services/invoiceService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
-import { getKoperasiById } from '@/services/koperasiService';
+import { getKoperasiById } from "@/services/koperasiService";
 import { getPurchaseOrders } from "@/services/purchaseOrderService";
-import { usePrinterSettings } from '@/hooks/usePrinterSettings';
+import { usePrinterSettings } from "@/hooks/usePrinterSettings";
 import { getProducts } from "@/services/productService";
 import { ProgressLoading } from "@/components/ui/loading";
-// import { TableSkeleton } from "@/components/ui/loading";
 import { TableSkeleton } from "@/components/ui/loading";
 import { LoadingSpinner } from "@/components/ui/loading";
 
+// Types
+interface FilterState {
+  status: string;
+  dateRange: {
+    start: Date | null;
+    end: Date | null;
+  };
+  searchTerm: string;
+}
+
+interface LoadingState {
+  main: boolean;
+  deleting: string | null;
+  updating: boolean;
+}
+
+interface DialogState {
+  create: boolean;
+  detail: boolean;
+  edit: boolean;
+}
+
 const InvoiceModule = () => {
+  // Main data states
   const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [deletingInvoiceId, setDeletingInvoiceId] = useState<string | null>(null);
+  const [filteredInvoices, setFilteredInvoices] = useState<Invoice[]>([]);
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [detailDialogOpen, setDetailDialogOpen] = useState(false);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [koperasiProfile, setKoperasiProfile] = useState<any>(null);
   const [products, setProducts] = useState<any[]>([]);
   const [purchaseOrders, setPurchaseOrders] = useState<any[]>([]);
+
+  // Loading states
+  const [loading, setLoading] = useState<LoadingState>({
+    main: true,
+    deleting: null,
+    updating: false,
+  });
+  const [deletingInvoiceId, setDeletingInvoiceId] = useState<string | null>(
+    null
+  );
+  const [detailDialogOpen, setDetailDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
+
+  // Filter states
+  const [filters, setFilters] = useState<FilterState>({
+    status: "all",
+    dateRange: { start: null, end: null },
+    searchTerm: "",
+  });
+
+  // Dialog states
+  const [dialogs, setDialogs] = useState<DialogState>({
+    create: false,
+    detail: false,
+    edit: false,
+  });
   const { toast } = useToast();
   const { user } = useAuth();
   const { withModuleLoading } = useModuleLoading("Invoice Management");
   const { printDocument } = usePrinterSettings();
   const [progress, setProgress] = useState(0);
+
+  // Helper function to get PO name from sourcePOId
+  const getPOName = useCallback(
+    (sourcePOId: string) => {
+      if (!sourcePOId) return "";
+      const po = purchaseOrders.find((p) => p._id === sourcePOId);
+      return po?.poNumber || sourcePOId;
+    },
+    [purchaseOrders]
+  );
+
+  // Filter invoices based on all criteria
+  const filterInvoices = useCallback(() => {
+    let result = [...invoices];
+
+    // Apply status filter
+    if (statusFilter !== "all") {
+      result = result.filter((invoice) => invoice.status === statusFilter);
+    }
+
+    // Apply filters from filters state
+    if (filters.status !== "all") {
+      result = result.filter((invoice) => invoice.status === filters.status);
+    }
+
+    // Apply date range filter
+    if (filters.dateRange.start && filters.dateRange.end) {
+      result = result.filter((invoice) => {
+        const invoiceDate = new Date(invoice.invoiceDate);
+        return (
+          invoiceDate >= filters.dateRange.start! &&
+          invoiceDate <= filters.dateRange.end!
+        );
+      });
+    }
+
+    // Apply search filter
+    if (filters.searchTerm) {
+      const searchLower = filters.searchTerm.toLowerCase();
+      result = result.filter((invoice) => {
+        const invoiceNumber = invoice.invoiceNumber?.toLowerCase() || "";
+        const poNumber = invoice.sourcePOId
+          ? getPOName(invoice.sourcePOId)?.toLowerCase() || ""
+          : "";
+
+        return (
+          invoiceNumber.includes(searchLower) || poNumber.includes(searchLower)
+        );
+      });
+    }
+
+    setFilteredInvoices(result);
+  }, [invoices, filters, statusFilter, getPOName]);
 
   useEffect(() => {
     // Load data in sequence to ensure purchaseOrders are available for filtering
@@ -88,15 +190,23 @@ const InvoiceModule = () => {
     loadData();
   }, []);
 
+  // Effect untuk menjalankan filter setiap kali invoices atau filters berubah
+  useEffect(() => {
+    filterInvoices();
+  }, [filterInvoices, invoices, filters, statusFilter]);
+
   const loadInvoices = async () => {
     try {
       setProgress(10);
       await withModuleLoading(async () => {
-        setLoading(true);
+        setLoading((prev) => ({ ...prev, main: true }));
         setProgress(30);
         const data = await getInvoices();
-        console.log('InvoiceModule: Loaded invoices count:', Array.isArray(data) ? data.length : 'Not an array');
-        
+        console.log(
+          "InvoiceModule: Loaded invoices count:",
+          Array.isArray(data) ? data.length : "Not an array"
+        );
+
         // Filter invoices for supplier - hanya invoice yang terkait dengan PO mereka
         let filteredData = data;
         if (user?.entityType === "supplier") {
@@ -104,28 +214,30 @@ const InvoiceModule = () => {
           filteredData = data.filter((invoice: any) => {
             // Cek apakah invoice terkait dengan PO yang ditujukan kepada supplier ini
             if (invoice.sourcePOId) {
-              const relatedPO = purchaseOrders.find((po: any) => po._id === invoice.sourcePOId);
+              const relatedPO = purchaseOrders.find(
+                (po: any) => po._id === invoice.sourcePOId
+              );
               return relatedPO && relatedPO.supplierId === user?.entityId;
             }
             return false;
           });
         }
-        
+
         setInvoices(filteredData);
         setProgress(70);
-        
+
         setProgress(100);
       }, "Loading invoices...");
     } catch (error: any) {
       setProgress(0);
-      console.error('InvoiceModule: Error loading invoices:', error);
+      console.error("InvoiceModule: Error loading invoices:", error);
       toast({
         title: "Error",
         description: error?.message || "Failed to load invoices",
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      setLoading((prev) => ({ ...prev, main: false }));
       setTimeout(() => setProgress(0), 500);
     }
   };
@@ -149,23 +261,6 @@ const InvoiceModule = () => {
   };
 
   // Helper to inject productName into invoice items
-  function injectProductNames(invoice: Invoice) {
-    if (!invoice || !Array.isArray(invoice.items)) return invoice;
-    
-    const itemsWithNames = invoice.items.map(item => {
-      const productName = getProductNameById(item.productId, item.productName);
-      
-      return {
-        ...item,
-        productName
-      };
-    });
-    
-    return {
-      ...invoice,
-      items: itemsWithNames
-    };
-  }
 
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {
@@ -205,21 +300,7 @@ const InvoiceModule = () => {
     }
   };
 
-  // Helper function to get product name from productId
-  const getProductNameById = (productId: string, fallback?: string) => {
-    const product = products.find(p => p._id === productId);
-    if (product && product.name) return product.name;
-    if (fallback) return fallback;
-    return productId;
-  };
-
-  // Helper function to get PO name from sourcePOId
-  const getPOName = (sourcePOId: string) => {
-    if (!sourcePOId) return '';
-    const po = purchaseOrders.find(p => p._id === sourcePOId);
-    return po?.poNumber || sourcePOId;
-  };
-
+  // Helper functions
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("id-ID", {
       style: "currency",
@@ -231,6 +312,17 @@ const InvoiceModule = () => {
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("id-ID");
   };
+
+  // Helper function to get product name from productId
+  const getProductNameById = useCallback(
+    (productId: string, fallback?: string) => {
+      const product = products.find((p) => p._id === productId);
+      if (product && product.name) return product.name;
+      if (fallback) return fallback;
+      return productId;
+    },
+    [products]
+  );
 
   const handleMarkAsPaid = async (invoice: Invoice) => {
     try {
@@ -271,22 +363,23 @@ const InvoiceModule = () => {
     try {
       setDeletingInvoiceId(invoice._id);
       await deleteInvoice(invoice._id);
-      
+
       // Immediately update state by removing the deleted invoice
-      setInvoices(prevInvoices => prevInvoices.filter(inv => inv._id !== invoice._id));
-      
+      setInvoices((prevInvoices) =>
+        prevInvoices.filter((inv) => inv._id !== invoice._id)
+      );
+
       toast({
         title: "Success",
         description: "Invoice deleted successfully",
       });
-      
+
       // Also reload from server to ensure consistency
       setTimeout(() => {
         loadInvoices();
       }, 100);
-      
     } catch (error: any) {
-      console.error('🔍 InvoiceModule: Delete error:', error);
+      console.error("🔍 InvoiceModule: Delete error:", error);
       toast({
         title: "Error",
         description: error?.message || "Failed to delete invoice",
@@ -300,27 +393,27 @@ const InvoiceModule = () => {
   const handlePrintInvoice = async (invoice: Invoice) => {
     try {
       let koperasiProfile = null;
-      if (user?.entityType === 'koperasi' && user.entityId) {
+      if (user?.entityType === "koperasi" && user.entityId) {
         koperasiProfile = await getKoperasiById(user.entityId);
       }
       // Fallback: if invoice.entityId exists, try fetch koperasi profile by that
       if (!koperasiProfile && invoice.entityId) {
         koperasiProfile = await getKoperasiById(invoice.entityId);
       }
-      
+
       // Inject product names first
       const invoiceWithNames = injectProductNames(invoice);
       // Merge bank info into invoice data
       const invoiceWithBank = {
         ...invoiceWithNames,
         entityName: koperasiProfile?.name || invoice.entityName,
-        entitySubName: koperasiProfile?.description || '',
-        bankAccount: koperasiProfile?.bankAccount || '',
-        accountName: koperasiProfile?.accountName || '',
-        bankName: koperasiProfile?.bankName || '',
+        entitySubName: koperasiProfile?.description || "",
+        bankAccount: koperasiProfile?.bankAccount || "",
+        accountName: koperasiProfile?.accountName || "",
+        bankName: koperasiProfile?.bankName || "",
       };
-      
-      await printDocument('invoice', invoiceWithBank);
+
+      await printDocument("invoice", invoiceWithBank);
       toast({
         title: "Success",
         description: "Invoice print window opened",
@@ -342,7 +435,7 @@ const InvoiceModule = () => {
         description: `Test completed. Found ${testData.count} invoices. Check console for details.`,
       });
     } catch (error: any) {
-      console.error('🔍 InvoiceModule: Test error:', error);
+      console.error("🔍 InvoiceModule: Test error:", error);
       toast({
         title: "Test Error",
         description: error?.message || "Failed to test invoices",
@@ -356,10 +449,10 @@ const InvoiceModule = () => {
       const testData = await testRegularInvoices();
       toast({
         title: "Regular Test Result",
-        description: `Regular endpoint test completed. Found ${Array.isArray(testData) ? testData.length : 'Not array'} invoices. Check console for details.`,
+        description: `Regular endpoint test completed. Found ${Array.isArray(testData) ? testData.length : "Not array"} invoices. Check console for details.`,
       });
     } catch (error: any) {
-      console.error('🔍 InvoiceModule: Regular test error:', error);
+      console.error("🔍 InvoiceModule: Regular test error:", error);
       toast({
         title: "Regular Test Error",
         description: error?.message || "Failed to test regular invoices",
@@ -376,7 +469,7 @@ const InvoiceModule = () => {
         description: `Debug completed. Check console for invoice structure details.`,
       });
     } catch (error: any) {
-      console.error('🔍 InvoiceModule: Debug error:', error);
+      console.error("🔍 InvoiceModule: Debug error:", error);
       toast({
         title: "Debug Error",
         description: error?.message || "Failed to debug invoices",
@@ -385,12 +478,24 @@ const InvoiceModule = () => {
     }
   };
 
-  // Filter invoices based on status and user type
-  const filteredInvoices = invoices.filter((invoice) => {
-    const matchesStatus = statusFilter === "all" || invoice.status === statusFilter;
-    return matchesStatus;
-  });
-  
+  // Helper function to inject product names
+  const injectProductNames = (invoice: Invoice) => {
+    if (!invoice || !Array.isArray(invoice.items)) return invoice;
+
+    const itemsWithNames = invoice.items.map((item) => {
+      const productName = getProductNameById(item.productId, item.productName);
+
+      return {
+        ...item,
+        productName,
+      };
+    });
+
+    return {
+      ...invoice,
+      items: itemsWithNames,
+    };
+  };
   // Debug logging
   // When opening detail dialog, inject product names
   const handleOpenDetailDialog = async (invoice: Invoice) => {
@@ -398,7 +503,7 @@ const InvoiceModule = () => {
     setSelectedInvoice(invoiceWithNames);
     setDetailDialogOpen(true);
     let profile = null;
-    if (user?.entityType === 'koperasi' && user.entityId) {
+    if (user?.entityType === "koperasi" && user.entityId) {
       profile = await getKoperasiById(user.entityId);
     }
     if (!profile && invoice.entityId) {
@@ -418,12 +523,12 @@ const InvoiceModule = () => {
     try {
       // Update invoice status to "goods_sent"
       await updateInvoice(invoice._id!, { status: "goods_sent" });
-      
+
       toast({
         title: "Success",
         description: "Goods sent successfully. Invoice status updated.",
       });
-      
+
       // Reload invoices
       loadInvoices();
     } catch (error: any) {
@@ -439,13 +544,14 @@ const InvoiceModule = () => {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold">
-          {user?.entityType === "supplier" ? "My Invoices" : "Invoice Management"}
+          {user?.entityType === "supplier"
+            ? "My Invoices"
+            : "Invoice Management"}
         </h2>
         <p className="text-muted-foreground">
-          {user?.entityType === "supplier" 
-            ? "View and manage invoices related to your purchase orders." 
-            : "Manage invoices and payment status."
-          }
+          {user?.entityType === "supplier"
+            ? "View and manage invoices related to your purchase orders."
+            : "Manage invoices and payment status."}
         </p>
       </div>
 
@@ -457,19 +563,27 @@ const InvoiceModule = () => {
                 {user?.entityType === "supplier" ? "My Invoices" : "Invoices"}
               </CardTitle>
               <CardDescription>
-                {user?.entityType === "supplier" 
-                  ? "View and manage invoices related to your purchase orders" 
-                  : "View and manage all invoices"
-                }
+                {user?.entityType === "supplier"
+                  ? "View and manage invoices related to your purchase orders"
+                  : "View and manage all invoices"}
               </CardDescription>
             </div>
-            <Button onClick={loadInvoices} variant="outline" size="sm" disabled={loading}>
-              {loading ? <LoadingSpinner size="sm" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+            <Button
+              onClick={loadInvoices}
+              variant="outline"
+              size="sm"
+              disabled={loading.main}
+            >
+              {loading.main ? (
+                <LoadingSpinner size="sm" />
+              ) : (
+                <RefreshCw className="h-4 w-4 mr-2" />
+              )}
               Refresh
             </Button>
           </div>
         </CardHeader>
-        
+
         {/* Status Filter for Supplier */}
         {user?.entityType === "supplier" && (
           <div className="px-6 pb-4">
@@ -492,11 +606,14 @@ const InvoiceModule = () => {
             </div>
           </div>
         )}
-        
+
         <CardContent>
-          {loading ? (
+          {loading.main ? (
             <>
-              <ProgressLoading progress={progress} message="Loading invoices..." />
+              <ProgressLoading
+                progress={progress}
+                message="Loading invoices..."
+              />
               <TableSkeleton rows={5} columns={6} />
             </>
           ) : (
@@ -509,7 +626,9 @@ const InvoiceModule = () => {
                   <div className="flex justify-between items-start">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-semibold">{invoice.invoiceNumber}</h3>
+                        <h3 className="font-semibold">
+                          {invoice.invoiceNumber}
+                        </h3>
                         <Badge variant={getStatusBadgeVariant(invoice.status)}>
                           {getStatusText(invoice.status)}
                         </Badge>
@@ -540,37 +659,42 @@ const InvoiceModule = () => {
                         <Eye className="h-4 w-4" />
                       </Button>
                       {/* Mark as Paid button for Koperasi Akunting */}
-                      {user?.role === "akunting" && user?.entityType === "koperasi" && invoice.status === "sent" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleMarkAsPaid(invoice)}
-                        >
-                          <CheckCircle className="h-4 w-4 mr-1" />
-                          Mark Paid
-                        </Button>
-                      )}
-                      
+                      {user?.role === "akunting" &&
+                        user?.entityType === "koperasi" &&
+                        invoice.status === "sent" && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleMarkAsPaid(invoice)}
+                          >
+                            <CheckCircle className="h-4 w-4 mr-1" />
+                            Mark Paid
+                          </Button>
+                        )}
+
                       {/* Send Goods button for Supplier */}
-                      {user?.entityType === "supplier" && invoice.status === "sent" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleSendGoods(invoice)}
-                        >
-                          <Package className="h-4 w-4 mr-1" />
-                          Send Goods
-                        </Button>
-                      )}
-                      {user?.role === "akunting" && user?.entityType === "koperasi" && invoice.status === "draft" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleEditDialogOpen(invoice)}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      )}
+                      {user?.entityType === "supplier" &&
+                        invoice.status === "sent" && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleSendGoods(invoice)}
+                          >
+                            <Package className="h-4 w-4 mr-1" />
+                            Send Goods
+                          </Button>
+                        )}
+                      {user?.role === "akunting" &&
+                        user?.entityType === "koperasi" &&
+                        invoice.status === "draft" && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleEditDialogOpen(invoice)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        )}
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button
@@ -590,28 +714,45 @@ const InvoiceModule = () => {
                           <AlertDialogHeader>
                             <AlertDialogTitle>Delete Invoice</AlertDialogTitle>
                             <AlertDialogDescription>
-                              Are you sure you want to delete invoice "{invoice.invoiceNumber}"? This action cannot be undone and will permanently remove the invoice from the system.
+                              Are you sure you want to delete invoice "
+                              {invoice.invoiceNumber}"? This action cannot be
+                              undone and will permanently remove the invoice
+                              from the system.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <div className="py-4">
                             <div className="bg-gray-50 p-3 rounded-md">
-                              <p className="text-sm font-medium">Invoice Details:</p>
-                              <p className="text-sm text-gray-600">Number: {invoice.invoiceNumber}</p>
-                              <p className="text-sm text-gray-600">Date: {formatDate(invoice.invoiceDate)}</p>
-                              <p className="text-sm text-gray-600">Total: {formatCurrency(invoice.total)}</p>
-                              <p className="text-sm text-gray-600">Status: {getStatusText(invoice.status)}</p>
+                              <p className="text-sm font-medium">
+                                Invoice Details:
+                              </p>
+                              <p className="text-sm text-gray-600">
+                                Number: {invoice.invoiceNumber}
+                              </p>
+                              <p className="text-sm text-gray-600">
+                                Date: {formatDate(invoice.invoiceDate)}
+                              </p>
+                              <p className="text-sm text-gray-600">
+                                Total: {formatCurrency(invoice.total)}
+                              </p>
+                              <p className="text-sm text-gray-600">
+                                Status: {getStatusText(invoice.status)}
+                              </p>
                             </div>
                             <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-md">
                               <p className="text-sm text-red-700">
-                                <strong>Warning:</strong> Deleting this invoice will remove all associated data including payment records and cannot be recovered.
+                                <strong>Warning:</strong> Deleting this invoice
+                                will remove all associated data including
+                                payment records and cannot be recovered.
                               </p>
                             </div>
                           </div>
                           <AlertDialogFooter>
-                            <AlertDialogCancel disabled={deletingInvoiceId === invoice._id}>
+                            <AlertDialogCancel
+                              disabled={deletingInvoiceId === invoice._id}
+                            >
                               Cancel
                             </AlertDialogCancel>
-                            <AlertDialogAction 
+                            <AlertDialogAction
                               onClick={() => handleDeleteInvoice(invoice)}
                               disabled={deletingInvoiceId === invoice._id}
                             >
@@ -633,10 +774,9 @@ const InvoiceModule = () => {
               ))}
               {filteredInvoices.length === 0 && (
                 <div className="text-center py-8 text-gray-500">
-                  {user?.entityType === "supplier" 
-                    ? "No invoices found for your purchase orders. Invoices will appear here once they are generated from confirmed purchase orders." 
-                    : "No invoices found"
-                  }
+                  {user?.entityType === "supplier"
+                    ? "No invoices found for your purchase orders. Invoices will appear here once they are generated from confirmed purchase orders."
+                    : "No invoices found"}
                 </div>
               )}
             </div>
@@ -655,11 +795,15 @@ const InvoiceModule = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>Invoice Number</Label>
-                  <p className="font-semibold">{selectedInvoice.invoiceNumber}</p>
+                  <p className="font-semibold">
+                    {selectedInvoice.invoiceNumber}
+                  </p>
                 </div>
                 <div>
                   <Label className="me-2">Status</Label>
-                  <Badge variant={getStatusBadgeVariant(selectedInvoice.status)}>
+                  <Badge
+                    variant={getStatusBadgeVariant(selectedInvoice.status)}
+                  >
                     {getStatusText(selectedInvoice.status)}
                   </Badge>
                 </div>
@@ -684,7 +828,7 @@ const InvoiceModule = () => {
                   </div>
                 )}
               </div>
-              
+
               <div>
                 <Label>Items</Label>
                 <div className="border rounded-lg mt-2">
@@ -701,39 +845,78 @@ const InvoiceModule = () => {
                     <tbody>
                       {selectedInvoice.items.map((item, index) => (
                         <tr key={index} className="border-t">
-                          <td className="px-4 py-2">{getProductNameById(item.productId, item.productName)}</td>
+                          <td className="px-4 py-2">
+                            {getProductNameById(
+                              item.productId,
+                              item.productName
+                            )}
+                          </td>
                           <td className="px-4 py-2">{item.quantity}</td>
                           <td className="px-4 py-2">{item.unit}</td>
-                          <td className="px-4 py-2">{formatCurrency(item.unitPrice)}</td>
-                          <td className="px-4 py-2">{formatCurrency(item.totalPrice)}</td>
+                          <td className="px-4 py-2">
+                            {formatCurrency(item.unitPrice)}
+                          </td>
+                          <td className="px-4 py-2">
+                            {formatCurrency(item.totalPrice)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot className="bg-gray-50">
                       <tr className="border-t-2">
-                        <td colSpan={4} className="px-4 py-2 text-right font-semibold">Subtotal:</td>
-                        <td className="px-4 py-2 font-semibold">{formatCurrency(selectedInvoice.subtotal)}</td>
+                        <td
+                          colSpan={4}
+                          className="px-4 py-2 text-right font-semibold"
+                        >
+                          Subtotal:
+                        </td>
+                        <td className="px-4 py-2 font-semibold">
+                          {formatCurrency(selectedInvoice.subtotal)}
+                        </td>
                       </tr>
                       <tr>
-                        <td colSpan={4} className="px-4 py-2 text-right font-semibold">Tax:</td>
-                        <td className="px-4 py-2 font-semibold">{formatCurrency(selectedInvoice.tax)}</td>
+                        <td
+                          colSpan={4}
+                          className="px-4 py-2 text-right font-semibold"
+                        >
+                          Tax:
+                        </td>
+                        <td className="px-4 py-2 font-semibold">
+                          {formatCurrency(selectedInvoice.tax)}
+                        </td>
                       </tr>
                       <tr className="border-t-2">
-                        <td colSpan={4} className="px-4 py-2 text-right font-bold text-lg">Total:</td>
-                        <td className="px-4 py-2 font-bold text-lg">{formatCurrency(selectedInvoice.total)}</td>
+                        <td
+                          colSpan={4}
+                          className="px-4 py-2 text-right font-bold text-lg"
+                        >
+                          Total:
+                        </td>
+                        <td className="px-4 py-2 font-bold text-lg">
+                          {formatCurrency(selectedInvoice.total)}
+                        </td>
                       </tr>
                     </tfoot>
                   </table>
                 </div>
               </div>
-              
+
               {selectedInvoice && (
                 <div className="border rounded-lg p-4 bg-gray-50 mt-4">
                   <h4 className="font-semibold mb-2">Info Rekening Koperasi</h4>
                   <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div><span className="font-medium">Nama Bank:</span> {koperasiProfile?.bankName || '-'}</div>
-                    <div><span className="font-medium">Nomor Rekening:</span> {koperasiProfile?.bankAccount || '-'}</div>
-                    <div><span className="font-medium">Atas Nama:</span> {koperasiProfile?.accountName || '-'}</div>
+                    <div>
+                      <span className="font-medium">Nama Bank:</span>{" "}
+                      {koperasiProfile?.bankName || "-"}
+                    </div>
+                    <div>
+                      <span className="font-medium">Nomor Rekening:</span>{" "}
+                      {koperasiProfile?.bankAccount || "-"}
+                    </div>
+                    <div>
+                      <span className="font-medium">Atas Nama:</span>{" "}
+                      {koperasiProfile?.accountName || "-"}
+                    </div>
                   </div>
                 </div>
               )}
@@ -746,7 +929,10 @@ const InvoiceModule = () => {
                   <Printer className="h-4 w-4 mr-2" />
                   Print Invoice
                 </Button>
-                <Button variant="outline" onClick={() => setDetailDialogOpen(false)}>
+                <Button
+                  variant="outline"
+                  onClick={() => setDetailDialogOpen(false)}
+                >
                   Close
                 </Button>
               </div>
@@ -768,7 +954,10 @@ const InvoiceModule = () => {
                 <Select
                   value={selectedInvoice.status}
                   onValueChange={(value) =>
-                    setSelectedInvoice({ ...selectedInvoice, status: value as any })
+                    setSelectedInvoice({
+                      ...selectedInvoice,
+                      status: value as any,
+                    })
                   }
                 >
                   <SelectTrigger>
@@ -788,21 +977,33 @@ const InvoiceModule = () => {
                   id="notes"
                   value={selectedInvoice.notes || ""}
                   onChange={(e) =>
-                    setSelectedInvoice({ ...selectedInvoice, notes: e.target.value })
+                    setSelectedInvoice({
+                      ...selectedInvoice,
+                      notes: e.target.value,
+                    })
                   }
                 />
               </div>
               <div>
                 <Label>Items</Label>
                 {selectedInvoice.items.map((item, idx) => (
-                  <div key={idx} className="grid grid-cols-5 gap-2 items-end mb-2">
+                  <div
+                    key={idx}
+                    className="grid grid-cols-5 gap-2 items-end mb-2"
+                  >
                     <div>
                       <Label>Product Name/Description</Label>
                       <Input
-                        value={getProductNameById(item.productId, item.productName)}
-                        onChange={e => {
+                        value={getProductNameById(
+                          item.productId,
+                          item.productName
+                        )}
+                        onChange={(e) => {
                           const items = [...selectedInvoice.items];
-                          items[idx] = { ...items[idx], productName: e.target.value };
+                          items[idx] = {
+                            ...items[idx],
+                            productName: e.target.value,
+                          };
                           setSelectedInvoice({ ...selectedInvoice, items });
                         }}
                       />
@@ -812,9 +1013,12 @@ const InvoiceModule = () => {
                       <Input
                         type="number"
                         value={item.quantity}
-                        onChange={e => {
+                        onChange={(e) => {
                           const items = [...selectedInvoice.items];
-                          items[idx] = { ...items[idx], quantity: parseFloat(e.target.value) };
+                          items[idx] = {
+                            ...items[idx],
+                            quantity: parseFloat(e.target.value),
+                          };
                           setSelectedInvoice({ ...selectedInvoice, items });
                         }}
                       />
@@ -823,7 +1027,7 @@ const InvoiceModule = () => {
                       <Label>Unit</Label>
                       <Input
                         value={item.unit}
-                        onChange={e => {
+                        onChange={(e) => {
                           const items = [...selectedInvoice.items];
                           items[idx] = { ...items[idx], unit: e.target.value };
                           setSelectedInvoice({ ...selectedInvoice, items });
@@ -835,9 +1039,12 @@ const InvoiceModule = () => {
                       <Input
                         type="number"
                         value={item.unitPrice}
-                        onChange={e => {
+                        onChange={(e) => {
                           const items = [...selectedInvoice.items];
-                          items[idx] = { ...items[idx], unitPrice: parseFloat(e.target.value) };
+                          items[idx] = {
+                            ...items[idx],
+                            unitPrice: parseFloat(e.target.value),
+                          };
                           setSelectedInvoice({ ...selectedInvoice, items });
                         }}
                       />
@@ -847,9 +1054,12 @@ const InvoiceModule = () => {
                       <Input
                         type="number"
                         value={item.totalPrice}
-                        onChange={e => {
+                        onChange={(e) => {
                           const items = [...selectedInvoice.items];
-                          items[idx] = { ...items[idx], totalPrice: parseFloat(e.target.value) };
+                          items[idx] = {
+                            ...items[idx],
+                            totalPrice: parseFloat(e.target.value),
+                          };
                           setSelectedInvoice({ ...selectedInvoice, items });
                         }}
                       />
@@ -858,7 +1068,10 @@ const InvoiceModule = () => {
                 ))}
               </div>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+                <Button
+                  variant="outline"
+                  onClick={() => setEditDialogOpen(false)}
+                >
                   Cancel
                 </Button>
                 <Button onClick={() => handleUpdateInvoice(selectedInvoice)}>
@@ -873,4 +1086,4 @@ const InvoiceModule = () => {
   );
 };
 
-export default InvoiceModule; 
+export default InvoiceModule;

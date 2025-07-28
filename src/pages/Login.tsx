@@ -12,12 +12,8 @@ const LoginPage = () => {
     setError("");
     
     try {
-      // Login will throw an error if it fails
       await login(emailOrUsername, password);
-      // No need to check return value, successful login is handled by AuthContext
-      // which will automatically redirect to the appropriate page
     } catch (error: any) {
-      // If login throws an error, display it
       setError(error.message || "Email/username atau password salah");
     }
   };

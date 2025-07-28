@@ -1,15 +1,21 @@
-import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { Separator } from '@/components/ui/separator';
-import { DraggableList } from '@/components/ui/draggable-list';
+import React, { useState } from "react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { DraggableList } from "@/components/ui/draggable-list";
 import {
   DndContext,
   DragOverlay,
@@ -20,17 +26,15 @@ import {
   useSensors,
   DragStartEvent,
   DragEndEvent,
-} from '@dnd-kit/core';
+} from "@dnd-kit/core";
 import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import {
-  useSortable,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+} from "@dnd-kit/sortable";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   GripVertical,
   FileText,
@@ -48,32 +52,35 @@ import {
   Trash2,
   Plus,
   Settings,
-  Palette,
   Layout,
-  Grid3X3,
   AlignLeft,
   AlignCenter,
   AlignRight,
   Bold,
-  Italic,
-  Underline,
-  Minus,
-  Maximize,
-  RotateCcw
-} from 'lucide-react';
+
+} from "lucide-react";
 
 interface TemplateElement {
   id: string;
-  type: 'header' | 'content' | 'footer' | 'table' | 'barcode' | 'qrcode' | 'image' | 'text' | 'field';
+  type:
+    | "header"
+    | "content"
+    | "footer"
+    | "table"
+    | "barcode"
+    | "qrcode"
+    | "image"
+    | "text"
+    | "field";
   label: string;
   icon: React.ReactNode;
   properties: {
     text?: string;
     field?: string;
     fontSize?: number;
-    fontWeight?: 'normal' | 'bold';
-    fontStyle?: 'normal' | 'italic';
-    textAlign?: 'left' | 'center' | 'right';
+    fontWeight?: "normal" | "bold";
+    fontStyle?: "normal" | "italic";
+    textAlign?: "left" | "center" | "right";
     color?: string;
     width?: number;
     height?: number;
@@ -95,247 +102,255 @@ interface TemplateBuilderProps {
   initialTemplate?: any;
 }
 
-const ELEMENT_TYPES = [
+const ELEMENT_TYPES: Array<{
+  type: TemplateElement["type"];
+  label: string;
+  icon: React.ReactNode;
+  defaultProperties: TemplateElement["properties"];
+}> = [
   {
-    type: 'header',
-    label: 'Header',
+    type: "header",
+    label: "Header",
     icon: <FileText className="h-4 w-4" />,
     defaultProperties: {
-      text: 'Document Header',
+      text: "Document Header",
       fontSize: 18,
-      fontWeight: 'bold' as const,
-      textAlign: 'center' as const,
-      color: '#000000',
+      fontWeight: "bold" as const,
+      textAlign: "center" as const,
+      color: "#000000",
       padding: 10,
-      margin: 5
-    }
+      margin: 5,
+    },
   },
   {
-    type: 'text',
-    label: 'Text',
+    type: "text",
+    label: "Text",
     icon: <Type className="h-4 w-4" />,
     defaultProperties: {
-      text: 'Sample Text',
+      text: "Sample Text",
       fontSize: 12,
-      fontWeight: 'normal' as const,
-      textAlign: 'left' as const,
-      color: '#000000',
+      fontWeight: "normal" as const,
+      textAlign: "left" as const,
+      color: "#000000",
       padding: 5,
-      margin: 2
-    }
+      margin: 2,
+    },
   },
   {
-    type: 'field',
-    label: 'Field',
+    type: "field",
+    label: "Field",
     icon: <Hash className="h-4 w-4" />,
     defaultProperties: {
-      field: 'documentNumber',
+      field: "documentNumber",
       fontSize: 12,
-      fontWeight: 'normal' as const,
-      textAlign: 'left' as const,
-      color: '#000000',
+      fontWeight: "normal" as const,
+      textAlign: "left" as const,
+      color: "#000000",
       padding: 5,
-      margin: 2
-    }
+      margin: 2,
+    },
   },
   {
-    type: 'table',
-    label: 'Table',
+    type: "table",
+    label: "Table",
     icon: <Table className="h-4 w-4" />,
     defaultProperties: {
       fontSize: 10,
-      fontWeight: 'normal' as const,
-      textAlign: 'left' as const,
-      color: '#000000',
+      fontWeight: "normal" as const,
+      textAlign: "left" as const,
+      color: "#000000",
       showBorder: true,
-      borderColor: '#000000',
-      backgroundColor: '#f9f9f9',
+      borderColor: "#000000",
+      backgroundColor: "#f9f9f9",
       padding: 5,
-      margin: 5
-    }
+      margin: 5,
+    },
   },
   {
-    type: 'barcode',
-    label: 'Barcode',
+    type: "barcode",
+    label: "Barcode",
     icon: <Hash className="h-4 w-4" />,
     defaultProperties: {
-      field: 'barcode',
+      field: "barcode",
       width: 100,
       height: 50,
       showBorder: false,
       padding: 5,
-      margin: 5
-    }
+      margin: 5,
+    },
   },
   {
-    type: 'qrcode',
-    label: 'QR Code',
+    type: "qrcode",
+    label: "QR Code",
     icon: <QrCode className="h-4 w-4" />,
     defaultProperties: {
-      field: 'qrCode',
+      field: "qrCode",
       width: 80,
       height: 80,
       showBorder: false,
       padding: 5,
-      margin: 5
-    }
+      margin: 5,
+    },
   },
   {
-    type: 'image',
-    label: 'Image',
+    type: "image",
+    label: "Image",
     icon: <Image className="h-4 w-4" />,
     defaultProperties: {
       width: 100,
       height: 60,
       showBorder: false,
       padding: 5,
-      margin: 5
-    }
-  }
+      margin: 5,
+    },
+  },
 ];
 
-const FIELD_OPTIONS = [
-  { value: 'documentNumber', label: 'Document Number' },
-  { value: 'documentDate', label: 'Document Date' },
-  { value: 'entityName', label: 'Entity Name' },
-  { value: 'customerName', label: 'Customer Name' },
-  { value: 'supplierName', label: 'Supplier Name' },
-  { value: 'totalAmount', label: 'Total Amount' },
-  { value: 'items', label: 'Items List' },
-  { value: 'barcode', label: 'Barcode' },
-  { value: 'qrCode', label: 'QR Code' },
-  { value: 'logo', label: 'Company Logo' },
-  { value: 'signature', label: 'Signature' },
-  { value: 'pageNumber', label: 'Page Number' },
-  { value: 'totalPages', label: 'Total Pages' }
+const FIELD_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "documentNumber", label: "Document Number" },
+  { value: "documentDate", label: "Document Date" },
+  { value: "entityName", label: "Entity Name" },
+  { value: "customerName", label: "Customer Name" },
+  { value: "supplierName", label: "Supplier Name" },
+  { value: "totalAmount", label: "Total Amount" },
+  { value: "items", label: "Items List" },
+  { value: "barcode", label: "Barcode" },
+  { value: "qrCode", label: "QR Code" },
+  { value: "logo", label: "Company Logo" },
+  { value: "signature", label: "Signature" },
+  { value: "pageNumber", label: "Page Number" },
+  { value: "totalPages", label: "Total Pages" },
 ];
 
 export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
   onSave,
   onPreview,
-  initialTemplate
+  initialTemplate,
 }) => {
-  const [elements, setElements] = useState<TemplateElement[]>(initialTemplate?.elements || []);
-  const [selectedElement, setSelectedElement] = useState<TemplateElement | null>(null);
-  const [activeTab, setActiveTab] = useState('elements');
-  const [templateName, setTemplateName] = useState(initialTemplate?.name || 'New Template');
-  const [draggedElement, setDraggedElement] = useState<TemplateElement | null>(null);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+  const [elements, setElements] = useState<TemplateElement[]>(
+    initialTemplate?.elements || []
+  );
+  const [selectedElement, setSelectedElement] =
+    useState<TemplateElement | null>(null);
+  const [templateName, setTemplateName] = useState(
+    initialTemplate?.name || "New Template"
+  );
+  const [draggedElement, setDraggedElement] = useState<TemplateElement | null>(
+    null
   );
 
-  const handleDragStart = (event: DragStartEvent) => {
-    const element = elements.find(el => el.id === event.active.id);
-    if (element) {
-      setDraggedElement(element);
-    }
-  };
+  // DnD sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
+  // DnD handlers
+  const handleDragStart = (event: DragStartEvent) => {
+    const element = elements.find((el) => el.id === event.active.id);
+    if (element) setDraggedElement(element);
+  };
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-
     if (active.id !== over?.id) {
-      const oldIndex = elements.findIndex(element => element.id === active.id);
-      const newIndex = elements.findIndex(element => element.id === over?.id);
-
-      const newElements = arrayMove(elements, oldIndex, newIndex);
-      setElements(newElements);
+      const oldIndex = elements.findIndex(
+        (element) => element.id === active.id
+      );
+      const newIndex = elements.findIndex((element) => element.id === over?.id);
+      setElements(arrayMove(elements, oldIndex, newIndex));
     }
-
     setDraggedElement(null);
   };
 
+  // Element CRUD
   const addElement = (elementType: string) => {
-    const elementConfig = ELEMENT_TYPES.find(type => type.type === elementType);
+    const elementConfig = ELEMENT_TYPES.find(
+      (type) => type.type === elementType
+    );
     if (!elementConfig) return;
-
     const newElement: TemplateElement = {
       id: `element-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      type: elementConfig.type as any,
+      type: elementConfig.type,
       label: elementConfig.label,
       icon: elementConfig.icon,
       properties: { ...elementConfig.defaultProperties },
-      position: { x: 0, y: elements.length * 60 }
+      position: { x: 0, y: elements.length * 60 },
     };
-
-    setElements([...elements, newElement]);
+    setElements((prev) => [...prev, newElement]);
     setSelectedElement(newElement);
   };
-
   const updateElement = (id: string, updates: Partial<TemplateElement>) => {
-    setElements(elements.map(element => 
-      element.id === id ? { ...element, ...updates } : element
-    ));
-    
-    if (selectedElement?.id === id) {
+    setElements((prev) =>
+      prev.map((element) =>
+        element.id === id ? { ...element, ...updates } : element
+      )
+    );
+    if (selectedElement?.id === id)
       setSelectedElement({ ...selectedElement, ...updates });
-    }
   };
-
   const deleteElement = (id: string) => {
-    setElements(elements.filter(element => element.id !== id));
-    if (selectedElement?.id === id) {
-      setSelectedElement(null);
-    }
+    setElements((prev) => prev.filter((element) => element.id !== id));
+    if (selectedElement?.id === id) setSelectedElement(null);
   };
-
   const duplicateElement = (element: TemplateElement) => {
     const newElement: TemplateElement = {
       ...element,
       id: `element-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       label: `${element.label} (Copy)`,
-      position: { x: element.position.x + 20, y: element.position.y + 20 }
+      position: { x: element.position.x + 20, y: element.position.y + 20 },
     };
-    setElements([...elements, newElement]);
+    setElements((prev) => [...prev, newElement]);
   };
 
+  // Save/Preview
   const handleSave = () => {
     const template = {
       name: templateName,
       elements,
       createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
     };
     onSave?.(template);
   };
-
   const handlePreview = () => {
     const template = {
       name: templateName,
       elements,
       createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
     };
     onPreview?.(template);
   };
 
+  // Render element preview (shared for canvas and draggable)
   const renderElementPreview = (element: TemplateElement) => {
-    const style = {
+    const style: React.CSSProperties = {
       fontSize: element.properties.fontSize,
       fontWeight: element.properties.fontWeight,
       fontStyle: element.properties.fontStyle,
       textAlign: element.properties.textAlign,
       color: element.properties.color,
       backgroundColor: element.properties.backgroundColor,
-      border: element.properties.showBorder ? `1px solid ${element.properties.borderColor}` : 'none',
+      border: element.properties.showBorder
+        ? `1px solid ${element.properties.borderColor}`
+        : "none",
       padding: `${element.properties.padding}px`,
       margin: `${element.properties.margin}px`,
-      width: element.properties.width ? `${element.properties.width}px` : 'auto',
-      height: element.properties.height ? `${element.properties.height}px` : 'auto'
+      width: element.properties.width
+        ? `${element.properties.width}px`
+        : "auto",
+      height: element.properties.height
+        ? `${element.properties.height}px`
+        : "auto",
     };
-
     switch (element.type) {
-      case 'header':
+      case "header":
         return <div style={style}>{element.properties.text}</div>;
-      case 'text':
+      case "text":
         return <div style={style}>{element.properties.text}</div>;
-      case 'field':
+      case "field":
         return <div style={style}>[{element.properties.field}]</div>;
-      case 'table':
+      case "table":
         return (
           <div style={style}>
             <table className="w-full border-collapse">
@@ -356,23 +371,32 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
             </table>
           </div>
         );
-      case 'barcode':
+      case "barcode":
         return (
-          <div style={style} className="bg-gray-200 flex items-center justify-center">
+          <div
+            style={style}
+            className="bg-gray-200 flex items-center justify-center"
+          >
             <Hash className="h-6 w-6" />
             <span className="ml-2">Barcode</span>
           </div>
         );
-      case 'qrcode':
+      case "qrcode":
         return (
-          <div style={style} className="bg-gray-200 flex items-center justify-center">
+          <div
+            style={style}
+            className="bg-gray-200 flex items-center justify-center"
+          >
             <QrCode className="h-6 w-6" />
             <span className="ml-2">QR Code</span>
           </div>
         );
-      case 'image':
+      case "image":
         return (
-          <div style={style} className="bg-gray-200 flex items-center justify-center">
+          <div
+            style={style}
+            className="bg-gray-200 flex items-center justify-center"
+          >
             <Image className="h-6 w-6" />
             <span className="ml-2">Image</span>
           </div>
@@ -433,7 +457,9 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                 <div className="text-center">
                   <Layout className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>Drag elements here to build your template</p>
-                  <p className="text-sm">Click on elements in the left sidebar to add them</p>
+                  <p className="text-sm">
+                    Click on elements in the left sidebar to add them
+                  </p>
                 </div>
               </div>
             ) : (
@@ -443,7 +469,10 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                 onDragStart={handleDragStart}
                 onDragEnd={handleDragEnd}
               >
-                <SortableContext items={elements.map(el => el.id)} strategy={verticalListSortingStrategy}>
+                <SortableContext
+                  items={elements.map((el) => el.id)}
+                  strategy={verticalListSortingStrategy}
+                >
                   <div className="space-y-2">
                     {elements.map((element) => (
                       <DraggableElement
@@ -451,7 +480,9 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
                         element={element}
                         isSelected={selectedElement?.id === element.id}
                         onSelect={() => setSelectedElement(element)}
-                        onUpdate={(updates) => updateElement(element.id, updates)}
+                        onUpdate={(updates) =>
+                          updateElement(element.id, updates)
+                        }
                         onDelete={() => deleteElement(element.id)}
                         onDuplicate={() => duplicateElement(element)}
                       />
@@ -508,7 +539,7 @@ const DraggableElement: React.FC<{
     isDragging,
   } = useSortable({ id: element.id });
 
-  const style = {
+  const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
@@ -519,8 +550,8 @@ const DraggableElement: React.FC<{
       ref={setNodeRef}
       style={style}
       className={`border rounded-lg p-3 bg-white cursor-pointer transition-all ${
-        isSelected ? 'ring-2 ring-blue-500' : 'hover:shadow-md'
-      } ${isDragging ? 'shadow-lg' : ''}`}
+        isSelected ? "ring-2 ring-blue-500" : "hover:shadow-md"
+      } ${isDragging ? "shadow-lg" : ""}`}
       onClick={onSelect}
     >
       <div className="flex items-center justify-between">
@@ -561,9 +592,7 @@ const DraggableElement: React.FC<{
           </Button>
         </div>
       </div>
-      <div className="mt-2">
-        {renderElementPreview(element)}
-      </div>
+      <div className="mt-2">{renderElementPreview(element)}</div>
     </div>
   );
 };
@@ -577,8 +606,8 @@ const ElementProperties: React.FC<{
     onUpdate({
       properties: {
         ...element.properties,
-        [key]: value
-      }
+        [key]: value,
+      },
     });
   };
 
@@ -592,24 +621,24 @@ const ElementProperties: React.FC<{
         </div>
       </div>
 
-      {(element.type === 'text' || element.type === 'header') && (
+      {(element.type === "text" || element.type === "header") && (
         <div>
           <Label>Text Content</Label>
           <Textarea
-            value={element.properties.text || ''}
-            onChange={(e) => updateProperty('text', e.target.value)}
+            value={element.properties.text || ""}
+            onChange={(e) => updateProperty("text", e.target.value)}
             placeholder="Enter text content"
             rows={3}
           />
         </div>
       )}
 
-      {element.type === 'field' && (
+      {element.type === "field" && (
         <div>
           <Label>Field</Label>
           <Select
-            value={element.properties.field || ''}
-            onValueChange={(value) => updateProperty('field', value)}
+            value={element.properties.field || ""}
+            onValueChange={(value) => updateProperty("field", value)}
           >
             <SelectTrigger>
               <SelectValue placeholder="Select field" />
@@ -631,7 +660,9 @@ const ElementProperties: React.FC<{
           <Input
             type="number"
             value={element.properties.fontSize || 12}
-            onChange={(e) => updateProperty('fontSize', parseInt(e.target.value))}
+            onChange={(e) =>
+              updateProperty("fontSize", parseInt(e.target.value))
+            }
             min={8}
             max={72}
           />
@@ -640,8 +671,8 @@ const ElementProperties: React.FC<{
           <Label>Color</Label>
           <Input
             type="color"
-            value={element.properties.color || '#000000'}
-            onChange={(e) => updateProperty('color', e.target.value)}
+            value={element.properties.color || "#000000"}
+            onChange={(e) => updateProperty("color", e.target.value)}
           />
         </div>
       </div>
@@ -650,23 +681,29 @@ const ElementProperties: React.FC<{
         <Label>Text Alignment</Label>
         <div className="flex gap-1 mt-1">
           <Button
-            variant={element.properties.textAlign === 'left' ? 'default' : 'outline'}
+            variant={
+              element.properties.textAlign === "left" ? "default" : "outline"
+            }
             size="sm"
-            onClick={() => updateProperty('textAlign', 'left')}
+            onClick={() => updateProperty("textAlign", "left")}
           >
             <AlignLeft className="h-4 w-4" />
           </Button>
           <Button
-            variant={element.properties.textAlign === 'center' ? 'default' : 'outline'}
+            variant={
+              element.properties.textAlign === "center" ? "default" : "outline"
+            }
             size="sm"
-            onClick={() => updateProperty('textAlign', 'center')}
+            onClick={() => updateProperty("textAlign", "center")}
           >
             <AlignCenter className="h-4 w-4" />
           </Button>
           <Button
-            variant={element.properties.textAlign === 'right' ? 'default' : 'outline'}
+            variant={
+              element.properties.textAlign === "right" ? "default" : "outline"
+            }
             size="sm"
-            onClick={() => updateProperty('textAlign', 'right')}
+            onClick={() => updateProperty("textAlign", "right")}
           >
             <AlignRight className="h-4 w-4" />
           </Button>
@@ -677,30 +714,38 @@ const ElementProperties: React.FC<{
         <Label>Font Weight</Label>
         <div className="flex gap-1 mt-1">
           <Button
-            variant={element.properties.fontWeight === 'normal' ? 'default' : 'outline'}
+            variant={
+              element.properties.fontWeight === "normal" ? "default" : "outline"
+            }
             size="sm"
-            onClick={() => updateProperty('fontWeight', 'normal')}
+            onClick={() => updateProperty("fontWeight", "normal")}
           >
             Normal
           </Button>
           <Button
-            variant={element.properties.fontWeight === 'bold' ? 'default' : 'outline'}
+            variant={
+              element.properties.fontWeight === "bold" ? "default" : "outline"
+            }
             size="sm"
-            onClick={() => updateProperty('fontWeight', 'bold')}
+            onClick={() => updateProperty("fontWeight", "bold")}
           >
             <Bold className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      {(element.type === 'barcode' || element.type === 'qrcode' || element.type === 'image') && (
+      {(element.type === "barcode" ||
+        element.type === "qrcode" ||
+        element.type === "image") && (
         <div className="grid grid-cols-2 gap-2">
           <div>
             <Label>Width</Label>
             <Input
               type="number"
               value={element.properties.width || 100}
-              onChange={(e) => updateProperty('width', parseInt(e.target.value))}
+              onChange={(e) =>
+                updateProperty("width", parseInt(e.target.value))
+              }
               min={20}
               max={500}
             />
@@ -710,7 +755,9 @@ const ElementProperties: React.FC<{
             <Input
               type="number"
               value={element.properties.height || 50}
-              onChange={(e) => updateProperty('height', parseInt(e.target.value))}
+              onChange={(e) =>
+                updateProperty("height", parseInt(e.target.value))
+              }
               min={20}
               max={500}
             />
@@ -724,7 +771,9 @@ const ElementProperties: React.FC<{
           <Input
             type="number"
             value={element.properties.padding || 5}
-            onChange={(e) => updateProperty('padding', parseInt(e.target.value))}
+            onChange={(e) =>
+              updateProperty("padding", parseInt(e.target.value))
+            }
             min={0}
             max={50}
           />
@@ -734,7 +783,7 @@ const ElementProperties: React.FC<{
           <Input
             type="number"
             value={element.properties.margin || 2}
-            onChange={(e) => updateProperty('margin', parseInt(e.target.value))}
+            onChange={(e) => updateProperty("margin", parseInt(e.target.value))}
             min={0}
             max={50}
           />
@@ -745,7 +794,7 @@ const ElementProperties: React.FC<{
         <Label>Show Border</Label>
         <Switch
           checked={element.properties.showBorder || false}
-          onCheckedChange={(checked) => updateProperty('showBorder', checked)}
+          onCheckedChange={(checked) => updateProperty("showBorder", checked)}
         />
       </div>
 
@@ -754,8 +803,8 @@ const ElementProperties: React.FC<{
           <Label>Border Color</Label>
           <Input
             type="color"
-            value={element.properties.borderColor || '#000000'}
-            onChange={(e) => updateProperty('borderColor', e.target.value)}
+            value={element.properties.borderColor || "#000000"}
+            onChange={(e) => updateProperty("borderColor", e.target.value)}
           />
         </div>
       )}
@@ -771,21 +820,25 @@ const renderElementPreview = (element: TemplateElement) => {
     textAlign: element.properties.textAlign,
     color: element.properties.color,
     backgroundColor: element.properties.backgroundColor,
-    border: element.properties.showBorder ? `1px solid ${element.properties.borderColor}` : 'none',
+    border: element.properties.showBorder
+      ? `1px solid ${element.properties.borderColor}`
+      : "none",
     padding: `${element.properties.padding}px`,
     margin: `${element.properties.margin}px`,
-    width: element.properties.width ? `${element.properties.width}px` : 'auto',
-    height: element.properties.height ? `${element.properties.height}px` : 'auto'
+    width: element.properties.width ? `${element.properties.width}px` : "auto",
+    height: element.properties.height
+      ? `${element.properties.height}px`
+      : "auto",
   };
 
   switch (element.type) {
-    case 'header':
+    case "header":
       return <div style={style}>{element.properties.text}</div>;
-    case 'text':
+    case "text":
       return <div style={style}>{element.properties.text}</div>;
-    case 'field':
+    case "field":
       return <div style={style}>[{element.properties.field}]</div>;
-    case 'table':
+    case "table":
       return (
         <div style={style}>
           <table className="w-full border-collapse">
@@ -806,23 +859,32 @@ const renderElementPreview = (element: TemplateElement) => {
           </table>
         </div>
       );
-    case 'barcode':
+    case "barcode":
       return (
-        <div style={style} className="bg-gray-200 flex items-center justify-center">
+        <div
+          style={style}
+          className="bg-gray-200 flex items-center justify-center"
+        >
           <Hash className="h-6 w-6" />
           <span className="ml-2">Barcode</span>
         </div>
       );
-    case 'qrcode':
+    case "qrcode":
       return (
-        <div style={style} className="bg-gray-200 flex items-center justify-center">
+        <div
+          style={style}
+          className="bg-gray-200 flex items-center justify-center"
+        >
           <QrCode className="h-6 w-6" />
           <span className="ml-2">QR Code</span>
         </div>
       );
-    case 'image':
+    case "image":
       return (
-        <div style={style} className="bg-gray-200 flex items-center justify-center">
+        <div
+          style={style}
+          className="bg-gray-200 flex items-center justify-center"
+        >
           <Image className="h-6 w-6" />
           <span className="ml-2">Image</span>
         </div>
@@ -830,4 +892,4 @@ const renderElementPreview = (element: TemplateElement) => {
     default:
       return <div style={style}>{element.label}</div>;
   }
-}; 
+};

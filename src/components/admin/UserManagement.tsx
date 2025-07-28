@@ -47,7 +47,7 @@ import { getDapurs } from "@/services/dapurService";
 import { getSuppliers } from "@/services/supplierService";
 import { getSekolahs } from "@/services/sekolahService";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
-import { ProgressLoading } from '@/components/ui/loading';
+import { ProgressLoading } from "@/components/ui/loading";
 
 // Define proper types for form data and component props
 interface UserFormData {
@@ -73,6 +73,10 @@ interface UserFormProps {
 
 const UserManagement = () => {
   const [users, setUsers] = useState<UserType[]>([]);
+  const [filteredUsers, setFilteredUsers] = useState<UserType[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [entityTypeFilter, setEntityTypeFilter] = useState("");
   const [koperasiList, setKoperasiList] = useState<Koperasi[]>([]);
   const [dapurList, setDapurList] = useState<Dapur[]>([]);
   const [supplierList, setSupplierList] = useState<Supplier[]>([]);
@@ -88,6 +92,33 @@ const UserManagement = () => {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Filter users based on search term and filters
+  useEffect(() => {
+    let result = [...users];
+
+    // Apply search filter
+    if (searchTerm) {
+      const searchLower = searchTerm.toLowerCase();
+      result = result.filter(
+        (user) =>
+          user.username.toLowerCase().includes(searchLower) ||
+          user.email.toLowerCase().includes(searchLower)
+      );
+    }
+
+    // Apply role filter
+    if (roleFilter && roleFilter !== "all") {
+      result = result.filter((user) => user.role === roleFilter);
+    }
+
+    // Apply entity type filter
+    if (entityTypeFilter && entityTypeFilter !== "all") {
+      result = result.filter((user) => user.entityType === entityTypeFilter);
+    }
+
+    setFilteredUsers(result);
+  }, [users, searchTerm, roleFilter, entityTypeFilter]);
 
   const loadData = async () => {
     try {
@@ -112,12 +143,14 @@ const UserManagement = () => {
         setSupplierList(supplierData);
         setSekolahList(sekolahData);
         setProgress(100);
-        
-        }, "Loading user data...");
+      }, "Loading user data...");
     } catch (err) {
       setProgress(0);
       console.error("UserManagement: Error loading data:", err);
-      const errorMessage = err instanceof Error ? err.message : "Failed to load data. Please try again.";
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : "Failed to load data. Please try again.";
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -329,7 +362,59 @@ const UserManagement = () => {
         </div>
       </div>
 
-      {loading && <ProgressLoading progress={progress} message="Loading users..." className="mb-4" />}
+      <div className="flex gap-4 items-end mb-4">
+        <div className="flex-1">
+          <Label>Search</Label>
+          <Input
+            placeholder="Search by username or email..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="max-w-sm"
+          />
+        </div>
+        <div className="w-48">
+          <Label>Filter by Role</Label>
+          <Select value={roleFilter} onValueChange={setRoleFilter}>
+            <SelectTrigger>
+              <SelectValue placeholder="All Roles" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Roles</SelectItem>
+              <SelectItem value="superadmin">Super Admin</SelectItem>
+              <SelectItem value="admin">Admin</SelectItem>
+              <SelectItem value="manager">Manager</SelectItem>
+              <SelectItem value="staff">Staff</SelectItem>
+              <SelectItem value="chef">Chef</SelectItem>
+              <SelectItem value="teacher">Guru</SelectItem>
+              <SelectItem value="ahligizi">Ahli Gizi</SelectItem>
+              <SelectItem value="akunting">Akunting</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="w-48">
+          <Label>Filter by Entity</Label>
+          <Select value={entityTypeFilter} onValueChange={setEntityTypeFilter}>
+            <SelectTrigger>
+              <SelectValue placeholder="All Entities" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Entities</SelectItem>
+              <SelectItem value="koperasi">Koperasi</SelectItem>
+              <SelectItem value="dapur">Dapur</SelectItem>
+              <SelectItem value="supplier">Supplier</SelectItem>
+              <SelectItem value="sekolah">Sekolah</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {loading && (
+        <ProgressLoading
+          progress={progress}
+          message="Loading users..."
+          className="mb-4"
+        />
+      )}
 
       {error && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-md">
@@ -391,7 +476,7 @@ const UserManagement = () => {
             </div>
           </CardContent>
         </Card>
-      ) : users.length === 0 ? (
+      ) : users.length === 0 || filteredUsers.length === 0 ? (
         <Card className="text-center py-8 p-3">
           <CardContent>
             <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
@@ -412,7 +497,6 @@ const UserManagement = () => {
               <table className="min-w-full border text-sm">
                 <thead>
                   <tr className="bg-gray-50">
-                    <th className="px-3 py-2 border text-left">Name</th>
                     <th className="px-3 py-2 border text-left">Username</th>
                     <th className="px-3 py-2 border text-left">Email</th>
                     <th className="px-3 py-2 border text-left">Role</th>
@@ -423,16 +507,10 @@ const UserManagement = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((user) => (
+                  {filteredUsers.map((user) => (
                     <tr key={user._id} className="hover:bg-gray-50">
                       <td className="px-3 py-2 border">
-                        <div className="flex items-center gap-2">
-                          <User className="h-4 w-4 text-primary" />
-                          <div className="font-medium">{user.name}</div>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2 border">
-                        <div className="font-mono text-sm">{user.username}</div>
+                        <div className="text-sm">{user.username}</div>
                       </td>
                       <td className="px-3 py-2 border">
                         <div className="text-sm">{user.email}</div>
@@ -446,7 +524,9 @@ const UserManagement = () => {
                         <div className="text-sm">{getEntityName(user)}</div>
                       </td>
                       <td className="px-3 py-2 border">
-                        <Badge variant={user.isActive ? "default" : "secondary"}>
+                        <Badge
+                          variant={user.isActive ? "default" : "secondary"}
+                        >
                           {user.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </td>

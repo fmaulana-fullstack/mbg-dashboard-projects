@@ -55,12 +55,6 @@ export async function apiRequest<T>(
         // Get current path before any changes
         const currentPath = window.location.pathname;
         
-        // Check if this is an /auth/me call that failed
-        const isAuthMeEndpoint = url.includes('/auth/me');
-        
-        // Check Redux auth state before clearing
-        const reduxState = store.getState().auth;
-        // Add protection for multiple 401s happening in short succession to prevent redirect loops
         const now = Date.now();
         const lastLogoutTime = window.sessionStorage.getItem('last_logout_time');
         const lastLogoutTimestamp = lastLogoutTime ? parseInt(lastLogoutTime, 10) : 0;
@@ -75,8 +69,7 @@ export async function apiRequest<T>(
           window.sessionStorage.setItem('last_logout_time', now.toString());
           
           // Log the status after logout
-          const reduxStateAfter = store.getState().auth;
-          // Only redirect if we're not already on the login page
+      
           if (currentPath !== '/login' && !currentPath.includes('/login')) {
             // Use setTimeout to ensure state updates have time to propagate
             setTimeout(() => {
