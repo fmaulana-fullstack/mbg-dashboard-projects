@@ -588,21 +588,39 @@ class DatabaseService {
 
       const poNumber = this.generateNumber('PO');
       
+      // Get products to calculate pricing
+      const products = this.getAll('products');
+      
       const poData = {
         poNumber,
         supplierId,
         orderDate: new Date(),
         expectedDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         status: 'draft' as const,
-        items: pr.items.map(item => ({
-          ...item,
-          unitPrice: 0,
-          totalPrice: 0,
-          receivedQuantity: 0
-        })),
-        subtotal: 0,
-        tax: 0,
-        total: 0,
+        items: pr.items.map(item => {
+          // Find product to get pricing
+          const product = products.find(p => p._id === item.productId);
+          const unitPrice = product?.unitPrice || 0;
+          const totalPrice = item.quantity * unitPrice;
+          
+          return {
+            ...item,
+            unitPrice,
+            totalPrice,
+            receivedQuantity: 0
+          };
+        }),
+        subtotal: pr.items.reduce((sum, item) => {
+          const product = products.find(p => p._id === item.productId);
+          const unitPrice = product?.unitPrice || 0;
+          return sum + (item.quantity * unitPrice);
+        }, 0),
+        tax: 0, // PR doesn't have tax, set to 0
+        total: pr.items.reduce((sum, item) => {
+          const product = products.find(p => p._id === item.productId);
+          const unitPrice = product?.unitPrice || 0;
+          return sum + (item.quantity * unitPrice);
+        }, 0),
         paymentTerms: 'NET 30',
         deliveryAddress: '',
         createdFromPRId: prId,

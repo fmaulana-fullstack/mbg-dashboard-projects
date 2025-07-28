@@ -911,14 +911,21 @@ const PurchaseModule = () => {
                                   setEditingItem(null);
                                   setConvertFromPRData({
                                     createdFromPRId: pr._id,
-                                    items: pr.items.map((item) => ({
-                                      productId: item.productId,
-                                      quantity: item.quantity,
-                                      unit: item.unit,
-                                      unitPrice: 0,
-                                      totalPrice: 0,
-                                      receivedQuantity: 0,
-                                    })),
+                                    items: pr.items.map((item) => {
+                                      // Find product to get pricing
+                                      const product = products.find((p: any) => p._id === item.productId);
+                                      const unitPrice = product?.unitPrice || 0;
+                                      const totalPrice = item.quantity * unitPrice;
+                                      
+                                      return {
+                                        productId: item.productId,
+                                        quantity: item.quantity,
+                                        unit: item.unit,
+                                        unitPrice,
+                                        totalPrice,
+                                        receivedQuantity: 0,
+                                      };
+                                    }),
                                   });
                                   setFormType("po");
                                   setIsFormOpen(true);
@@ -3093,6 +3100,13 @@ const GoodsReceiptForm = ({
     dapursCount: dapurs?.length || 0,
     user: user ? { role: user.role, entityType: user.entityType, entityId: user.entityId } : 'null'
   });
+
+  // Debug warehouse data
+  console.log('GoodsReceiptForm: Warehouse data:', {
+    warehouses: warehouses?.map(w => ({ id: w._id, name: w.name, type: w.type, entityId: w.entityId })),
+    userEntityType: user?.entityType,
+    userEntityId: user?.entityId
+  });
   const INITIAL_FORM_DATA = {
     poId: item?.poId || "",
     receiptDate: item?.receiptDate
@@ -3235,15 +3249,15 @@ const GoodsReceiptForm = ({
       }
       
       if (user?.entityType === "koperasi") {
-        // Koperasi bisa lihat PO sendiri dan PO untuk supplier
-        const allowed = !po.entityId || po.entityType === "SUPPLIER";
+        // Koperasi bisa lihat PO sendiri dan PO dari dapur yang dikirim ke koperasi
+        const allowed = po.entityType === "DAPUR" || po.entityType === "KOPERASI";
         console.log('GoodsReceiptForm: Koperasi user - PO allowed:', allowed, 'for PO:', po.poNumber);
         return allowed;
       }
       
       if (user?.entityType === "dapur") {
-        // Dapur hanya bisa lihat PO sendiri
-        const allowed = po.entityId === user.entityId;
+        // Dapur bisa lihat PO sendiri dan PO dari koperasi yang ditujukan ke dapur
+        const allowed = po.entityId === user.entityId || po.targetEntityId === user.entityId;
         console.log('GoodsReceiptForm: Dapur user - PO allowed:', allowed, 'for PO:', po.poNumber);
         return allowed;
       }
@@ -3252,8 +3266,8 @@ const GoodsReceiptForm = ({
       return false;
     })
     .filter((po) => {
-      // Filter berdasarkan status yang bisa di-GRN
-      const allowedStatuses = ["approved", "confirmed", "sent_to_koperasi", "received_by_koperasi"];
+      // Filter berdasarkan status yang bisa di-GRN - lebih longgar
+      const allowedStatuses = ["approved", "confirmed", "sent_to_koperasi", "received_by_koperasi", "draft"];
       const allowed = allowedStatuses.includes(po.status);
       console.log('GoodsReceiptForm: Status check - PO:', po.poNumber, 'Status:', po.status, 'Allowed:', allowed);
       return allowed;
@@ -3273,7 +3287,7 @@ const GoodsReceiptForm = ({
             </SelectTrigger>
             <SelectContent>
               {filteredPOs.length === 0 ? (
-                <SelectItem value="no-pos" disabled>
+                <SelectItem value="" disabled>
                   No available Purchase Orders
                 </SelectItem>
               ) : (
@@ -3364,13 +3378,32 @@ const GoodsReceiptForm = ({
               <SelectValue placeholder="Select warehouse" />
             </SelectTrigger>
             <SelectContent>
-              {(warehouses || []).map((warehouse: Warehouse) => (
-                <SelectItem key={warehouse._id} value={warehouse._id!}>
-                  {warehouse.name}
+              {(warehouses || []).length === 0 ? (
+                <SelectItem value="" disabled>
+                  No warehouses available
                 </SelectItem>
-              ))}
+              ) : (
+                (warehouses || []).map((warehouse: Warehouse) => (
+                  <SelectItem key={warehouse._id} value={warehouse._id!}>
+                    {warehouse.name} ({warehouse.type})
+                  </SelectItem>
+                ))
+              )}
             </SelectContent>
           </Select>
+          {(warehouses || []).length === 0 && (
+            <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+              <p className="text-sm text-yellow-800">
+                <strong>No Warehouses Available</strong>
+              </p>
+              <p className="text-xs text-yellow-700 mt-1">
+                • Make sure warehouses exist for your entity type ({user?.entityType})
+              </p>
+              <p className="text-xs text-yellow-700">
+                • Total warehouses in system: {warehouses?.length || 0}
+              </p>
+            </div>
+          )}
         </div>
         <div>
           <Label>Status *</Label>
