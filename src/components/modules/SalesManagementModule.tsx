@@ -634,10 +634,10 @@ const SalesManagementModule = () => {
               <FileText className="h-4 w-4" />
               Sales Orders
             </TabsTrigger>
-            <TabsTrigger value="invoices" className="flex items-center gap-2">
+            {/* <TabsTrigger value="invoices" className="flex items-center gap-2">
               <Receipt className="h-4 w-4" />
               Invoices
-            </TabsTrigger>
+            </TabsTrigger> */}
             <TabsTrigger value="sales-request" className="flex items-center gap-2">
               <ShoppingCart className="h-4 w-4" />
               Sales Request
