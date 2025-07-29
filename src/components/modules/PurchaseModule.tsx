@@ -129,7 +129,7 @@ const PurchaseModule = () => {
   const [formType, setFormType] = useState<"pr" | "po" | "grn">("pr");
   const [editingItem, setEditingItem] = useState<any>(null);
   const [convertFromPRData, setConvertFromPRData] = useState<any>(null);
-  
+
   // Status change dialog state
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [selectedItemForStatus, setSelectedItemForStatus] = useState<any>(null);
@@ -176,13 +176,29 @@ const PurchaseModule = () => {
           getWarehouses(),
         ]);
 
-        console.log('PurchaseModule: Setting PR data:', prData?.length || 0, 'PRs');
-        console.log('PurchaseModule: Setting PO data:', poData?.length || 0, 'POs');
-        console.log('PurchaseModule: Sample PO data:', poData?.slice(0, 3));
+        console.log(
+          "PurchaseModule: Setting PR data:",
+          prData?.length || 0,
+          "PRs"
+        );
+        console.log(
+          "PurchaseModule: Setting PO data:",
+          poData?.length || 0,
+          "POs"
+        );
+        console.log("PurchaseModule: Sample PO data:", poData?.slice(0, 3));
         if (poData && poData.length > 0) {
-          console.log('PurchaseModule: PO statuses:', poData.map(po => ({ poNumber: po.poNumber, status: po.status, entityId: po.entityId, entityType: po.entityType })));
+          console.log(
+            "PurchaseModule: PO statuses:",
+            poData.map((po) => ({
+              poNumber: po.poNumber,
+              status: po.status,
+              entityId: po.entityId,
+              entityType: po.entityType,
+            }))
+          );
         }
-        
+
         setPurchaseRequests(prData);
         setPurchaseOrders(poData);
         setGoodsReceipts(grnData);
@@ -193,42 +209,57 @@ const PurchaseModule = () => {
         setWarehouses(warehousesData);
 
         // Debug logging for suppliers
-        console.log('PurchaseModule: Suppliers loaded:', suppliersData?.length || 0);
-        console.log('PurchaseModule: Sample suppliers:', suppliersData?.slice(0, 3));
+        console.log(
+          "PurchaseModule: Suppliers loaded:",
+          suppliersData?.length || 0
+        );
+        console.log(
+          "PurchaseModule: Sample suppliers:",
+          suppliersData?.slice(0, 3)
+        );
         if (suppliersData && suppliersData.length > 0) {
-          console.log('PurchaseModule: First supplier structure:', {
+          console.log("PurchaseModule: First supplier structure:", {
             id: suppliersData[0]._id,
             name: suppliersData[0].name,
-            entityName: suppliersData[0].entityName
+            entityName: suppliersData[0].entityName,
           });
         }
-        
+
         // Debug logging for products with supplierIds
-        console.log('PurchaseModule: Products with supplierIds:');
+        console.log("PurchaseModule: Products with supplierIds:");
         productsData?.forEach((product, index) => {
           if (product.supplierIds && product.supplierIds.length > 0) {
             console.log(`Product ${index}:`, {
               name: product.name,
               supplierIds: product.supplierIds,
               supplierIdsType: typeof product.supplierIds,
-              isArray: Array.isArray(product.supplierIds)
+              isArray: Array.isArray(product.supplierIds),
             });
           }
         });
 
         // Debug logging
-        console.log('PurchaseModule: Products loaded:', productsData?.length || 0);
-        console.log('PurchaseModule: Sample products:', productsData?.slice(0, 3));
-        console.log('PurchaseModule: Products data type:', typeof productsData);
-        console.log('PurchaseModule: Is products array:', Array.isArray(productsData));
+        console.log(
+          "PurchaseModule: Products loaded:",
+          productsData?.length || 0
+        );
+        console.log(
+          "PurchaseModule: Sample products:",
+          productsData?.slice(0, 3)
+        );
+        console.log("PurchaseModule: Products data type:", typeof productsData);
+        console.log(
+          "PurchaseModule: Is products array:",
+          Array.isArray(productsData)
+        );
         if (productsData && productsData.length > 0) {
-          console.log('PurchaseModule: First product structure:', {
+          console.log("PurchaseModule: First product structure:", {
             id: productsData[0]._id,
             name: productsData[0].name,
-            category: productsData[0].category
+            category: productsData[0].category,
           });
         }
-        console.log('Data loaded successfully');
+        console.log("Data loaded successfully");
         setProgress(70);
       }, "Loading purchase data...");
     } catch (error) {
@@ -262,35 +293,43 @@ const PurchaseModule = () => {
   };
 
   const handleCreateGRN = () => {
-    console.log('PurchaseModule: Creating GRN - purchaseOrders available:', purchaseOrders?.length || 0);
-    console.log('PurchaseModule: Creating GRN - user info:', { role: user?.role, entityType: user?.entityType, entityId: user?.entityId });
-    console.log('PurchaseModule: Creating GRN - Sample POs:', purchaseOrders?.slice(0, 3));
-    
+    console.log(
+      "PurchaseModule: Creating GRN - purchaseOrders available:",
+      purchaseOrders?.length || 0
+    );
+    console.log("PurchaseModule: Creating GRN - user info:", {
+      role: user?.role,
+      entityType: user?.entityType,
+      entityId: user?.entityId,
+    });
+    console.log(
+      "PurchaseModule: Creating GRN - Sample POs:",
+      purchaseOrders?.slice(0, 3)
+    );
+
     setEditingItem(null);
     setFormType("grn");
     setIsFormOpen(true);
   };
 
-
-
   const handleEditItem = (item: any, type: "pr" | "po" | "grn") => {
-    console.log('PurchaseModule: Editing item:', item);
-    console.log('PurchaseModule: Available products:', products?.length || 0);
-    console.log('PurchaseModule: Item products:', item?.items);
-    
+    console.log("PurchaseModule: Editing item:", item);
+    console.log("PurchaseModule: Available products:", products?.length || 0);
+    console.log("PurchaseModule: Item products:", item?.items);
+
     // Log detail items untuk debugging
     if (item?.items && Array.isArray(item.items)) {
-      console.log('PurchaseModule: Items detail:');
+      console.log("PurchaseModule: Items detail:");
       item.items.forEach((item, index) => {
         console.log(`  Item ${index}:`, {
           productId: item.productId,
           productName: item.productName,
           quantity: item.quantity,
-          unit: item.unit
+          unit: item.unit,
         });
       });
     }
-    
+
     setEditingItem(item);
     setFormType(type);
     setIsFormOpen(true);
@@ -366,8 +405,6 @@ const PurchaseModule = () => {
     }
   };
 
-
-
   // ============================================================================
   // FORM SUBMISSION HANDLER
   // ============================================================================
@@ -384,9 +421,12 @@ const PurchaseModule = () => {
                 description: "PR updated successfully.",
               });
             } else {
-              console.log('PurchaseModule: Creating new PR with data:', formData);
+              console.log(
+                "PurchaseModule: Creating new PR with data:",
+                formData
+              );
               const newPR = await createPurchaseRequest(formData);
-              console.log('PurchaseModule: PR created successfully:', newPR);
+              console.log("PurchaseModule: PR created successfully:", newPR);
               toast({
                 title: "Success",
                 description: "PR created successfully.",
@@ -401,25 +441,32 @@ const PurchaseModule = () => {
               });
             } else {
               // Check if user is koperasi akunting and set status accordingly
-              const isKoperasiAkunting = user?.role === "akunting" && user?.entityType === "koperasi";
+              const isKoperasiAkunting =
+                user?.role === "akunting" && user?.entityType === "koperasi";
               const poData = {
                 ...formData,
-                status: isKoperasiAkunting ? "received_by_koperasi" : formData.status || "draft"
+                status: isKoperasiAkunting
+                  ? "received_by_koperasi"
+                  : formData.status || "draft",
               };
-              
-              console.log('PurchaseModule: Creating PO with status:', poData.status, 'for user:', {
-                role: user?.role,
-                entityType: user?.entityType,
-                isKoperasiAkunting
-              });
-              
+
+              console.log(
+                "PurchaseModule: Creating PO with status:",
+                poData.status,
+                "for user:",
+                {
+                  role: user?.role,
+                  entityType: user?.entityType,
+                  isKoperasiAkunting,
+                }
+              );
+
               await createPurchaseOrder(poData);
               toast({
                 title: "Success",
-                description: `PO created successfully${isKoperasiAkunting ? ' with status "Received by Koperasi"' : ''}.`,
+                description: `PO created successfully${isKoperasiAkunting ? ' with status "Received by Koperasi"' : ""}.`,
               });
             }
-
           } else if (formType === "grn") {
             if (editingItem) {
               await updateGoodsReceiptNote(editingItem._id, formData);
@@ -435,9 +482,13 @@ const PurchaseModule = () => {
               });
             }
           }
-          console.log('PurchaseModule: handleSubmitForm - About to call loadData()');
+          console.log(
+            "PurchaseModule: handleSubmitForm - About to call loadData()"
+          );
           await loadData();
-          console.log('PurchaseModule: handleSubmitForm - loadData() completed');
+          console.log(
+            "PurchaseModule: handleSubmitForm - loadData() completed"
+          );
           setIsFormOpen(false);
           setEditingItem(null);
         },
@@ -466,20 +517,19 @@ const PurchaseModule = () => {
     if (!selectedItemForStatus || !newStatus) return;
 
     try {
-      await withModuleLoading(
-        async () => {
-          await updatePurchaseOrder(selectedItemForStatus._id, { status: newStatus as any });
-          toast({
-            title: "Success",
-            description: "Purchase Order status updated successfully.",
-          });
-          setStatusDialogOpen(false);
-          setSelectedItemForStatus(null);
-          setNewStatus("");
-          await loadData();
-        },
-        "Updating PO status..."
-      );
+      await withModuleLoading(async () => {
+        await updatePurchaseOrder(selectedItemForStatus._id, {
+          status: newStatus as any,
+        });
+        toast({
+          title: "Success",
+          description: "Purchase Order status updated successfully.",
+        });
+        setStatusDialogOpen(false);
+        setSelectedItemForStatus(null);
+        setNewStatus("");
+        await loadData();
+      }, "Updating PO status...");
     } catch (error) {
       console.error("Error updating status:", error);
       toast({
@@ -499,24 +549,27 @@ const PurchaseModule = () => {
 
   const handlePrintPO = async (po: any) => {
     try {
-      await printDocument('purchase_order', {
+      await printDocument("purchase_order", {
         ...po,
-        entityName: user?.entityName || 'MBG System',
-        supplierName: suppliers.find(s => s._id === po.supplierId)?.name || 'Unknown Supplier',
-        items: po.items?.map((item: any) => {
-          const product = products.find((p) => p._id === item.productId);
-          return {
-            ...item,
-            productName: product?.name || 'Unknown Product'
-          };
-        }) || []
+        entityName: user?.entityName || "MBG System",
+        supplierName:
+          suppliers.find((s) => s._id === po.supplierId)?.name ||
+          "Unknown Supplier",
+        items:
+          po.items?.map((item: any) => {
+            const product = products.find((p) => p._id === item.productId);
+            return {
+              ...item,
+              productName: product?.name || "Unknown Product",
+            };
+          }) || [],
       });
     } catch (error) {
-      console.error('Error printing purchase order:', error);
+      console.error("Error printing purchase order:", error);
       toast({
         title: "Error",
         description: "Failed to print purchase order. Please try again.",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -577,13 +630,18 @@ const PurchaseModule = () => {
         } else {
           data = purchaseRequests;
         }
-        console.log('PurchaseModule: filteredData - PR tab, data length:', data?.length || 0);
-        console.log('PurchaseModule: filteredData - PR data:', data);
+        console.log(
+          "PurchaseModule: filteredData - PR tab, data length:",
+          data?.length || 0
+        );
+        console.log("PurchaseModule: filteredData - PR data:", data);
         break;
       case "po":
         if (user?.entityType === "supplier") {
           // Supplier hanya melihat PO yang ditujukan kepada mereka
-          data = purchaseOrders.filter((po: any) => po.supplierId === user?.entityId);
+          data = purchaseOrders.filter(
+            (po: any) => po.supplierId === user?.entityId
+          );
         } else {
           data = purchaseOrders;
         }
@@ -612,10 +670,13 @@ const PurchaseModule = () => {
       return matchesSearch && matchesStatus;
     });
 
-    console.log('PurchaseModule: filteredData - Final filtered length:', filtered.length);
-    console.log('PurchaseModule: filteredData - Search term:', searchTerm);
-    console.log('PurchaseModule: filteredData - Status filter:', statusFilter);
-    
+    console.log(
+      "PurchaseModule: filteredData - Final filtered length:",
+      filtered.length
+    );
+    console.log("PurchaseModule: filteredData - Search term:", searchTerm);
+    console.log("PurchaseModule: filteredData - Status filter:", statusFilter);
+
     return filtered;
   };
 
@@ -745,7 +806,9 @@ const PurchaseModule = () => {
           )}
           <TabsTrigger value="po" className="flex items-center gap-2">
             <ShoppingCart className="h-4 w-4" />
-            {user?.entityType === "supplier" ? "My Purchase Orders" : "Purchase Orders"}
+            {user?.entityType === "supplier"
+              ? "My Purchase Orders"
+              : "Purchase Orders"}
           </TabsTrigger>
           {user?.entityType !== "supplier" && (
             <TabsTrigger value="grn" className="flex items-center gap-2">
@@ -792,8 +855,12 @@ const PurchaseModule = () => {
                         <SelectItem value="received_by_koperasi">
                           Received by Koperasi
                         </SelectItem>
-                        <SelectItem value="converted_to_invoice">Converted to Invoice</SelectItem>
-                        <SelectItem value="converted_to_ap">Converted to AP</SelectItem>
+                        <SelectItem value="converted_to_invoice">
+                          Converted to Invoice
+                        </SelectItem>
+                        <SelectItem value="converted_to_ap">
+                          Converted to AP
+                        </SelectItem>
                         <SelectItem value="confirmed">Confirmed</SelectItem>
                         <SelectItem value="completed">Completed</SelectItem>
                       </>
@@ -803,8 +870,12 @@ const PurchaseModule = () => {
                       <>
                         <SelectItem value="draft">Draft</SelectItem>
                         <SelectItem value="completed">Completed</SelectItem>
-                        <SelectItem value="converted_to_invoice">Converted to Invoice</SelectItem>
-                        <SelectItem value="converted_to_ap">Converted to AP</SelectItem>
+                        <SelectItem value="converted_to_invoice">
+                          Converted to Invoice
+                        </SelectItem>
+                        <SelectItem value="converted_to_ap">
+                          Converted to AP
+                        </SelectItem>
                       </>
                     )}
                   </SelectContent>
@@ -913,58 +984,88 @@ const PurchaseModule = () => {
                                     // Show loading state
                                     toast({
                                       title: "Converting PR to PO...",
-                                      description: "Please wait while we convert the purchase request to purchase order.",
+                                      description:
+                                        "Please wait while we convert the purchase request to purchase order.",
                                     });
 
                                     // Get supplier from products with better logic
                                     let supplierId = null;
-                                    
+
                                     // Try to find supplier from all products in PR
                                     for (const item of pr.items) {
-                                      const product = products.find((p: any) => p._id === item.productId);
-                                      if (product?.supplierIds && product.supplierIds.length > 0) {
+                                      const product = products.find(
+                                        (p: any) => p._id === item.productId
+                                      );
+                                      if (
+                                        product?.supplierIds &&
+                                        product.supplierIds.length > 0
+                                      ) {
                                         supplierId = product.supplierIds[0];
-                                        console.log("Found supplier from product:", {
-                                          productName: product.name,
-                                          supplierId: supplierId
-                                        });
+                                        console.log(
+                                          "Found supplier from product:",
+                                          {
+                                            productName: product.name,
+                                            supplierId: supplierId,
+                                          }
+                                        );
                                         break;
                                       }
                                     }
-                                    
+
                                     // If no supplier found, try to get from suppliers array
                                     if (!supplierId && suppliers.length > 0) {
                                       supplierId = suppliers[0]._id;
-                                      console.log("Using first available supplier:", supplierId);
+                                      console.log(
+                                        "Using first available supplier:",
+                                        supplierId
+                                      );
                                     }
-                                    
+
                                     if (!supplierId) {
                                       toast({
                                         title: "No supplier found",
-                                        description: "Please ensure products have suppliers assigned or add suppliers to the system.",
+                                        description:
+                                          "Please ensure products have suppliers assigned or add suppliers to the system.",
                                         variant: "destructive",
                                       });
                                       return;
                                     }
 
                                     // Convert PR to PO using backend service
-                                    const result = await convertPRtoPO(pr._id, supplierId);
-                                    
+                                    const result = await convertPRtoPO(
+                                      pr._id,
+                                      supplierId
+                                    );
+                                    // Jika koperasi akunting, update status PO ke received_by_koperasi
+                                    if (
+                                      user?.entityType === "koperasi" &&
+                                      user?.role === "akunting" &&
+                                      result?.purchaseOrder?._id
+                                    ) {
+                                      await updatePurchaseOrder(
+                                        result.purchaseOrder._id,
+                                        { status: "received_by_koperasi" }
+                                      );
+                                    }
                                     // Refresh data
                                     await loadData();
-                                    
                                     toast({
                                       title: "Success!",
-                                      description: `PR ${pr.prNumber} successfully converted to PO ${result.purchaseOrder.poNumber}`,
+                                      description: `PR ${pr.prNumber} successfully converted to PO ${result.purchaseOrder.poNumber} (Approved)`,
                                     });
-
                                     // Switch to PO tab to show the new PO
                                     setActiveTab("po");
                                   } catch (error) {
-                                    console.error("Error converting PR to PO:", error);
+                                    console.error(
+                                      "Error converting PR to PO:",
+                                      error
+                                    );
                                     toast({
                                       title: "Conversion failed",
-                                      description: error instanceof Error ? error.message : "Failed to convert PR to PO",
+                                      description:
+                                        error instanceof Error
+                                          ? error.message
+                                          : "Failed to convert PR to PO",
                                       variant: "destructive",
                                     });
                                   }
@@ -974,7 +1075,6 @@ const PurchaseModule = () => {
                                 Convert to PO
                               </Button>
                             )}
-                            
 
                             <Button
                               variant="destructive"
@@ -1003,9 +1103,13 @@ const PurchaseModule = () => {
                   <table className="min-w-full border text-sm">
                     <thead>
                       <tr className="bg-gray-50">
-                        <th className="px-3 py-2 border text-left">PO Number</th>
+                        <th className="px-3 py-2 border text-left">
+                          PO Number
+                        </th>
                         <th className="px-3 py-2 border text-left">Source</th>
-                        <th className="px-3 py-2 border text-left">Koperasi/ Dapur</th>
+                        <th className="px-3 py-2 border text-left">
+                          Koperasi/ Dapur
+                        </th>
                         <th className="px-3 py-2 border text-left">Total</th>
                         <th className="px-3 py-2 border text-left">Status</th>
                         <th className="px-3 py-2 border text-left">Created</th>
@@ -1023,8 +1127,16 @@ const PurchaseModule = () => {
                           </td>
                           <td className="px-3 py-2 border">
                             <div className="text-sm">
-                              <Badge variant={po.entityType === "DAPUR" ? "secondary" : "default"}>
-                                {po.entityType === "DAPUR" ? "From Dapur" : "Koperasi PO"}
+                              <Badge
+                                variant={
+                                  po.entityType === "DAPUR"
+                                    ? "secondary"
+                                    : "default"
+                                }
+                              >
+                                {po.entityType === "DAPUR"
+                                  ? "From Dapur"
+                                  : "Koperasi PO"}
                               </Badge>
                             </div>
                           </td>
@@ -1034,8 +1146,11 @@ const PurchaseModule = () => {
                                 ? po.entityName || "Unknown Dapur"
                                 : po.entityType === "KOPERASI"
                                   ? po.entityName || "Unknown Koperasi"
-                                  : suppliers.find((s) => s._id === po.supplierId)?.name || po.supplierName || "Unknown Supplier"
-                              }
+                                  : suppliers.find(
+                                      (s) => s._id === po.supplierId
+                                    )?.name ||
+                                    po.supplierName ||
+                                    "Unknown Supplier"}
                             </div>
                           </td>
                           <td className="px-3 py-2 border">
@@ -1062,7 +1177,7 @@ const PurchaseModule = () => {
                               >
                                 <Edit className="mr-1 h-3 w-3" /> Edit
                               </Button>
-                              
+
                               {/* Print button */}
                               <Button
                                 variant="outline"
@@ -1072,7 +1187,7 @@ const PurchaseModule = () => {
                               >
                                 <Printer className="mr-1 h-3 w-3" /> Print
                               </Button>
-                              
+
                               {/* Status Change button */}
                               <Button
                                 variant="outline"
@@ -1081,7 +1196,7 @@ const PurchaseModule = () => {
                               >
                                 <Settings className="mr-1 h-3 w-3" /> Status
                               </Button>
-                              
+
                               {/* Generate Invoice button for PO from Dapur */}
                               {user?.role === "akunting" &&
                                 po.entityType === "DAPUR" && // PO from dapur
@@ -1094,7 +1209,8 @@ const PurchaseModule = () => {
                                         await generateInvoiceFromPO(po._id);
                                         toast({
                                           title: "Success",
-                                          description: "Invoice generated from PO (Dapur).",
+                                          description:
+                                            "Invoice generated from PO (Dapur).",
                                         });
                                         loadData();
                                       } catch (err: any) {
@@ -1112,19 +1228,20 @@ const PurchaseModule = () => {
                                   </Button>
                                 )}
 
-                              {/* Generate AP button for Koperasi's own PO */}
+                              {/* Generate Invoice button for Koperasi's own PO (status: received_by_koperasi) */}
                               {user?.role === "akunting" &&
-                                po.entityType === "KOPERASI" && // Koperasi's own PO
-                                po.status === "approved" && (
+                                po.entityType === "KOPERASI" &&
+                                po.status === "received_by_koperasi" && (
                                   <Button
                                     variant="outline"
                                     size="sm"
                                     onClick={async () => {
                                       try {
-                                        await generateAPFromPO(po._id);
+                                        await generateInvoiceFromPO(po._id);
                                         toast({
                                           title: "Success",
-                                          description: "AP generated from PO (Supplier).",
+                                          description:
+                                            "Invoice generated from PO (Koperasi).",
                                         });
                                         loadData();
                                       } catch (err: any) {
@@ -1132,20 +1249,22 @@ const PurchaseModule = () => {
                                           title: "Error",
                                           description:
                                             err.message ||
-                                            "Failed to generate AP.",
+                                            "Failed to generate invoice.",
                                           variant: "destructive",
                                         });
                                       }
                                     }}
                                   >
-                                    Generate AP
+                                    Generate Invoice
                                   </Button>
                                 )}
 
                               {/* Confirm PO button for Supplier */}
                               {user?.entityType === "supplier" &&
                                 po.supplierId === user.entityId &&
-                                ["draft", "approved", "sent"].includes(po.status) && (
+                                ["draft", "approved", "sent"].includes(
+                                  po.status
+                                ) && (
                                   <Button
                                     variant="outline"
                                     size="sm"
@@ -1154,7 +1273,8 @@ const PurchaseModule = () => {
                                         await receiveBySupplier(po._id);
                                         toast({
                                           title: "Success",
-                                          description: "PO confirmed by supplier.",
+                                          description:
+                                            "PO confirmed by supplier.",
                                         });
                                         loadData();
                                       } catch (err: any) {
@@ -1181,7 +1301,8 @@ const PurchaseModule = () => {
                                     size="sm"
                                     onClick={() => handleViewInvoice(po)}
                                   >
-                                    <FileText className="mr-1 h-3 w-3" /> View Invoice
+                                    <FileText className="mr-1 h-3 w-3" /> View
+                                    Invoice
                                   </Button>
                                 )}
 
@@ -1207,197 +1328,214 @@ const PurchaseModule = () => {
         {/* Purchase Orders Table for Non-Koperasi */}
         {user?.entityType !== "koperasi" && (
           <TabsContent value="po" className="space-y-4">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="overflow-x-auto">
-                <table className="min-w-full border text-sm">
-                  <thead>
-                    <tr className="bg-gray-50">
-                      <th className="px-3 py-2 border text-left">PO Number</th>
-                      <th className="px-3 py-2 border text-left">Dapur</th>
-                      <th className="px-3 py-2 border text-left">Total</th>
-                      <th className="px-3 py-2 border text-left">Status</th>
-                      <th className="px-3 py-2 border text-left">Created</th>
-                      <th className="px-3 py-2 border text-left">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredData().map((po) => (
-                      <tr key={po._id} className="hover:bg-gray-50">
-                        <td className="px-3 py-2 border">
-                          <div className="flex items-center gap-2">
-                            <ShoppingCart className="h-4 w-4 text-green-400" />
-                            <div className="font-medium">{po.poNumber}</div>
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
-                            {dapurs.find((d) => d._id === po.entityId)?.name ||
-                              po.entityName ||
-                              "Unknown Dapur"}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
-                            Rp {po.total?.toLocaleString() || 0}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 border">
-                          <Badge variant={getStatusBadgeVariant(po.status)}>
-                            {po.status}
-                          </Badge>
-                        </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-xs text-gray-500">
-                            {new Date(po.createdAt).toLocaleDateString()}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 border">
-                          <div className="flex gap-1 flex-wrap">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleEditItem(po, "po")}
-                            >
-                              <Edit className="mr-1 h-3 w-3" /> Edit
-                            </Button>
-                            
-                            {/* Status Change button for Dapur Akunting */}
-                            {user?.role === "akunting" &&
-                              user?.entityType === "dapur" && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => openStatusDialog(po)}
-                                >
-                                  <Settings className="mr-1 h-3 w-3" /> Status
-                                </Button>
-                              )}
-                            {/* Send to Koperasi button for Dapur Akunting */}
-                            {user?.role === "akunting" &&
-                              user?.entityType === "dapur" &&
-                              po.status === "approved" && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={async () => {
-                                    try {
-                                      // Get koperasi entityId from PO targetEntityId or find from dapurs
-                                      let koperasiEntityId = po.targetEntityId;
-                                      if (!koperasiEntityId) {
-                                        // Find koperasi entityId from dapur's koperasiId
-                                        const userDapur = dapurs.find((d) => d._id === po.entityId);
-                                        if (userDapur?.koperasiId) {
-                                          koperasiEntityId = userDapur.koperasiId;
-                                        } else {
-                                          // Fallback to first available koperasi
-                                          const firstKoperasi = dapurs.find((d) => d.entityType === "koperasi");
-                                          koperasiEntityId = firstKoperasi?._id || "686235a899d4ce4bde701ee3";
-                                        }
-                                      }
-                                      
-                                      await sendToKoperasi(po._id, koperasiEntityId);
-                                      toast({
-                                        title: "Success",
-                                        description: "PO sent to Koperasi, SO created, and ready for invoice generation.",
-                                      });
-                                      loadData(); // refresh list
-                                    } catch (err: any) {
-                                      toast({
-                                        title: "Error",
-                                        description:
-                                          err.message ||
-                                          "Failed to send PO to Koperasi.",
-                                        variant: "destructive",
-                                      });
-                                    }
-                                  }}
-                                >
-                                  Send to Koperasi & Create SO
-                                </Button>
-                              )}
-
-                            {/* Mark as Received button for Dapur Akunting */}
-                            {user?.role === "akunting" &&
-                              user?.entityType === "dapur" &&
-                              po.status === "sent_to_koperasi" && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={async () => {
-                                    try {
-                                      await markPOAsReceived(po._id);
-                                      toast({
-                                        title: "Success",
-                                        description: "PO marked as received successfully.",
-                                      });
-                                      loadData(); // refresh list
-                                    } catch (err: any) {
-                                      toast({
-                                        title: "Error",
-                                        description:
-                                          err.message ||
-                                          "Failed to mark PO as received.",
-                                        variant: "destructive",
-                                      });
-                                    }
-                                  }}
-                                >
-                                  <CheckCircle className="mr-1 h-3 w-3" />
-                                  Mark as Received
-                                </Button>
-                              )}
-
-                            {/* Confirm PO button for Supplier */}
-                            {user?.entityType === "supplier" &&
-                              po.supplierId === user.entityId &&
-                              ["draft", "approved", "sent"].includes(po.status) && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={async () => {
-                                    try {
-                                      await receiveBySupplier(po._id);
-                                      toast({
-                                        title: "Success",
-                                        description: "PO confirmed by supplier.",
-                                      });
-                                      loadData();
-                                    } catch (err: any) {
-                                      toast({
-                                        title: "Error",
-                                        description:
-                                          err.message ||
-                                          "Failed to confirm PO.",
-                                        variant: "destructive",
-                                      });
-                                    }
-                                  }}
-                                >
-                                  Confirm PO
-                                </Button>
-                              )}
-
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => handleDeleteItem(po._id!, "po")}
-                            >
-                              <Trash2 className="mr-1 h-3 w-3" /> Delete
-                            </Button>
-                          </div>
-                        </td>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="overflow-x-auto">
+                  <table className="min-w-full border text-sm">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="px-3 py-2 border text-left">
+                          PO Number
+                        </th>
+                        <th className="px-3 py-2 border text-left">Dapur</th>
+                        <th className="px-3 py-2 border text-left">Total</th>
+                        <th className="px-3 py-2 border text-left">Status</th>
+                        <th className="px-3 py-2 border text-left">Created</th>
+                        <th className="px-3 py-2 border text-left">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+                    </thead>
+                    <tbody>
+                      {filteredData().map((po) => (
+                        <tr key={po._id} className="hover:bg-gray-50">
+                          <td className="px-3 py-2 border">
+                            <div className="flex items-center gap-2">
+                              <ShoppingCart className="h-4 w-4 text-green-400" />
+                              <div className="font-medium">{po.poNumber}</div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <div className="text-sm">
+                              {dapurs.find((d) => d._id === po.entityId)
+                                ?.name ||
+                                po.entityName ||
+                                "Unknown Dapur"}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <div className="text-sm">
+                              Rp {po.total?.toLocaleString() || 0}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <Badge variant={getStatusBadgeVariant(po.status)}>
+                              {po.status}
+                            </Badge>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <div className="text-xs text-gray-500">
+                              {new Date(po.createdAt).toLocaleDateString()}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 border">
+                            <div className="flex gap-1 flex-wrap">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleEditItem(po, "po")}
+                              >
+                                <Edit className="mr-1 h-3 w-3" /> Edit
+                              </Button>
+
+                              {/* Status Change button for Dapur Akunting */}
+                              {user?.role === "akunting" &&
+                                user?.entityType === "dapur" && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => openStatusDialog(po)}
+                                  >
+                                    <Settings className="mr-1 h-3 w-3" /> Status
+                                  </Button>
+                                )}
+                              {/* Send to Koperasi button for Dapur Akunting */}
+                              {user?.role === "akunting" &&
+                                user?.entityType === "dapur" &&
+                                po.status === "approved" && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={async () => {
+                                      try {
+                                        // Get koperasi entityId from PO targetEntityId or find from dapurs
+                                        let koperasiEntityId =
+                                          po.targetEntityId;
+                                        if (!koperasiEntityId) {
+                                          // Find koperasi entityId from dapur's koperasiId
+                                          const userDapur = dapurs.find(
+                                            (d) => d._id === po.entityId
+                                          );
+                                          if (userDapur?.koperasiId) {
+                                            koperasiEntityId =
+                                              userDapur.koperasiId;
+                                          } else {
+                                            // Fallback to first available koperasi
+                                            const firstKoperasi = dapurs.find(
+                                              (d) => d.entityType === "koperasi"
+                                            );
+                                            koperasiEntityId =
+                                              firstKoperasi?._id ||
+                                              "686235a899d4ce4bde701ee3";
+                                          }
+                                        }
+
+                                        await sendToKoperasi(
+                                          po._id,
+                                          koperasiEntityId
+                                        );
+                                        toast({
+                                          title: "Success",
+                                          description:
+                                            "PO sent to Koperasi, SO created, and ready for invoice generation.",
+                                        });
+                                        loadData(); // refresh list
+                                      } catch (err: any) {
+                                        toast({
+                                          title: "Error",
+                                          description:
+                                            err.message ||
+                                            "Failed to send PO to Koperasi.",
+                                          variant: "destructive",
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    Send to Koperasi & Create SO
+                                  </Button>
+                                )}
+
+                              {/* Mark as Received button for Dapur Akunting */}
+                              {user?.role === "akunting" &&
+                                user?.entityType === "dapur" &&
+                                po.status === "sent_to_koperasi" && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={async () => {
+                                      try {
+                                        await markPOAsReceived(po._id);
+                                        toast({
+                                          title: "Success",
+                                          description:
+                                            "PO marked as received successfully.",
+                                        });
+                                        loadData(); // refresh list
+                                      } catch (err: any) {
+                                        toast({
+                                          title: "Error",
+                                          description:
+                                            err.message ||
+                                            "Failed to mark PO as received.",
+                                          variant: "destructive",
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    <CheckCircle className="mr-1 h-3 w-3" />
+                                    Mark as Received
+                                  </Button>
+                                )}
+
+                              {/* Confirm PO button for Supplier */}
+                              {user?.entityType === "supplier" &&
+                                po.supplierId === user.entityId &&
+                                ["draft", "approved", "sent"].includes(
+                                  po.status
+                                ) && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={async () => {
+                                      try {
+                                        await receiveBySupplier(po._id);
+                                        toast({
+                                          title: "Success",
+                                          description:
+                                            "PO confirmed by supplier.",
+                                        });
+                                        loadData();
+                                      } catch (err: any) {
+                                        toast({
+                                          title: "Error",
+                                          description:
+                                            err.message ||
+                                            "Failed to confirm PO.",
+                                          variant: "destructive",
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    Confirm PO
+                                  </Button>
+                                )}
+
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => handleDeleteItem(po._id!, "po")}
+                              >
+                                <Trash2 className="mr-1 h-3 w-3" /> Delete
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
         )}
-
-
 
         {/* Goods Receipt Notes Table - Role-based */}
         <TabsContent value="grn" className="space-y-4">
@@ -1408,22 +1546,24 @@ const PurchaseModule = () => {
                 <h3 className="text-xl font-semibold">Goods Receipt Notes</h3>
                 <div className="flex gap-2">
                   {/* Create GRN button for Dapur Akunting */}
-                  {user?.role === "akunting" && user?.entityType === "dapur" && (
-                    <Button onClick={handleCreateGRN}>
-                      Create GRN (Dapur)
-                    </Button>
-                  )}
+                  {user?.role === "akunting" &&
+                    user?.entityType === "dapur" && (
+                      <Button onClick={handleCreateGRN}>
+                        Create GRN (Dapur)
+                      </Button>
+                    )}
                   {/* Create GRN for Supplier button for Koperasi Akunting */}
-                  {user?.role === "akunting" && user?.entityType === "koperasi" && (
-                    <Button onClick={handleCreateGRN}>
-                      Create GRN (Supplier)
-                    </Button>
-                  )}
+                  {user?.role === "akunting" &&
+                    user?.entityType === "koperasi" && (
+                      <Button onClick={handleCreateGRN}>
+                        Create GRN (Supplier)
+                      </Button>
+                    )}
                 </div>
               </div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardContent className="pt-6">
               <div className="overflow-x-auto">
@@ -1456,11 +1596,17 @@ const PurchaseModule = () => {
                         </td>
                         <td className="px-3 py-2 border">
                           <div className="text-sm">
-                            <Badge variant={grn.entityType === "DAPUR" ? "secondary" : "default"}>
-                              {grn.entityType === "SUPPLIER" 
-                                ? "For Supplier" 
+                            <Badge
+                              variant={
+                                grn.entityType === "DAPUR"
+                                  ? "secondary"
+                                  : "default"
+                              }
+                            >
+                              {grn.entityType === "SUPPLIER"
+                                ? "For Supplier"
                                 : grn.entityType === "DAPUR"
-                                  ? "From Dapur" 
+                                  ? "From Dapur"
                                   : "Koperasi GRN"}
                             </Badge>
                           </div>
@@ -1506,7 +1652,7 @@ const PurchaseModule = () => {
                             >
                               <Edit className="mr-1 h-3 w-3" /> Edit
                             </Button>
-                            
+
                             {/* Generate Invoice button for GRN from Dapur (Koperasi Akunting) */}
                             {user?.role === "akunting" &&
                               user?.entityType === "koperasi" &&
@@ -1520,7 +1666,8 @@ const PurchaseModule = () => {
                                       await generateInvoiceFromGRN(grn._id);
                                       toast({
                                         title: "Success",
-                                        description: "Invoice generated from GRN (Dapur).",
+                                        description:
+                                          "Invoice generated from GRN (Dapur).",
                                       });
                                       loadData();
                                     } catch (err: any) {
@@ -1551,7 +1698,8 @@ const PurchaseModule = () => {
                                       await generateAPFromGRN(grn._id);
                                       toast({
                                         title: "Success",
-                                        description: "AP generated from GRN (Supplier).",
+                                        description:
+                                          "AP generated from GRN (Supplier).",
                                       });
                                       loadData();
                                     } catch (err: any) {
@@ -1580,10 +1728,13 @@ const PurchaseModule = () => {
                                   size="sm"
                                   onClick={async () => {
                                     try {
-                                      await generateAPFromGRNForSupplier(grn._id);
+                                      await generateAPFromGRNForSupplier(
+                                        grn._id
+                                      );
                                       toast({
                                         title: "Success",
-                                        description: "AP generated from GRN for supplier.",
+                                        description:
+                                          "AP generated from GRN for supplier.",
                                       });
                                       loadData();
                                     } catch (err: any) {
@@ -1683,14 +1834,14 @@ const PurchaseModule = () => {
           </DialogHeader>
 
           {formType === "pr" && (
-                    <PurchaseRequestForm
-          item={editingItem}
-          products={products}
-          dapurs={dapurs}
-          suppliers={suppliers}
-          onSubmit={handleSubmitForm}
-          onClose={() => setIsFormOpen(false)}
-        />
+            <PurchaseRequestForm
+              item={editingItem}
+              products={products}
+              dapurs={dapurs}
+              suppliers={suppliers}
+              onSubmit={handleSubmitForm}
+              onClose={() => setIsFormOpen(false)}
+            />
           )}
 
           {formType === "po" && (
@@ -1712,8 +1863,6 @@ const PurchaseModule = () => {
               }}
             />
           )}
-
-
 
           {formType === "grn" && (
             <GoodsReceiptForm
@@ -1737,7 +1886,8 @@ const PurchaseModule = () => {
           <DialogHeader>
             <DialogTitle>Change Purchase Order Status</DialogTitle>
             <DialogDescription>
-              Update the status of Purchase Order: {selectedItemForStatus?.poNumber}
+              Update the status of Purchase Order:{" "}
+              {selectedItemForStatus?.poNumber}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleChangeStatus} className="space-y-4">
@@ -1750,9 +1900,15 @@ const PurchaseModule = () => {
                 <SelectContent>
                   <SelectItem value="draft">Draft</SelectItem>
                   <SelectItem value="approved">Approved</SelectItem>
-                  <SelectItem value="sent_to_koperasi">Sent to Koperasi</SelectItem>
-                  <SelectItem value="received_by_koperasi">Received by Koperasi</SelectItem>
-                  <SelectItem value="converted_to_invoice">Converted to Invoice</SelectItem>
+                  <SelectItem value="sent_to_koperasi">
+                    Sent to Koperasi
+                  </SelectItem>
+                  <SelectItem value="received_by_koperasi">
+                    Received by Koperasi
+                  </SelectItem>
+                  <SelectItem value="converted_to_invoice">
+                    Converted to Invoice
+                  </SelectItem>
                   {/* <SelectItem value="converted_to_ap">Converted to AP</SelectItem>
                   <SelectItem value="confirmed">Confirmed</SelectItem>
                   <SelectItem value="completed">Completed</SelectItem>
@@ -1789,35 +1945,55 @@ const PurchaseRequestForm = ({
   onSubmit,
   onClose,
 }: any) => {
-  
   // Helper function to get supplier names for a product
   const getProductSupplierNames = (productId: string) => {
     const product = products.find((p: any) => p._id === productId);
     if (!product || !product.supplierIds || product.supplierIds.length === 0) {
       return [];
     }
-    
+
     // Debug logging
-    console.log('PurchaseRequestForm - getProductSupplierNames: Product found:', product.name);
-    console.log('PurchaseRequestForm - getProductSupplierNames: Supplier IDs:', product.supplierIds);
-    console.log('PurchaseRequestForm - getProductSupplierNames: Available suppliers:', suppliers?.length || 0);
-    
+    console.log(
+      "PurchaseRequestForm - getProductSupplierNames: Product found:",
+      product.name
+    );
+    console.log(
+      "PurchaseRequestForm - getProductSupplierNames: Supplier IDs:",
+      product.supplierIds
+    );
+    console.log(
+      "PurchaseRequestForm - getProductSupplierNames: Available suppliers:",
+      suppliers?.length || 0
+    );
+
     // Check if suppliers data is available
     if (!suppliers || suppliers.length === 0) {
-      console.warn('PurchaseRequestForm - getProductSupplierNames: No suppliers data available');
-      return product.supplierIds.map(id => `Supplier ${id.substring(0, 8)}...`);
+      console.warn(
+        "PurchaseRequestForm - getProductSupplierNames: No suppliers data available"
+      );
+      return product.supplierIds.map(
+        (id) => `Supplier ${id.substring(0, 8)}...`
+      );
     }
-    
+
     return product.supplierIds.map((supplierId: string) => {
       const supplier = suppliers.find((s: any) => s._id === supplierId);
-      console.log('PurchaseRequestForm - getProductSupplierNames: Looking for supplier ID:', supplierId);
-      console.log('PurchaseRequestForm - getProductSupplierNames: Supplier found:', supplier?.name || 'NOT FOUND');
-      
+      console.log(
+        "PurchaseRequestForm - getProductSupplierNames: Looking for supplier ID:",
+        supplierId
+      );
+      console.log(
+        "PurchaseRequestForm - getProductSupplierNames: Supplier found:",
+        supplier?.name || "NOT FOUND"
+      );
+
       if (!supplier) {
-        console.warn(`PurchaseRequestForm - getProductSupplierNames: Supplier not found for ID: ${supplierId}`);
+        console.warn(
+          `PurchaseRequestForm - getProductSupplierNames: Supplier not found for ID: ${supplierId}`
+        );
         return `Supplier ${supplierId.substring(0, 8)}...`;
       }
-      
+
       return supplier.name;
     });
   };
@@ -1828,18 +2004,18 @@ const PurchaseRequestForm = ({
   const isDapurUser =
     (user?.role === "akunting" || user?.role === "ahligizi") &&
     user?.entityType === "dapur";
-  
+
   // Determine if user is Koperasi
   const isKoperasiUser = user?.entityType === "koperasi";
-  
+
   // Find the user's dapur by entityId
   const userDapur = isDapurUser
     ? dapurs.find((d: any) => d.entityId === user.entityId)
     : undefined;
   const lockedDapurId = userDapur?._id;
-  
+
   // For koperasi users, get related dapurs
-  const relatedDapurs = isKoperasiUser 
+  const relatedDapurs = isKoperasiUser
     ? dapurs.filter((d: any) => d.koperasiId === user?.entityId)
     : [];
 
@@ -1864,7 +2040,12 @@ const PurchaseRequestForm = ({
 
   // If user is Koperasi and creating new PR, auto-select first related dapur
   useEffect(() => {
-    if (!item && isKoperasiUser && relatedDapurs.length > 0 && !formData.dapurId) {
+    if (
+      !item &&
+      isKoperasiUser &&
+      relatedDapurs.length > 0 &&
+      !formData.dapurId
+    ) {
       setFormData((prev) => ({ ...prev, dapurId: relatedDapurs[0]._id }));
     }
   }, [item, isKoperasiUser, relatedDapurs, formData.dapurId]);
@@ -1875,12 +2056,20 @@ const PurchaseRequestForm = ({
       isDapurUser && !item
         ? dapurs.filter((d: any) => d._id === lockedDapurId)
         : isKoperasiUser && !item
-        ? relatedDapurs
-        : dapurs;
+          ? relatedDapurs
+          : dapurs;
     if (!formData.dapurId && availableDapurs.length === 1) {
       setFormData((prev) => ({ ...prev, dapurId: availableDapurs[0]._id }));
     }
-  }, [dapurs, isDapurUser, isKoperasiUser, item, lockedDapurId, relatedDapurs, formData.dapurId]);
+  }, [
+    dapurs,
+    isDapurUser,
+    isKoperasiUser,
+    item,
+    lockedDapurId,
+    relatedDapurs,
+    formData.dapurId,
+  ]);
 
   useEffect(() => {
     if (item) {
@@ -1935,7 +2124,7 @@ const PurchaseRequestForm = ({
       items: prev.items.map((item, i) => {
         if (i === index) {
           const updatedItem = { ...item, [field]: value };
-          
+
           // Auto-fill unit when product is selected
           if (field === "productId" && value) {
             const selectedProduct = products.find((p: any) => p._id === value);
@@ -1943,7 +2132,7 @@ const PurchaseRequestForm = ({
               updatedItem.unit = selectedProduct.unit;
             }
           }
-          
+
           return updatedItem;
         }
         return item;
@@ -1967,11 +2156,11 @@ const PurchaseRequestForm = ({
           ) : isKoperasiUser && !item && relatedDapurs.length > 0 ? (
             // For koperasi users, show related dapurs as disabled input
             <Input
-              value={relatedDapurs.map(d => d.name).join(", ")}
+              value={relatedDapurs.map((d) => d.name).join(", ")}
               readOnly
               disabled
               className="bg-muted"
-              title={`Related dapurs: ${relatedDapurs.map(d => d.name).join(", ")}`}
+              title={`Related dapurs: ${relatedDapurs.map((d) => d.name).join(", ")}`}
             />
           ) : (
             <Select
@@ -1988,10 +2177,10 @@ const PurchaseRequestForm = ({
                 {(isDapurUser && !item
                   ? dapurs.filter((d: any) => d._id === lockedDapurId)
                   : isKoperasiUser && !item
-                  ? relatedDapurs
-                  : dapurs
+                    ? relatedDapurs
+                    : dapurs
                 ).map((dapur: Dapur) => (
-                  <SelectItem key={dapur._id} value={dapur._id || ''}>
+                  <SelectItem key={dapur._id} value={dapur._id || ""}>
                     {dapur.name}
                   </SelectItem>
                 ))}
@@ -2046,94 +2235,112 @@ const PurchaseRequestForm = ({
           {formData.items.map((item: any, index: number) => {
             return (
               <div key={index} className="grid grid-cols-6 gap-2 items-end">
-                              <div>
-                <Label>Product</Label>
-                <Select
-                  value={item.productId || ""}
-                  onValueChange={(value) => updateItem(index, "productId", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select product" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {products.map((product: any) => (
-                      <SelectItem key={product._id} value={product._id || ''}>
-                        {product.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label>Quantity</Label>
-                <Input
-                  type="number"
-                  value={item.quantity}
-                  onChange={(e) =>
-                    updateItem(index, "quantity", parseFloat(e.target.value))
-                  }
-                />
-              </div>
-
-              <div>
-                <Label>Unit</Label>
-                <Input
-                  value={item.unit}
-                  onChange={(e) => updateItem(index, "unit", e.target.value)}
-                />
-              </div>
-
-              <div>
-                <Label>Notes</Label>
-                <Input
-                  value={item.notes}
-                  onChange={(e) => updateItem(index, "notes", e.target.value)}
-                />
-              </div>
-
-              <div>
-                <Label>Suppliers</Label>
-                <div className="min-h-[40px] p-2 border rounded-md bg-gray-50">
-                  {item.productId ? (
-                    (() => {
-                      const supplierNames = getProductSupplierNames(item.productId);
-                      console.log('PurchaseRequestForm: Rendering suppliers for product:', item.productId);
-                      console.log('PurchaseRequestForm: Supplier names:', supplierNames);
-                      if (supplierNames.length > 0) {
-                        return (
-                          <div className="flex flex-wrap gap-1">
-                            {supplierNames.map((name, idx) => (
-                              <Badge key={idx} variant="outline" className="text-xs max-w-full">
-                                <span className="truncate block" title={name}>
-                                  {name}
-                                </span>
-                              </Badge>
-                            ))}
-                          </div>
-                        );
-                      }
-                      return (
-                        <span className="text-xs text-gray-400">No suppliers</span>
-                      );
-                    })()
-                  ) : (
-                    <span className="text-xs text-gray-400">Select product first</span>
-                  )}
+                <div>
+                  <Label>Product</Label>
+                  <Select
+                    value={item.productId || ""}
+                    onValueChange={(value) =>
+                      updateItem(index, "productId", value)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select product" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {products.map((product: any) => (
+                        <SelectItem key={product._id} value={product._id || ""}>
+                          {product.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              </div>
 
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                onClick={() => removeItem(index)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          );
-        })}
+                <div>
+                  <Label>Quantity</Label>
+                  <Input
+                    type="number"
+                    value={item.quantity}
+                    onChange={(e) =>
+                      updateItem(index, "quantity", parseFloat(e.target.value))
+                    }
+                  />
+                </div>
+
+                <div>
+                  <Label>Unit</Label>
+                  <Input
+                    value={item.unit}
+                    onChange={(e) => updateItem(index, "unit", e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <Label>Notes</Label>
+                  <Input
+                    value={item.notes}
+                    onChange={(e) => updateItem(index, "notes", e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <Label>Suppliers</Label>
+                  <div className="min-h-[40px] p-2 border rounded-md bg-gray-50">
+                    {item.productId ? (
+                      (() => {
+                        const supplierNames = getProductSupplierNames(
+                          item.productId
+                        );
+                        console.log(
+                          "PurchaseRequestForm: Rendering suppliers for product:",
+                          item.productId
+                        );
+                        console.log(
+                          "PurchaseRequestForm: Supplier names:",
+                          supplierNames
+                        );
+                        if (supplierNames.length > 0) {
+                          return (
+                            <div className="flex flex-wrap gap-1">
+                              {supplierNames.map((name, idx) => (
+                                <Badge
+                                  key={idx}
+                                  variant="outline"
+                                  className="text-xs max-w-full"
+                                >
+                                  <span className="truncate block" title={name}>
+                                    {name}
+                                  </span>
+                                </Badge>
+                              ))}
+                            </div>
+                          );
+                        }
+                        return (
+                          <span className="text-xs text-gray-400">
+                            No suppliers
+                          </span>
+                        );
+                      })()
+                    ) : (
+                      <span className="text-xs text-gray-400">
+                        Select product first
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => removeItem(index)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -2175,35 +2382,55 @@ const PurchaseOrderForm = ({
   onSubmit,
   onClose,
 }: any) => {
-  
   // Helper function to get supplier names for a product
   const getProductSupplierNames = (productId: string) => {
     const product = products.find((p: any) => p._id === productId);
     if (!product || !product.supplierIds || product.supplierIds.length === 0) {
       return [];
     }
-    
+
     // Debug logging
-    console.log('PurchaseOrderForm - getProductSupplierNames: Product found:', product.name);
-    console.log('PurchaseOrderForm - getProductSupplierNames: Supplier IDs:', product.supplierIds);
-    console.log('PurchaseOrderForm - getProductSupplierNames: Available suppliers:', suppliers?.length || 0);
-    
+    console.log(
+      "PurchaseOrderForm - getProductSupplierNames: Product found:",
+      product.name
+    );
+    console.log(
+      "PurchaseOrderForm - getProductSupplierNames: Supplier IDs:",
+      product.supplierIds
+    );
+    console.log(
+      "PurchaseOrderForm - getProductSupplierNames: Available suppliers:",
+      suppliers?.length || 0
+    );
+
     // Check if suppliers data is available
     if (!suppliers || suppliers.length === 0) {
-      console.warn('PurchaseOrderForm - getProductSupplierNames: No suppliers data available');
-      return product.supplierIds.map(id => `Supplier ${id.substring(0, 8)}...`);
+      console.warn(
+        "PurchaseOrderForm - getProductSupplierNames: No suppliers data available"
+      );
+      return product.supplierIds.map(
+        (id) => `Supplier ${id.substring(0, 8)}...`
+      );
     }
-    
+
     return product.supplierIds.map((supplierId: string) => {
       const supplier = suppliers.find((s: any) => s._id === supplierId);
-      console.log('PurchaseOrderForm - getProductSupplierNames: Looking for supplier ID:', supplierId);
-      console.log('PurchaseOrderForm - getProductSupplierNames: Supplier found:', supplier?.name || 'NOT FOUND');
-      
+      console.log(
+        "PurchaseOrderForm - getProductSupplierNames: Looking for supplier ID:",
+        supplierId
+      );
+      console.log(
+        "PurchaseOrderForm - getProductSupplierNames: Supplier found:",
+        supplier?.name || "NOT FOUND"
+      );
+
       if (!supplier) {
-        console.warn(`PurchaseOrderForm - getProductSupplierNames: Supplier not found for ID: ${supplierId}`);
+        console.warn(
+          `PurchaseOrderForm - getProductSupplierNames: Supplier not found for ID: ${supplierId}`
+        );
         return `Supplier ${supplierId.substring(0, 8)}...`;
       }
-      
+
       return supplier.name;
     });
   };
@@ -2213,27 +2440,27 @@ const PurchaseOrderForm = ({
   // Debug logging
 
   if (products && products.length > 0) {
-    console.log('PurchaseOrderForm: First product structure:', {
+    console.log("PurchaseOrderForm: First product structure:", {
       id: products[0]._id,
       name: products[0].name,
-      category: products[0].category
+      category: products[0].category,
     });
   }
   if (item?.items && item.items.length > 0) {
-    console.log('PurchaseOrderForm: First item structure:', {
+    console.log("PurchaseOrderForm: First item structure:", {
       productId: item.items[0].productId,
       productName: item.items[0].productName,
       quantity: item.items[0].quantity,
-      unit: item.items[0].unit
+      unit: item.items[0].unit,
     });
-    
+
     // Log semua items untuk debugging
     item.items.forEach((item, index) => {
       console.log(`PurchaseOrderForm: Item ${index}:`, {
         productId: item.productId,
         productName: item.productName,
         quantity: item.quantity,
-        unit: item.unit
+        unit: item.unit,
       });
     });
   }
@@ -2265,11 +2492,17 @@ const PurchaseOrderForm = ({
 
           // Add supplier data from product
           const product = products.find((p: any) => p._id === item.productId);
-          if (product && product.supplierIds && product.supplierIds.length > 0) {
+          if (
+            product &&
+            product.supplierIds &&
+            product.supplierIds.length > 0
+          ) {
             return {
               ...baseItem,
               supplierId: product.supplierIds[0],
-              supplierName: product.supplierNames?.[0] || `Supplier ${product.supplierIds[0].substring(0, 8)}...`
+              supplierName:
+                product.supplierNames?.[0] ||
+                `Supplier ${product.supplierIds[0].substring(0, 8)}...`,
             };
           }
 
@@ -2312,15 +2545,15 @@ const PurchaseOrderForm = ({
         const product = products.find((p: any) => p._id === item.productId);
         if (product && product.supplierIds && product.supplierIds.length > 0) {
           const supplierId = product.supplierIds[0];
-          
+
           // Try to get supplier name from multiple sources
           let supplierName = "";
-          
+
           // First, try from product's supplierNames
           if (product.supplierNames && product.supplierNames.length > 0) {
             supplierName = product.supplierNames[0];
           }
-          
+
           // If not found, try to find from suppliers array
           if (!supplierName && suppliers && suppliers.length > 0) {
             const supplier = suppliers.find((s: any) => s._id === supplierId);
@@ -2328,33 +2561,41 @@ const PurchaseOrderForm = ({
               supplierName = supplier.name;
             }
           }
-          
+
           // Fallback to supplier ID if name not found
           if (!supplierName) {
             supplierName = `Supplier ${supplierId.substring(0, 8)}...`;
           }
-          
+
           return {
             ...baseItem,
             supplierId: supplierId,
-            supplierName: supplierName
+            supplierName: supplierName,
           };
         }
 
         return baseItem;
       });
 
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
         items: processedItems,
         createdFromPRId: convertFromPRData.createdFromPRId || "",
       }));
 
-      console.log('PurchaseOrderForm: ConvertFromPRData - Processed items with supplier data:', {
-        convertFromPRDataItems: convertFromPRData.items,
-        processedItems: processedItems,
-        products: products.map((p: any) => ({ id: p._id, name: p.name, supplierIds: p.supplierIds, supplierNames: p.supplierNames }))
-      });
+      console.log(
+        "PurchaseOrderForm: ConvertFromPRData - Processed items with supplier data:",
+        {
+          convertFromPRDataItems: convertFromPRData.items,
+          processedItems: processedItems,
+          products: products.map((p: any) => ({
+            id: p._id,
+            name: p.name,
+            supplierIds: p.supplierIds,
+            supplierNames: p.supplierNames,
+          })),
+        }
+      );
     }
   }, [convertFromPRData, products]);
 
@@ -2383,15 +2624,15 @@ const PurchaseOrderForm = ({
         const product = products.find((p: any) => p._id === item.productId);
         if (product && product.supplierIds && product.supplierIds.length > 0) {
           const supplierId = product.supplierIds[0];
-          
+
           // Try to get supplier name from multiple sources
           let supplierName = "";
-          
+
           // First, try from product's supplierNames
           if (product.supplierNames && product.supplierNames.length > 0) {
             supplierName = product.supplierNames[0];
           }
-          
+
           // If not found, try to find from suppliers array
           if (!supplierName && suppliers && suppliers.length > 0) {
             const supplier = suppliers.find((s: any) => s._id === supplierId);
@@ -2399,16 +2640,16 @@ const PurchaseOrderForm = ({
               supplierName = supplier.name;
             }
           }
-          
+
           // Fallback to supplier ID if name not found
           if (!supplierName) {
             supplierName = `Supplier ${supplierId.substring(0, 8)}...`;
           }
-          
+
           return {
             ...baseItem,
             supplierId: supplierId,
-            supplierName: supplierName
+            supplierName: supplierName,
           };
         }
 
@@ -2421,11 +2662,19 @@ const PurchaseOrderForm = ({
         items: processedItems,
       }));
 
-      console.log('PurchaseOrderForm: PR Change - Processed items with supplier data:', {
-        prItems: pr.items,
-        processedItems: processedItems,
-        products: products.map((p: any) => ({ id: p._id, name: p.name, supplierIds: p.supplierIds, supplierNames: p.supplierNames }))
-      });
+      console.log(
+        "PurchaseOrderForm: PR Change - Processed items with supplier data:",
+        {
+          prItems: pr.items,
+          processedItems: processedItems,
+          products: products.map((p: any) => ({
+            id: p._id,
+            name: p.name,
+            supplierIds: p.supplierIds,
+            supplierNames: p.supplierNames,
+          })),
+        }
+      );
     }
   };
 
@@ -2436,17 +2685,21 @@ const PurchaseOrderForm = ({
         // If item doesn't have supplierId, try to get it from the product
         if (!poItem.supplierId && poItem.productId) {
           const product = products.find((p: any) => p._id === poItem.productId);
-          if (product && product.supplierIds && product.supplierIds.length > 0) {
+          if (
+            product &&
+            product.supplierIds &&
+            product.supplierIds.length > 0
+          ) {
             const supplierId = product.supplierIds[0];
-            
+
             // Try to get supplier name from multiple sources
             let supplierName = "";
-            
+
             // First, try from product's supplierNames
             if (product.supplierNames && product.supplierNames.length > 0) {
               supplierName = product.supplierNames[0];
             }
-            
+
             // If not found, try to find from suppliers array
             if (!supplierName && suppliers && suppliers.length > 0) {
               const supplier = suppliers.find((s: any) => s._id === supplierId);
@@ -2454,16 +2707,16 @@ const PurchaseOrderForm = ({
                 supplierName = supplier.name;
               }
             }
-            
+
             // Fallback to supplier ID if name not found
             if (!supplierName) {
               supplierName = `Supplier ${supplierId.substring(0, 8)}...`;
             }
-            
+
             return {
               ...poItem,
               supplierId: supplierId,
-              supplierName: supplierName
+              supplierName: supplierName,
             };
           }
         }
@@ -2478,27 +2731,38 @@ const PurchaseOrderForm = ({
         expectedDate: item.expectedDate
           ? new Date(item.expectedDate).toISOString().split("T")[0]
           : "",
-        items: processedItems.length > 0 ? processedItems : [
-          {
-            productId: "",
-            quantity: 0,
-            unit: "",
-            unitPrice: 0,
-            totalPrice: 0,
-            receivedQuantity: 0,
-          },
-        ],
+        items:
+          processedItems.length > 0
+            ? processedItems
+            : [
+                {
+                  productId: "",
+                  quantity: 0,
+                  unit: "",
+                  unitPrice: 0,
+                  totalPrice: 0,
+                  receivedQuantity: 0,
+                },
+              ],
         paymentTerms: item.paymentTerms || "NET 30",
         deliveryAddress: item.deliveryAddress || "",
         createdFromPRId: item.createdFromPRId || "",
         taxPercent: item.taxPercent ? item.taxPercent.toString() : "",
       });
 
-      console.log('PurchaseOrderForm: Edit PO - Processed items with supplier data:', {
-        originalItems: item.items,
-        processedItems: processedItems,
-        products: products.map((p: any) => ({ id: p._id, name: p.name, supplierIds: p.supplierIds, supplierNames: p.supplierNames }))
-      });
+      console.log(
+        "PurchaseOrderForm: Edit PO - Processed items with supplier data:",
+        {
+          originalItems: item.items,
+          processedItems: processedItems,
+          products: products.map((p: any) => ({
+            id: p._id,
+            name: p.name,
+            supplierIds: p.supplierIds,
+            supplierNames: p.supplierNames,
+          })),
+        }
+      );
     }
   }, [item, products]);
 
@@ -2555,40 +2819,45 @@ const PurchaseOrderForm = ({
         }
       }
       const { subtotal, tax, total } = calculateTotals();
-      
+
       // Determine supplier from items (use the most common supplier or first supplier)
       let poSupplierId = "";
       let poSupplierName = "";
-      
+
       if (formData.items && formData.items.length > 0) {
         // Count supplier occurrences
         const supplierCounts: { [key: string]: number } = {};
         const supplierNames: { [key: string]: string } = {};
-        
+
         formData.items.forEach((item: any) => {
           if (item.supplierId) {
-            supplierCounts[item.supplierId] = (supplierCounts[item.supplierId] || 0) + 1;
-            supplierNames[item.supplierId] = item.supplierName || `Supplier ${item.supplierId.substring(0, 8)}...`;
+            supplierCounts[item.supplierId] =
+              (supplierCounts[item.supplierId] || 0) + 1;
+            supplierNames[item.supplierId] =
+              item.supplierName ||
+              `Supplier ${item.supplierId.substring(0, 8)}...`;
           }
         });
-        
+
         // Find the most common supplier
-        const mostCommonSupplier = Object.keys(supplierCounts).reduce((a, b) => 
-          supplierCounts[a] > supplierCounts[b] ? a : b, "");
-        
+        const mostCommonSupplier = Object.keys(supplierCounts).reduce(
+          (a, b) => (supplierCounts[a] > supplierCounts[b] ? a : b),
+          ""
+        );
+
         if (mostCommonSupplier) {
           poSupplierId = mostCommonSupplier;
           poSupplierName = supplierNames[mostCommonSupplier];
-          
-          console.log('PurchaseOrderForm: Determined PO supplier:', {
+
+          console.log("PurchaseOrderForm: Determined PO supplier:", {
             supplierId: poSupplierId,
             supplierName: poSupplierName,
             supplierCounts,
-            totalItems: formData.items.length
+            totalItems: formData.items.length,
           });
         }
       }
-      
+
       onSubmit({
         ...formData,
         expectedDate: new Date(formData.expectedDate),
@@ -2690,7 +2959,7 @@ const PurchaseOrderForm = ({
       items: prev.items.map((item, i) => {
         if (i === index) {
           const updatedItem = { ...item, [field]: value };
-          
+
           // Auto-fill unit and supplier when product is selected
           if (field === "productId" && value) {
             const selectedProduct = products.find((p: any) => p._id === value);
@@ -2699,48 +2968,61 @@ const PurchaseOrderForm = ({
               if (selectedProduct.unit) {
                 updatedItem.unit = selectedProduct.unit;
               }
-              
+
               // Auto-fill supplier from product's supplierIds (supplier sudah menempel di product)
-              if (selectedProduct.supplierIds && selectedProduct.supplierIds.length > 0) {
+              if (
+                selectedProduct.supplierIds &&
+                selectedProduct.supplierIds.length > 0
+              ) {
                 // Use the first supplier from the product's supplierIds
                 const supplierId = selectedProduct.supplierIds[0];
                 updatedItem.supplierId = supplierId;
-                
+
                 // Try to get supplier name from multiple sources
                 let supplierName = "";
-                
+
                 // First, try from product's supplierNames
-                if (selectedProduct.supplierNames && selectedProduct.supplierNames.length > 0) {
+                if (
+                  selectedProduct.supplierNames &&
+                  selectedProduct.supplierNames.length > 0
+                ) {
                   supplierName = selectedProduct.supplierNames[0];
                 }
-                
+
                 // If not found, try to find from suppliers array
                 if (!supplierName && suppliers && suppliers.length > 0) {
-                  const supplier = suppliers.find((s: any) => s._id === supplierId);
+                  const supplier = suppliers.find(
+                    (s: any) => s._id === supplierId
+                  );
                   if (supplier) {
                     supplierName = supplier.name;
                   }
                 }
-                
+
                 // Fallback to supplier ID if name not found
                 if (!supplierName) {
                   supplierName = `Supplier ${supplierId.substring(0, 8)}...`;
                 }
-                
+
                 updatedItem.supplierName = supplierName;
-                
-                console.log('PurchaseOrderForm: Auto-filled supplier from product:', {
-                  productName: selectedProduct.name,
-                  supplierId: updatedItem.supplierId,
-                  supplierName: updatedItem.supplierName,
-                  allSupplierIds: selectedProduct.supplierIds,
-                  allSupplierNames: selectedProduct.supplierNames,
-                  foundFromSuppliersArray: suppliers?.find((s: any) => s._id === supplierId)?.name
-                });
+
+                console.log(
+                  "PurchaseOrderForm: Auto-filled supplier from product:",
+                  {
+                    productName: selectedProduct.name,
+                    supplierId: updatedItem.supplierId,
+                    supplierName: updatedItem.supplierName,
+                    allSupplierIds: selectedProduct.supplierIds,
+                    allSupplierNames: selectedProduct.supplierNames,
+                    foundFromSuppliersArray: suppliers?.find(
+                      (s: any) => s._id === supplierId
+                    )?.name,
+                  }
+                );
               }
             }
           }
-          
+
           // Only calculate total price for non-dapur users
           if (!isDapurUser && (field === "quantity" || field === "unitPrice")) {
             updatedItem.totalPrice =
@@ -2830,32 +3112,39 @@ const PurchaseOrderForm = ({
             console.log(`PurchaseOrderForm: Item ${index} - Product ID:`, {
               itemProductId: item.productId,
               itemProductIdType: typeof item.productId,
-              itemProductIdLength: item.productId?.length
+              itemProductIdLength: item.productId?.length,
             });
-            
-            console.log(`PurchaseOrderForm: Item ${index} - Available Products:`, {
-              totalProducts: products?.length || 0,
-              sampleProductIds: products?.slice(0, 5).map(p => ({
-                id: p._id,
-                idType: typeof p._id,
-                idLength: p._id?.length,
-                name: p.name
-              }))
-            });
-            
+
+            console.log(
+              `PurchaseOrderForm: Item ${index} - Available Products:`,
+              {
+                totalProducts: products?.length || 0,
+                sampleProductIds: products?.slice(0, 5).map((p) => ({
+                  id: p._id,
+                  idType: typeof p._id,
+                  idLength: p._id?.length,
+                  name: p.name,
+                })),
+              }
+            );
+
             // Try multiple ways to find the product
             let product = products.find((p: any) => p._id === item.productId);
-            
+
             // If not found, try with string conversion
             if (!product && item.productId) {
-              product = products.find((p: any) => String(p._id) === String(item.productId));
+              product = products.find(
+                (p: any) => String(p._id) === String(item.productId)
+              );
             }
-            
+
             // If still not found, try with ObjectId comparison
             if (!product && item.productId) {
-              product = products.find((p: any) => p._id?.toString() === item.productId?.toString());
+              product = products.find(
+                (p: any) => p._id?.toString() === item.productId?.toString()
+              );
             }
-            
+
             // If still not found, try with numeric ID comparison (for legacy data)
             if (!product && item.productId) {
               product = products.find((p: any) => {
@@ -2864,11 +3153,18 @@ const PurchaseOrderForm = ({
                   return true;
                 }
                 // Check if product has a numeric _id field
-                if (p._id && typeof p._id === 'number' && p._id.toString() === item.productId.toString()) {
+                if (
+                  p._id &&
+                  typeof p._id === "number" &&
+                  p._id.toString() === item.productId.toString()
+                ) {
                   return true;
                 }
                 // Check if product has a productId field
-                if (p.productId && p.productId.toString() === item.productId.toString()) {
+                if (
+                  p.productId &&
+                  p.productId.toString() === item.productId.toString()
+                ) {
                   return true;
                 }
                 // Check if product has a code field
@@ -2878,22 +3174,27 @@ const PurchaseOrderForm = ({
                 return false;
               });
             }
-            
+
             // If still not found, try to find by name (fallback)
             if (!product && item.productName) {
-              product = products.find((p: any) => 
-                p.name && p.name.toLowerCase() === item.productName.toLowerCase()
+              product = products.find(
+                (p: any) =>
+                  p.name &&
+                  p.name.toLowerCase() === item.productName.toLowerCase()
               );
             }
-            
-            console.log(`PurchaseOrderForm: Item ${index} - Product lookup result:`, {
-              productId: item.productId,
-              productFound: !!product,
-              productName: product?.name,
-              productIdMatched: product?._id,
-              itemProductName: item.productName
-            });
-            
+
+            console.log(
+              `PurchaseOrderForm: Item ${index} - Product lookup result:`,
+              {
+                productId: item.productId,
+                productFound: !!product,
+                productName: product?.name,
+                productIdMatched: product?._id,
+                itemProductName: item.productName,
+              }
+            );
+
             return (
               <div
                 key={index}
@@ -2903,14 +3204,16 @@ const PurchaseOrderForm = ({
                   <Label>Product *</Label>
                   <Select
                     value={item.productId || ""}
-                    onValueChange={(value) => updateItem(index, "productId", value)}
+                    onValueChange={(value) =>
+                      updateItem(index, "productId", value)
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select product" />
                     </SelectTrigger>
                     <SelectContent>
                       {products.map((product: any) => (
-                        <SelectItem key={product._id} value={product._id || ''}>
+                        <SelectItem key={product._id} value={product._id || ""}>
                           {product.name}
                         </SelectItem>
                       ))}
@@ -2918,107 +3221,132 @@ const PurchaseOrderForm = ({
                   </Select>
                 </div>
 
-              <div>
-                <Label>Quantity</Label>
-                <Input
-                  type="number"
-                  value={item.quantity}
-                  onChange={(e) =>
-                    updateItem(index, "quantity", parseFloat(e.target.value))
-                  }
-                />
-              </div>
-
-              <div>
-                <Label>Unit</Label>
-                <Input
-                  value={item.unit}
-                  onChange={(e) => updateItem(index, "unit", e.target.value)}
-                />
-              </div>
-
-              <div>
-                <Label>Supplier</Label>
-                <div className="min-h-[40px] p-2 border rounded-md bg-gray-50">
-                  {item.supplierName ? (
-                    <div className="flex items-center">
-                      <Badge variant="secondary" className="text-sm max-w-full">
-                        <span className="truncate block" title={item.supplierName}>
-                          {item.supplierName}
-                        </span>
-                      </Badge>
-                    </div>
-                  ) : item.productId ? (
-                    // Show available suppliers from product
-                    (() => {
-                      const product = products.find((p: any) => p._id === item.productId);
-                      if (product && product.supplierNames && product.supplierNames.length > 0) {
-                        return (
-                          <div className="flex flex-wrap gap-1">
-                            {product.supplierNames.map((name: string, idx: number) => (
-                              <Badge key={idx} variant="outline" className="text-sm max-w-full">
-                                <span className="truncate block" title={name}>
-                                  {name}
-                                </span>
-                              </Badge>
-                            ))}
-                          </div>
-                        );
-                      }
-                      return (
-                        <span className="text-sm text-gray-400">No suppliers</span>
-                      );
-                    })()
-                  ) : (
-                    <span className="text-sm text-gray-400">Select product first</span>
-                  )}
+                <div>
+                  <Label>Quantity</Label>
+                  <Input
+                    type="number"
+                    value={item.quantity}
+                    onChange={(e) =>
+                      updateItem(index, "quantity", parseFloat(e.target.value))
+                    }
+                  />
                 </div>
+
+                <div>
+                  <Label>Unit</Label>
+                  <Input
+                    value={item.unit}
+                    onChange={(e) => updateItem(index, "unit", e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <Label>Supplier</Label>
+                  <div className="min-h-[40px] p-2 border rounded-md bg-gray-50">
+                    {item.supplierName ? (
+                      <div className="flex items-center">
+                        <Badge
+                          variant="secondary"
+                          className="text-sm max-w-full"
+                        >
+                          <span
+                            className="truncate block"
+                            title={item.supplierName}
+                          >
+                            {item.supplierName}
+                          </span>
+                        </Badge>
+                      </div>
+                    ) : item.productId ? (
+                      // Show available suppliers from product
+                      (() => {
+                        const product = products.find(
+                          (p: any) => p._id === item.productId
+                        );
+                        if (
+                          product &&
+                          product.supplierNames &&
+                          product.supplierNames.length > 0
+                        ) {
+                          return (
+                            <div className="flex flex-wrap gap-1">
+                              {product.supplierNames.map(
+                                (name: string, idx: number) => (
+                                  <Badge
+                                    key={idx}
+                                    variant="outline"
+                                    className="text-sm max-w-full"
+                                  >
+                                    <span
+                                      className="truncate block"
+                                      title={name}
+                                    >
+                                      {name}
+                                    </span>
+                                  </Badge>
+                                )
+                              )}
+                            </div>
+                          );
+                        }
+                        return (
+                          <span className="text-sm text-gray-400">
+                            No suppliers
+                          </span>
+                        );
+                      })()
+                    ) : (
+                      <span className="text-sm text-gray-400">
+                        Select product first
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {!isDapurUser && (
+                  <>
+                    <div>
+                      <Label>Unit Price</Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={item.unitPrice}
+                        onChange={(e) =>
+                          updateItem(
+                            index,
+                            "unitPrice",
+                            parseFloat(e.target.value)
+                          )
+                        }
+                      />
+                    </div>
+
+                    <div>
+                      <Label>Total Price</Label>
+                      <Input
+                        value={
+                          item.totalPrice
+                            ? `Rp ${item.totalPrice.toLocaleString()}`
+                            : "Rp 0"
+                        }
+                        readOnly
+                        className="bg-muted"
+                      />
+                    </div>
+                  </>
+                )}
+
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => removeItem(index)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
-
-              {!isDapurUser && (
-                <>
-                  <div>
-                    <Label>Unit Price</Label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={item.unitPrice}
-                      onChange={(e) =>
-                        updateItem(
-                          index,
-                          "unitPrice",
-                          parseFloat(e.target.value)
-                        )
-                      }
-                    />
-                  </div>
-
-                  <div>
-                    <Label>Total Price</Label>
-                    <Input
-                      value={
-                        item.totalPrice
-                          ? `Rp ${item.totalPrice.toLocaleString()}`
-                          : "Rp 0"
-                      }
-                      readOnly
-                      className="bg-muted"
-                    />
-                  </div>
-                </>
-              )}
-
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                onClick={() => removeItem(index)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          );
-        })}
+            );
+          })}
         </div>
       </div>
 
@@ -3027,27 +3355,40 @@ const PurchaseOrderForm = ({
         <div className="space-y-4">
           {/* Supplier Summary */}
           <div className="p-4 border rounded-lg bg-blue-50">
-            <Label className="text-sm font-medium text-blue-800">Selected Supplier</Label>
+            <Label className="text-sm font-medium text-blue-800">
+              Selected Supplier
+            </Label>
             <div className="mt-2">
               {(() => {
                 const supplierCounts: { [key: string]: number } = {};
                 const supplierNames: { [key: string]: string } = {};
-                
+
                 formData.items.forEach((item: any) => {
                   if (item.supplierId) {
-                    supplierCounts[item.supplierId] = (supplierCounts[item.supplierId] || 0) + 1;
-                    supplierNames[item.supplierId] = item.supplierName || `Supplier ${item.supplierId.substring(0, 8)}...`;
+                    supplierCounts[item.supplierId] =
+                      (supplierCounts[item.supplierId] || 0) + 1;
+                    supplierNames[item.supplierId] =
+                      item.supplierName ||
+                      `Supplier ${item.supplierId.substring(0, 8)}...`;
                   }
                 });
-                
-                const mostCommonSupplier = Object.keys(supplierCounts).reduce((a, b) => 
-                  supplierCounts[a] > supplierCounts[b] ? a : b, "");
-                
+
+                const mostCommonSupplier = Object.keys(supplierCounts).reduce(
+                  (a, b) => (supplierCounts[a] > supplierCounts[b] ? a : b),
+                  ""
+                );
+
                 if (mostCommonSupplier) {
                   return (
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="text-sm max-w-full flex-1">
-                        <span className="truncate block" title={supplierNames[mostCommonSupplier]}>
+                      <Badge
+                        variant="secondary"
+                        className="text-sm max-w-full flex-1"
+                      >
+                        <span
+                          className="truncate block"
+                          title={supplierNames[mostCommonSupplier]}
+                        >
                           {supplierNames[mostCommonSupplier]}
                         </span>
                       </Badge>
@@ -3058,14 +3399,14 @@ const PurchaseOrderForm = ({
                   );
                 }
                 return (
-                  <span className="text-sm text-gray-500">No supplier selected</span>
+                  <span className="text-sm text-gray-500">
+                    No supplier selected
+                  </span>
                 );
               })()}
             </div>
           </div>
-          
 
-          
           {/* Financial Summary */}
           <div className="grid grid-cols-3 gap-4 text-right">
             <div>
@@ -3129,24 +3470,35 @@ const GoodsReceiptForm = ({
   onClose,
 }: any) => {
   const { user } = useAuth();
-  
+
   // Debug logging untuk memastikan props diterima dengan benar
-  console.log('GoodsReceiptForm: Props received:', {
-    item: item ? 'exists' : 'null',
+  console.log("GoodsReceiptForm: Props received:", {
+    item: item ? "exists" : "null",
     purchaseOrdersCount: purchaseOrders?.length || 0,
     suppliersCount: suppliers?.length || 0,
     warehousesCount: warehouses?.length || 0,
     productsCount: products?.length || 0,
     goodsReceiptsCount: goodsReceipts?.length || 0,
     dapursCount: dapurs?.length || 0,
-    user: user ? { role: user.role, entityType: user.entityType, entityId: user.entityId } : 'null'
+    user: user
+      ? {
+          role: user.role,
+          entityType: user.entityType,
+          entityId: user.entityId,
+        }
+      : "null",
   });
 
   // Debug warehouse data
-  console.log('GoodsReceiptForm: Warehouse data:', {
-    warehouses: warehouses?.map(w => ({ id: w._id, name: w.name, type: w.type, entityId: w.entityId })),
+  console.log("GoodsReceiptForm: Warehouse data:", {
+    warehouses: warehouses?.map((w) => ({
+      id: w._id,
+      name: w.name,
+      type: w.type,
+      entityId: w.entityId,
+    })),
     userEntityType: user?.entityType,
-    userEntityId: user?.entityId
+    userEntityId: user?.entityId,
   });
   const INITIAL_FORM_DATA = {
     poId: item?.poId || "",
@@ -3249,15 +3601,17 @@ const GoodsReceiptForm = ({
       items: prev.items.map((item, i) => {
         if (i === index) {
           const updatedItem = { ...item, [field]: value };
-          
+
           // Auto-fill unit when product is selected
           if (field === "productId" && value) {
-            const selectedProduct = (products || []).find((p: any) => p._id === value);
+            const selectedProduct = (products || []).find(
+              (p: any) => p._id === value
+            );
             if (selectedProduct && selectedProduct.unit) {
               updatedItem.unit = selectedProduct.unit;
             }
           }
-          
+
           return updatedItem;
         }
         return item;
@@ -3266,56 +3620,97 @@ const GoodsReceiptForm = ({
   };
 
   // Debug logging untuk memahami masalah dropdown PO
-  console.log('GoodsReceiptForm: purchaseOrders received:', purchaseOrders?.length || 0);
-  console.log('GoodsReceiptForm: user info:', { role: user?.role, entityType: user?.entityType, entityId: user?.entityId });
-  console.log('GoodsReceiptForm: Sample purchaseOrders:', purchaseOrders?.slice(0, 3));
+  console.log(
+    "GoodsReceiptForm: purchaseOrders received:",
+    purchaseOrders?.length || 0
+  );
+  console.log("GoodsReceiptForm: user info:", {
+    role: user?.role,
+    entityType: user?.entityType,
+    entityId: user?.entityId,
+  });
+  console.log(
+    "GoodsReceiptForm: Sample purchaseOrders:",
+    purchaseOrders?.slice(0, 3)
+  );
 
   // Filter PO berdasarkan role dan status
   const filteredPOs = (purchaseOrders || [])
     .filter((po) => {
-      console.log('GoodsReceiptForm: Checking PO:', { 
-        poNumber: po.poNumber, 
-        status: po.status, 
-        entityId: po.entityId, 
+      console.log("GoodsReceiptForm: Checking PO:", {
+        poNumber: po.poNumber,
+        status: po.status,
+        entityId: po.entityId,
         entityType: po.entityType,
         userRole: user?.role,
         userEntityType: user?.entityType,
-        userEntityId: user?.entityId
+        userEntityId: user?.entityId,
       });
 
       // Filter berdasarkan role dan entity
       if (user?.role === "superadmin") {
-        console.log('GoodsReceiptForm: Superadmin - allowing PO:', po.poNumber);
+        console.log("GoodsReceiptForm: Superadmin - allowing PO:", po.poNumber);
         return true; // Superadmin bisa lihat semua
       }
-      
+
       if (user?.entityType === "koperasi") {
         // Koperasi bisa lihat PO sendiri dan PO dari dapur yang dikirim ke koperasi
-        const allowed = po.entityType === "DAPUR" || po.entityType === "KOPERASI";
-        console.log('GoodsReceiptForm: Koperasi user - PO allowed:', allowed, 'for PO:', po.poNumber);
+        const allowed =
+          po.entityType === "DAPUR" || po.entityType === "KOPERASI";
+        console.log(
+          "GoodsReceiptForm: Koperasi user - PO allowed:",
+          allowed,
+          "for PO:",
+          po.poNumber
+        );
         return allowed;
       }
-      
+
       if (user?.entityType === "dapur") {
         // Dapur bisa lihat PO sendiri dan PO dari koperasi yang ditujukan ke dapur
-        const allowed = po.entityId === user.entityId || po.targetEntityId === user.entityId;
-        console.log('GoodsReceiptForm: Dapur user - PO allowed:', allowed, 'for PO:', po.poNumber);
+        const allowed =
+          po.entityId === user.entityId || po.targetEntityId === user.entityId;
+        console.log(
+          "GoodsReceiptForm: Dapur user - PO allowed:",
+          allowed,
+          "for PO:",
+          po.poNumber
+        );
         return allowed;
       }
-      
-      console.log('GoodsReceiptForm: No matching user type - denying PO:', po.poNumber);
+
+      console.log(
+        "GoodsReceiptForm: No matching user type - denying PO:",
+        po.poNumber
+      );
       return false;
     })
     .filter((po) => {
       // Filter berdasarkan status yang bisa di-GRN - lebih longgar
-      const allowedStatuses = ["approved", "confirmed", "sent_to_koperasi", "received_by_koperasi", "draft"];
+      const allowedStatuses = [
+        "approved",
+        "confirmed",
+        "sent_to_koperasi",
+        "received_by_koperasi",
+        "draft",
+      ];
       const allowed = allowedStatuses.includes(po.status);
-      console.log('GoodsReceiptForm: Status check - PO:', po.poNumber, 'Status:', po.status, 'Allowed:', allowed);
+      console.log(
+        "GoodsReceiptForm: Status check - PO:",
+        po.poNumber,
+        "Status:",
+        po.status,
+        "Allowed:",
+        allowed
+      );
       return allowed;
     });
 
-  console.log('GoodsReceiptForm: Filtered POs count:', filteredPOs.length);
-  console.log('GoodsReceiptForm: Filtered POs:', filteredPOs.map(po => ({ poNumber: po.poNumber, status: po.status })));
+  console.log("GoodsReceiptForm: Filtered POs count:", filteredPOs.length);
+  console.log(
+    "GoodsReceiptForm: Filtered POs:",
+    filteredPOs.map((po) => ({ poNumber: po.poNumber, status: po.status }))
+  );
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -3333,24 +3728,29 @@ const GoodsReceiptForm = ({
                 </SelectItem>
               ) : (
                 filteredPOs.map((po) => {
-                  const supplier = (suppliers || []).find((s) => s._id === po.supplierId);
-                  const dapur = (dapurs || []).find((d) => d._id === po.entityId);
-                  
+                  const supplier = (suppliers || []).find(
+                    (s) => s._id === po.supplierId
+                  );
+                  const dapur = (dapurs || []).find(
+                    (d) => d._id === po.entityId
+                  );
+
                   let source = "";
                   if (po.entityId && po.entityType === "SUPPLIER") {
-                    source = `For ${supplier?.name || 'Supplier'}`;
+                    source = `For ${supplier?.name || "Supplier"}`;
                   } else if (po.entityId) {
-                    source = `From ${dapur?.name || 'Dapur'}`;
+                    source = `From ${dapur?.name || "Dapur"}`;
                   } else {
-                    source = `To ${supplier?.name || 'Supplier'}`;
+                    source = `To ${supplier?.name || "Supplier"}`;
                   }
-                  
+
                   return (
-                    <SelectItem key={po._id} value={po._id || ''}>
+                    <SelectItem key={po._id} value={po._id || ""}>
                       <div className="flex flex-col">
                         <span className="font-medium">{po.poNumber}</span>
                         <span className="text-xs text-muted-foreground">
-                          {source} - {po.status} - Rp {po.total?.toLocaleString() || 0}
+                          {source} - {po.status} - Rp{" "}
+                          {po.total?.toLocaleString() || 0}
                         </span>
                       </div>
                     </SelectItem>
@@ -3365,10 +3765,12 @@ const GoodsReceiptForm = ({
                 <strong>No Purchase Orders Available</strong>
               </p>
               <p className="text-xs text-yellow-700 mt-1">
-                • Make sure you have Purchase Orders with status: approved, confirmed, sent_to_koperasi, or received_by_koperasi
+                • Make sure you have Purchase Orders with status: approved,
+                confirmed, sent_to_koperasi, or received_by_koperasi
               </p>
               <p className="text-xs text-yellow-700">
-                • Your role ({user?.role}) and entity ({user?.entityType}) may limit which POs you can see
+                • Your role ({user?.role}) and entity ({user?.entityType}) may
+                limit which POs you can see
               </p>
               <p className="text-xs text-yellow-700">
                 • Total POs in system: {purchaseOrders.length}
@@ -3378,16 +3780,31 @@ const GoodsReceiptForm = ({
           {formData.poId && (
             <div className="mt-2 text-sm text-muted-foreground">
               {(() => {
-                const selectedPO = (purchaseOrders || []).find((po) => po._id === formData.poId);
+                const selectedPO = (purchaseOrders || []).find(
+                  (po) => po._id === formData.poId
+                );
                 if (selectedPO) {
-                  const supplier = (suppliers || []).find((s) => s._id === selectedPO.supplierId);
-                  const dapur = (dapurs || []).find((d) => d._id === selectedPO.entityId);
+                  const supplier = (suppliers || []).find(
+                    (s) => s._id === selectedPO.supplierId
+                  );
+                  const dapur = (dapurs || []).find(
+                    (d) => d._id === selectedPO.entityId
+                  );
                   return (
                     <div>
-                      <p><strong>Supplier:</strong> {supplier?.name || 'N/A'}</p>
-                      <p><strong>Dapur:</strong> {dapur?.name || 'N/A'}</p>
-                      <p><strong>Total:</strong> Rp {selectedPO.total?.toLocaleString() || 0}</p>
-                      <p><strong>Status:</strong> {selectedPO.status}</p>
+                      <p>
+                        <strong>Supplier:</strong> {supplier?.name || "N/A"}
+                      </p>
+                      <p>
+                        <strong>Dapur:</strong> {dapur?.name || "N/A"}
+                      </p>
+                      <p>
+                        <strong>Total:</strong> Rp{" "}
+                        {selectedPO.total?.toLocaleString() || 0}
+                      </p>
+                      <p>
+                        <strong>Status:</strong> {selectedPO.status}
+                      </p>
                     </div>
                   );
                 }
@@ -3425,7 +3842,7 @@ const GoodsReceiptForm = ({
                 </SelectItem>
               ) : (
                 (warehouses || []).map((warehouse: Warehouse) => (
-                  <SelectItem key={warehouse._id} value={warehouse._id || ''}>
+                  <SelectItem key={warehouse._id} value={warehouse._id || ""}>
                     {warehouse.name} ({warehouse.type})
                   </SelectItem>
                 ))
@@ -3438,7 +3855,8 @@ const GoodsReceiptForm = ({
                 <strong>No Warehouses Available</strong>
               </p>
               <p className="text-xs text-yellow-700 mt-1">
-                • Make sure warehouses exist for your entity type ({user?.entityType})
+                • Make sure warehouses exist for your entity type (
+                {user?.entityType})
               </p>
               <p className="text-xs text-yellow-700">
                 • Total warehouses in system: {warehouses?.length || 0}
@@ -3476,12 +3894,12 @@ const GoodsReceiptForm = ({
             {formData.items.map((item: any, index: number) => {
               const product = products.find((p) => p._id === item.productId);
               const isOverReceived = item.receivedQuantity > item.quantity;
-              
+
               return (
                 <div
                   key={index}
                   className={`grid grid-cols-6 gap-2 items-end p-3 border rounded ${
-                    isOverReceived ? 'border-red-200 bg-red-50' : ''
+                    isOverReceived ? "border-red-200 bg-red-50" : ""
                   }`}
                 >
                   <div>
@@ -3494,19 +3912,15 @@ const GoodsReceiptForm = ({
                   </div>
                   <div>
                     <Label>Ordered Qty</Label>
-                    <Input 
-                      value={item.quantity} 
-                      readOnly 
-                      className="bg-muted" 
+                    <Input
+                      value={item.quantity}
+                      readOnly
+                      className="bg-muted"
                     />
                   </div>
                   <div>
                     <Label>Unit</Label>
-                    <Input 
-                      value={item.unit} 
-                      readOnly 
-                      className="bg-muted" 
-                    />
+                    <Input value={item.unit} readOnly className="bg-muted" />
                   </div>
                   <div>
                     <Label>Received Qty *</Label>
@@ -3522,7 +3936,7 @@ const GoodsReceiptForm = ({
                           parseFloat(e.target.value) || 0
                         )
                       }
-                      className={isOverReceived ? 'border-red-500' : ''}
+                      className={isOverReceived ? "border-red-500" : ""}
                     />
                     {isOverReceived && (
                       <p className="text-xs text-red-500 mt-1">
@@ -3563,20 +3977,29 @@ const GoodsReceiptForm = ({
             })}
           </div>
         )}
-        
+
         {/* Summary */}
         {formData.items.length > 0 && (
           <div className="mt-4 p-3 border rounded bg-muted">
             <h4 className="font-medium mb-2">Summary:</h4>
             <div className="grid grid-cols-3 gap-4 text-sm">
               <div>
-                <span className="font-medium">Total Items:</span> {formData.items.length}
+                <span className="font-medium">Total Items:</span>{" "}
+                {formData.items.length}
               </div>
               <div>
-                <span className="font-medium">Total Ordered:</span> {formData.items.reduce((sum, item) => sum + (item.quantity || 0), 0)}
+                <span className="font-medium">Total Ordered:</span>{" "}
+                {formData.items.reduce(
+                  (sum, item) => sum + (item.quantity || 0),
+                  0
+                )}
               </div>
               <div>
-                <span className="font-medium">Total Received:</span> {formData.items.reduce((sum, item) => sum + (item.receivedQuantity || 0), 0)}
+                <span className="font-medium">Total Received:</span>{" "}
+                {formData.items.reduce(
+                  (sum, item) => sum + (item.receivedQuantity || 0),
+                  0
+                )}
               </div>
             </div>
           </div>
@@ -3610,7 +4033,5 @@ const GoodsReceiptForm = ({
     </form>
   );
 };
-
-
 
 export default PurchaseModule;
