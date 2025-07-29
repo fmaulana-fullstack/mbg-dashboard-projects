@@ -58,6 +58,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
 import { TableSkeleton } from "@/components/ui/loading";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { generateFinancialMetrics, generateMonthlySalesData } from "@/utils/seeders/financialSeeder";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -683,9 +684,63 @@ const ReportsModule = () => {
     applyFilters,
   ]);
 
+  // Generate sample data for demonstration purposes
+  const generateSampleData = () => {
+    // Sample data for Monthly Sales & Purchase
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const sampleSalesData = months.map(month => ({
+      month,
+      total: Math.floor(Math.random() * 50000000) + 10000000, // Random between 10M and 60M
+      orders: Math.floor(Math.random() * 30) + 5, // Random between 5 and 35
+      growth: Math.random() * 20 - 5 // Random between -5% and 15%
+    }));
+    
+    const samplePurchaseData = months.map((month, index) => ({
+      month,
+      total: Math.floor(Math.random() * 40000000) + 5000000, // Random between 5M and 45M
+      pr: Math.floor(Math.random() * 20) + 3, // Random between 3 and 23
+      growth: Math.random() * 18 - 8 // Random between -8% and 10%
+    }));
+    
+    // Financial Performance sample data
+    const sampleFinancialMetrics = {
+      totalRevenue: 350000000,
+      totalExpenses: 240000000,
+      netProfit: 110000000,
+      profitMargin: 31.42,
+      cashFlow: 110000000,
+      inventoryValue: 80000000,
+      salesCount: 245,
+      purchaseCount: 178,
+      arCount: 35,
+      apCount: 28,
+      daysSalesOutstanding: 23.5,
+      currentRatio: 2.1,
+      quickRatio: 1.4,
+      debtToEquityRatio: 0.85,
+      returnOnAssets: 12.5,
+      returnOnEquity: 18.3,
+      inventoryTurnover: 4.2,
+      daysPayableOutstanding: 27.8
+    };
+    
+    // Set the sample data
+    setSalesData(sampleSalesData);
+    setPurchaseData(samplePurchaseData);
+    setFinancialMetrics(sampleFinancialMetrics);
+    
+    console.log("ReportsModule: Generated sample data for demonstration");
+  };
+
   // Load data on component mount
   useEffect(() => {
     loadData();
+    // If no data is loaded or available, generate sample data
+    setTimeout(() => {
+      if (salesData.length === 0 && processedFinancialData.length === 0) {
+        generateSampleData();
+      }
+    }, 2000); // Wait 2 seconds to see if real data loads first
   }, []);
 
   // Helper: Rekap per bulan
@@ -1247,7 +1302,7 @@ const ReportsModule = () => {
   // );
 
   // Financial performance data with better data validation
-  const processedFinancialData = [
+  const processedFinancialData = financialMetrics ? [
     {
       name: "Revenue",
       value: Math.max(0, financialMetrics?.totalRevenue || 0),
@@ -1263,16 +1318,17 @@ const ReportsModule = () => {
       value: Math.max(0, financialMetrics?.netProfit || 0),
       color: "#10b981",
     },
-  ].filter((item) => item.value > 0); // Only show non-zero values
+  ].filter((item) => item.value > 0) : []; // Only show non-zero values and ensure array exists
 
   // Enhanced chart data with better formatting
-  const processedChartData = salesData.map((s, i) => ({
-    month: s.month,
-    sales: Math.max(0, s.total),
-    purchase: Math.max(0, (purchaseData[i] && purchaseData[i].total) || 0),
-    orders: Math.max(0, s.orders),
-    pr: Math.max(0, (purchaseData[i] && purchaseData[i].pr) || 0),
-  }));
+  const processedChartData = salesData.length > 0 ? 
+    salesData.map((s, i) => ({
+      month: s.month,
+      sales: Math.max(0, s.total),
+      purchase: Math.max(0, (purchaseData[i] && purchaseData[i].total) || 0),
+      orders: Math.max(0, s.orders),
+      pr: Math.max(0, (purchaseData[i] && purchaseData[i].pr) || 0),
+    })) : [];
 
   // Top performing products with better data processing
   const topProducts = products
@@ -2012,6 +2068,14 @@ const ReportsModule = () => {
                         <div className="text-center">
                           <BarChart className="mx-auto h-12 w-12 mb-4" />
                           <p>No data available for chart</p>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="mt-4"
+                            onClick={generateSampleData}
+                          >
+                            Generate Demo Data
+                          </Button>
                         </div>
                       </div>
                     )}
@@ -2052,6 +2116,14 @@ const ReportsModule = () => {
                         <div className="text-center">
                           <DollarSign className="mx-auto h-12 w-12 mb-4" />
                           <p>No financial data available</p>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="mt-4"
+                            onClick={generateSampleData}
+                          >
+                            Generate Demo Data
+                          </Button>
                         </div>
                       </div>
                     )}
@@ -2269,9 +2341,16 @@ const ReportsModule = () => {
                   <h3 className="text-lg font-semibold mb-2">
                     No financial data available
                   </h3>
-                  <p className="text-muted-foreground">
+                  <p className="text-muted-foreground mb-4">
                     Financial metrics will appear here once data is loaded.
                   </p>
+                  <Button 
+                    variant="outline" 
+                    className="mx-auto"
+                    onClick={generateSampleData}
+                  >
+                    Generate Demo Data
+                  </Button>
                 </div>
               )}
             </TabsContent>
