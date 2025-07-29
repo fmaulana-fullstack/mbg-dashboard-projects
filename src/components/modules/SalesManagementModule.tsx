@@ -53,7 +53,10 @@ import { getDapurs } from "@/services/dapurService";
 import { getKoperasis } from "@/services/koperasiService";
 import { getSuppliers } from "@/services/supplierService";
 import { getPurchaseOrders } from "@/services/purchaseOrderService";
-import { getSalesOrders, generateInvoiceFromSO } from "@/services/salesOrderService";
+import {
+  getSalesOrders,
+  generateInvoiceFromSO,
+} from "@/services/salesOrderService";
 import { getInvoices, markInvoiceAsPaid } from "@/services/invoiceService";
 import { getAllARAPData, updateARAPStatus } from "@/services/arapService";
 import { useAuth } from "@/contexts/AuthContext";
@@ -70,6 +73,7 @@ import type { ARAPItem } from "@/services/arapService";
 // Local interface extensions
 interface SalesOrder extends ServiceSalesOrder {
   sourcePOId?: string;
+  sourceType?: string;
   sentToDapurAt?: string;
   receivedByDapurAt?: string;
   convertedToInvoiceId?: string;
@@ -107,7 +111,9 @@ interface StatusHistory {
 const SalesManagementModule = () => {
   const { user } = useAuth();
   const [salesOrders, setSalesOrders] = useState<SalesOrder[]>([]);
-  const [filteredSalesOrders, setFilteredSalesOrders] = useState<SalesOrder[]>([]);
+  const [filteredSalesOrders, setFilteredSalesOrders] = useState<SalesOrder[]>(
+    []
+  );
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [filteredInvoices, setFilteredInvoices] = useState<Invoice[]>([]);
   const [products, setProducts] = useState<any[]>([]);
@@ -119,10 +125,14 @@ const SalesManagementModule = () => {
   const [editingItem, setEditingItem] = useState<SalesOrder | null>(null);
   const [activeTab, setActiveTab] = useState("sales-orders");
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
-  const [statusItemEditing, setStatusItemEditing] = useState<SalesOrder | null>(null);
+  const [statusItemEditing, setStatusItemEditing] = useState<SalesOrder | null>(
+    null
+  );
   const [newStatus, setNewStatus] = useState("");
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
-  const [paymentItem, setPaymentItem] = useState<Invoice | ARAPRecord | null>(null);
+  const [paymentItem, setPaymentItem] = useState<Invoice | ARAPRecord | null>(
+    null
+  );
   const [paymentAmount, setPaymentAmount] = useState<number>(0);
   const [paymentNotes, setPaymentNotes] = useState("");
   const { toast } = useToast();
@@ -144,6 +154,24 @@ const SalesManagementModule = () => {
         setFilteredSalesOrders(salesOrders);
         return;
       }
+
+      // Jika koperasi akunting, tampilkan SO dari dapur (PO yang telah dikonversi menjadi SO)
+      if (user.entityType === "koperasi" && user.role === "akunting") {
+        const filtered = salesOrders.filter((so) => {
+          return (
+            so.sourceType === "DAPUR_PO" ||
+            so.targetEntityType === "dapur" ||
+            so.entityType === "dapur"
+          );
+        });
+        console.log(
+          "SalesManagementModule: Filtered Sales Orders for koperasi akunting (showing Dapur POs):",
+          filtered.length
+        );
+        setFilteredSalesOrders(filtered);
+        return;
+      }
+
       // FIX: Tampilkan SO milik koperasi (entityId === user.entityId)
       const filtered = salesOrders.filter((so) => {
         return so.entityId === user.entityId || so.createdBy === user.id;
@@ -156,17 +184,28 @@ const SalesManagementModule = () => {
 
   useEffect(() => {
     if (search) {
-      const filtered = filteredSalesOrders.filter((so) =>
-        so.soNumber.toLowerCase().includes(search.toLowerCase()) ||
-        so.targetEntityName.toLowerCase().includes(search.toLowerCase())
+      const filtered = filteredSalesOrders.filter(
+        (so) =>
+          so.soNumber.toLowerCase().includes(search.toLowerCase()) ||
+          so.targetEntityName.toLowerCase().includes(search.toLowerCase())
       );
       setFilteredSalesOrders(filtered);
     } else {
       if (user && salesOrders.length > 0) {
         if (user.role === "superadmin") {
           setFilteredSalesOrders(salesOrders);
+        } else if (user.entityType === "koperasi" && user.role === "akunting") {
+          // Koperasi akunting melihat SO dari dapur (PO yang telah dikonversi)
+          const filtered = salesOrders.filter((so) => {
+            return (
+              so.sourceType === "DAPUR_PO" ||
+              so.targetEntityType === "dapur" ||
+              so.entityType === "dapur"
+            );
+          });
+          setFilteredSalesOrders(filtered);
         } else {
-          // FIX: Gunakan entityId, bukan targetEntityId
+          // Entitas lain hanya melihat SO milik mereka
           const filtered = salesOrders.filter((so) => {
             return so.entityId === user.entityId || so.createdBy === user.id;
           });
@@ -184,7 +223,16 @@ const SalesManagementModule = () => {
       setError(null);
 
       // Load all required data
-      const [productsData, sekolahData, dapurData, koperasiData, suppliersData, purchaseOrders, salesOrdersData, invoicesData] = await Promise.all([
+      const [
+        productsData,
+        sekolahData,
+        dapurData,
+        koperasiData,
+        suppliersData,
+        purchaseOrders,
+        salesOrdersData,
+        invoicesData,
+      ] = await Promise.all([
         getProducts(),
         getSekolahs(),
         getDapurs(),
@@ -204,60 +252,76 @@ const SalesManagementModule = () => {
       setInvoices((invoicesData || []) as Invoice[]);
 
       // Debug logging for suppliers
-      console.log('SalesManagementModule: Suppliers loaded:', suppliersData?.length || 0);
-      console.log('SalesManagementModule: Sample suppliers:', suppliersData?.slice(0, 3));
+      console.log(
+        "SalesManagementModule: Suppliers loaded:",
+        suppliersData?.length || 0
+      );
+      console.log(
+        "SalesManagementModule: Sample suppliers:",
+        suppliersData?.slice(0, 3)
+      );
       if (suppliersData && suppliersData.length > 0) {
-        console.log('SalesManagementModule: First supplier structure:', {
+        console.log("SalesManagementModule: First supplier structure:", {
           id: suppliersData[0]._id,
           name: suppliersData[0].name,
-          entityName: suppliersData[0].entityName
+          entityName: suppliersData[0].entityName,
         });
       }
-      
+
       // Debug logging for products with supplierIds
-      console.log('SalesManagementModule: Products with supplierIds:');
+      console.log("SalesManagementModule: Products with supplierIds:");
       productsData?.forEach((product, index) => {
         if (product.supplierIds && product.supplierIds.length > 0) {
           console.log(`Product ${index}:`, {
             name: product.name,
             supplierIds: product.supplierIds,
             supplierIdsType: typeof product.supplierIds,
-            isArray: Array.isArray(product.supplierIds)
+            isArray: Array.isArray(product.supplierIds),
           });
         }
       });
 
-      // Filter PO yang statusnya received_by_koperasi
-      const soFromPO = purchaseOrders
-        .filter(po => po.status === "received_by_koperasi")
-        .map(po => {
-          // Helper function to safely convert to Date and then to ISO string
-          const safeToISOString = (dateValue: any): string => {
-            try {
-              if (!dateValue) return new Date().toISOString();
-              if (dateValue instanceof Date) return dateValue.toISOString();
-              if (typeof dateValue === 'string') return new Date(dateValue).toISOString();
-              return new Date().toISOString();
-            } catch (error) {
-              console.warn('Error converting date to ISO string:', dateValue, error);
-              return new Date().toISOString();
-            }
-          };
+      // Helper function to safely convert to Date and then to ISO string
+      const safeToISOString = (dateValue: any): string => {
+        try {
+          if (!dateValue) return new Date().toISOString();
+          if (dateValue instanceof Date) return dateValue.toISOString();
+          if (typeof dateValue === "string")
+            return new Date(dateValue).toISOString();
+          return new Date().toISOString();
+        } catch (error) {
+          console.warn(
+            "Error converting date to ISO string:",
+            dateValue,
+            error
+          );
+          return new Date().toISOString();
+        }
+      };
 
+      // Filter PO dari dapur yang statusnya received_by_koperasi
+      const soFromDapurPO = purchaseOrders
+        .filter(
+          (po) =>
+            po.status === "received_by_koperasi" &&
+            po.entityType.toUpperCase() === "DAPUR"
+        )
+        .map((po) => {
           return {
             _id: po._id,
-            soNumber: po.poNumber || po._id, // atau generate nomor SO
+            soNumber: `SO-${po.poNumber.substring(3)}` || po._id, // Generate nomor SO dari PO number
             orderDate: safeToISOString(po.orderDate || po.createdAt),
             deliveryDate: safeToISOString(po.expectedDate || po.createdAt),
             status: "approved" as const, // Map confirmed to approved
-            items: po.items.map(item => ({
+            items: po.items.map((item) => ({
               productId: item.productId,
-              productName: "",
+              productName:
+                productsData.find((p) => p._id === item.productId)?.name || "",
               quantity: item.quantity,
               unit: item.unit,
               unitPrice: item.unitPrice || 0,
               totalPrice: item.totalPrice || 0,
-              deliveredQuantity: 0
+              deliveredQuantity: 0,
             })),
             subtotal: po.subtotal || 0,
             tax: po.tax || 0,
@@ -270,16 +334,32 @@ const SalesManagementModule = () => {
             isActive: po.isActive !== false,
             entityId: po.targetEntityId, // Koperasi sebagai pemilik SO
             entityType: "koperasi",
-            entityName: koperasiData.find(k => k._id === po.targetEntityId)?.name || "",
+            entityName:
+              koperasiData.find((k) => k._id === po.targetEntityId)?.name || "",
             targetEntityId: po.entityId, // Dapur sebagai customer
             targetEntityType: "dapur",
-            targetEntityName: dapurData.find(d => d._id === po.entityId)?.name || "",
+            targetEntityName:
+              dapurData.find((d) => d._id === po.entityId)?.name || "",
             statusHistory: [],
             sourcePOId: po._id,
+            sourceType: "DAPUR_PO", // Flag untuk menandai bahwa ini adalah SO yang dibuat dari PO dapur
           };
         });
 
-      setSalesOrders(soFromPO as SalesOrder[]); // Tampilkan hasil mapping sebagai SO
+      // Gabungkan SO dari PO dapur dengan SO yang sudah ada
+      const combinedSalesOrders = [
+        ...(salesOrdersData || []),
+        ...(soFromDapurPO as SalesOrder[]),
+      ];
+
+      // Log hasil gabungan untuk debugging
+      console.log("SalesManagementModule: Combined Sales Orders:", {
+        existingSalesOrders: salesOrdersData?.length || 0,
+        soFromDapurPO: soFromDapurPO.length || 0,
+        total: combinedSalesOrders.length,
+      });
+
+      setSalesOrders(combinedSalesOrders);
 
       setLoading(false);
     } catch (error) {
@@ -305,7 +385,7 @@ const SalesManagementModule = () => {
     try {
       await withModuleLoading(async () => {
         // Mock delete - replace with actual API call
-        setSalesOrders(prev => prev.filter(so => so._id !== item._id));
+        setSalesOrders((prev) => prev.filter((so) => so._id !== item._id));
         toast({
           title: "Success",
           description: "Sales order deleted successfully.",
@@ -323,51 +403,60 @@ const SalesManagementModule = () => {
 
   const handleSubmitForm = async (formData: any) => {
     try {
-      await withModuleLoading(async () => {
-        const dataToSubmit = {
-          ...formData,
-          createdBy: user?.id,
-        };
-
-        if (editingItem) {
-          // Mock update - replace with actual API call
-          setSalesOrders(prev => prev.map(so => 
-            so._id === editingItem._id 
-              ? { ...so, ...dataToSubmit, updatedAt: new Date().toISOString() }
-              : so
-          ));
-          toast({
-            title: "Success",
-            description: "Sales order updated successfully.",
-          });
-        } else {
-          // Mock create - replace with actual API call
-          const newSalesOrder: SalesOrder = {
-            _id: Date.now().toString(),
-            soNumber: `SO-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(salesOrders.length + 1).padStart(3, '0')}`,
-            ...dataToSubmit,
-            status: "draft",
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            isActive: true,
-            statusHistory: [
-              {
-                status: "draft",
-                by: user?.id || "system",
-                at: new Date().toISOString(),
-                notes: "Order created",
-              },
-            ],
+      await withModuleLoading(
+        async () => {
+          const dataToSubmit = {
+            ...formData,
+            createdBy: user?.id,
           };
-          setSalesOrders(prev => [...prev, newSalesOrder]);
-          toast({
-            title: "Success",
-            description: "Sales order created successfully.",
-          });
-        }
-        setIsFormOpen(false);
-        setEditingItem(null);
-      }, `${editingItem ? "Updating" : "Creating"} sales order...`);
+
+          if (editingItem) {
+            // Mock update - replace with actual API call
+            setSalesOrders((prev) =>
+              prev.map((so) =>
+                so._id === editingItem._id
+                  ? {
+                      ...so,
+                      ...dataToSubmit,
+                      updatedAt: new Date().toISOString(),
+                    }
+                  : so
+              )
+            );
+            toast({
+              title: "Success",
+              description: "Sales order updated successfully.",
+            });
+          } else {
+            // Mock create - replace with actual API call
+            const newSalesOrder: SalesOrder = {
+              _id: Date.now().toString(),
+              soNumber: `SO-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(salesOrders.length + 1).padStart(3, "0")}`,
+              ...dataToSubmit,
+              status: "draft",
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              isActive: true,
+              statusHistory: [
+                {
+                  status: "draft",
+                  by: user?.id || "system",
+                  at: new Date().toISOString(),
+                  notes: "Order created",
+                },
+              ],
+            };
+            setSalesOrders((prev) => [...prev, newSalesOrder]);
+            toast({
+              title: "Success",
+              description: "Sales order created successfully.",
+            });
+          }
+          setIsFormOpen(false);
+          setEditingItem(null);
+        },
+        `${editingItem ? "Updating" : "Creating"} sales order...`
+      );
     } catch (error) {
       console.error("Error saving sales order:", error);
       toast({
@@ -380,17 +469,17 @@ const SalesManagementModule = () => {
 
   const handlePrintItem = async (item: SalesOrder) => {
     try {
-      await printDocument('sales_order', {
+      await printDocument("sales_order", {
         ...item,
-        entityName: user?.entityName || 'MBG System',
+        entityName: user?.entityName || "MBG System",
         customerName: item.targetEntityName,
       });
     } catch (error) {
-      console.error('Error printing document:', error);
+      console.error("Error printing document:", error);
       toast({
         title: "Error",
         description: "Failed to print document. Please try again.",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -408,29 +497,31 @@ const SalesManagementModule = () => {
     try {
       await withModuleLoading(async () => {
         // Mock status update - replace with actual API call
-        setSalesOrders(prev => prev.map(so => 
-          so._id === statusItemEditing._id 
-            ? {
-                ...so,
-                status: newStatus as any,
-                updatedAt: new Date().toISOString(),
-                statusHistory: [
-                  ...so.statusHistory,
-                  {
-                    status: newStatus,
-                    by: user?.id || "system",
-                    at: new Date().toISOString(),
-                    notes: `Status changed to ${newStatus}`,
-                  },
-                ],
-              }
-            : so
-        ));
+        setSalesOrders((prev) =>
+          prev.map((so) =>
+            so._id === statusItemEditing._id
+              ? {
+                  ...so,
+                  status: newStatus as any,
+                  updatedAt: new Date().toISOString(),
+                  statusHistory: [
+                    ...so.statusHistory,
+                    {
+                      status: newStatus,
+                      by: user?.id || "system",
+                      at: new Date().toISOString(),
+                      notes: `Status changed to ${newStatus}`,
+                    },
+                  ],
+                }
+              : so
+          )
+        );
         setStatusDialogOpen(false);
         setStatusItemEditing(null);
         setNewStatus("");
       }, "Updating sales order status...");
-      
+
       toast({
         title: "Success",
         description: "Status updated successfully.",
@@ -478,22 +569,20 @@ const SalesManagementModule = () => {
 
   const handlePrintInvoice = async (invoice: Invoice) => {
     try {
-      await printDocument('invoice', {
+      await printDocument("invoice", {
         ...invoice,
-        entityName: user?.entityName || 'MBG System',
+        entityName: user?.entityName || "MBG System",
         customerName: invoice.targetEntityName,
       });
     } catch (error) {
-      console.error('Error printing invoice:', error);
+      console.error("Error printing invoice:", error);
       toast({
         title: "Error",
         description: "Failed to print invoice. Please try again.",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
-
-
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -528,8 +617,6 @@ const SalesManagementModule = () => {
       day: "numeric",
     });
   };
-
-
 
   if (error) {
     return (
@@ -570,11 +657,15 @@ const SalesManagementModule = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Total Orders
+              </CardTitle>
               <FileText className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{filteredSalesOrders.length}</div>
+              <div className="text-2xl font-bold">
+                {filteredSalesOrders.length}
+              </div>
               <p className="text-xs text-muted-foreground">
                 +12% from last month
               </p>
@@ -583,12 +674,16 @@ const SalesManagementModule = () => {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Total Revenue
+              </CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {formatCurrency(filteredSalesOrders.reduce((sum, so) => sum + so.total, 0))}
+                {formatCurrency(
+                  filteredSalesOrders.reduce((sum, so) => sum + so.total, 0)
+                )}
               </div>
               <p className="text-xs text-muted-foreground">
                 +8.1% from last month
@@ -598,12 +693,18 @@ const SalesManagementModule = () => {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pending Orders</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Pending Orders
+              </CardTitle>
               <Clock className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {filteredSalesOrders.filter(so => so.status === "approved" || so.status === "draft").length}
+                {
+                  filteredSalesOrders.filter(
+                    (so) => so.status === "approved" || so.status === "draft"
+                  ).length
+                }
               </div>
               <p className="text-xs text-muted-foreground">
                 Requires attention
@@ -613,28 +714,41 @@ const SalesManagementModule = () => {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Completed Orders</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Completed Orders
+              </CardTitle>
               <CheckCircle className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {filteredSalesOrders.filter(so => so.status === "completed").length}
+                {
+                  filteredSalesOrders.filter((so) => so.status === "completed")
+                    .length
+                }
               </div>
-              <p className="text-xs text-muted-foreground">
-                This month
-              </p>
+              <p className="text-xs text-muted-foreground">This month</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Main Content */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <Tabs
+          value={activeTab}
+          onValueChange={setActiveTab}
+          className="space-y-4"
+        >
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="sales-orders" className="flex items-center gap-2">
+            <TabsTrigger
+              value="sales-orders"
+              className="flex items-center gap-2"
+            >
               <FileText className="h-4 w-4" />
               Sales Orders
             </TabsTrigger>
-            <TabsTrigger value="sales-request" className="flex items-center gap-2">
+            <TabsTrigger
+              value="sales-request"
+              className="flex items-center gap-2"
+            >
               <ShoppingCart className="h-4 w-4" />
               Sales Request
             </TabsTrigger>
@@ -661,10 +775,7 @@ const SalesManagementModule = () => {
                       onChange={(e) => setSearch(e.target.value)}
                       className="w-48"
                     />
-                    <Dialog
-                      open={isFormOpen}
-                      onOpenChange={setIsFormOpen}
-                    >
+                    <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
                       <DialogTrigger asChild>
                         <Button onClick={handleCreateItem}>
                           <Plus className="mr-2 h-4 w-4" />
@@ -701,11 +812,21 @@ const SalesManagementModule = () => {
                     <table className="w-full">
                       <thead className="bg-muted/50">
                         <tr>
-                          <th className="p-3 text-left font-medium">Order Number</th>
-                          <th className="p-3 text-left font-medium">Customer</th>
-                          <th className="p-3 text-left font-medium">Order Date</th>
-                          <th className="p-3 text-left font-medium">Delivery Date</th>
-                          <th className="p-3 text-left font-medium">Total Amount</th>
+                          <th className="p-3 text-left font-medium">
+                            Order Number
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Customer
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Order Date
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Delivery Date
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Total Amount
+                          </th>
                           <th className="p-3 text-left font-medium">Status</th>
                           <th className="p-3 text-left font-medium">Created</th>
                           <th className="p-3 text-left font-medium">Actions</th>
@@ -718,22 +839,32 @@ const SalesManagementModule = () => {
                               <div className="font-medium">{item.soNumber}</div>
                             </td>
                             <td className="p-3">
-                              <div className="font-medium">{item.targetEntityName}</div>
+                              <div className="font-medium">
+                                {item.targetEntityName}
+                              </div>
                               <div className="text-sm text-muted-foreground">
                                 {item.targetEntityType}
                               </div>
                             </td>
-                            <td className="p-3">{formatDate(item.orderDate)}</td>
-                            <td className="p-3">{formatDate(item.deliveryDate)}</td>
                             <td className="p-3">
-                              <div className="font-medium">{formatCurrency(item.total)}</div>
+                              {formatDate(item.orderDate)}
+                            </td>
+                            <td className="p-3">
+                              {formatDate(item.deliveryDate)}
+                            </td>
+                            <td className="p-3">
+                              <div className="font-medium">
+                                {formatCurrency(item.total)}
+                              </div>
                             </td>
                             <td className="p-3">
                               <Badge className={getStatusColor(item.status)}>
-                                {item.status.replace(/_/g, ' ')}
+                                {item.status.replace(/_/g, " ")}
                               </Badge>
                             </td>
-                            <td className="p-3">{formatDate(item.createdAt)}</td>
+                            <td className="p-3">
+                              {formatDate(item.createdAt)}
+                            </td>
                             <td className="p-3">
                               <div className="flex gap-2">
                                 <Button
@@ -814,11 +945,21 @@ const SalesManagementModule = () => {
                     <table className="w-full">
                       <thead className="bg-muted/50">
                         <tr>
-                          <th className="p-3 text-left font-medium">Invoice Number</th>
-                          <th className="p-3 text-left font-medium">Customer</th>
-                          <th className="p-3 text-left font-medium">Invoice Date</th>
-                          <th className="p-3 text-left font-medium">Due Date</th>
-                          <th className="p-3 text-left font-medium">Total Amount</th>
+                          <th className="p-3 text-left font-medium">
+                            Invoice Number
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Customer
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Invoice Date
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Due Date
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Total Amount
+                          </th>
                           <th className="p-3 text-left font-medium">Status</th>
                           <th className="p-3 text-left font-medium">Created</th>
                           <th className="p-3 text-left font-medium">Actions</th>
@@ -828,39 +969,55 @@ const SalesManagementModule = () => {
                         {filteredInvoices.map((invoice) => (
                           <tr key={invoice._id} className="border-t">
                             <td className="p-3">
-                              <div className="font-medium">{invoice.invoiceNumber}</div>
+                              <div className="font-medium">
+                                {invoice.invoiceNumber}
+                              </div>
                             </td>
                             <td className="p-3">
-                              <div className="font-medium">{invoice.targetEntityName}</div>
+                              <div className="font-medium">
+                                {invoice.targetEntityName}
+                              </div>
                               <div className="text-sm text-muted-foreground">
                                 {invoice.targetEntityType}
                               </div>
                             </td>
-                            <td className="p-3">{formatDate(invoice.invoiceDate)}</td>
-                            <td className="p-3">{formatDate(invoice.dueDate)}</td>
                             <td className="p-3">
-                              <div className="font-medium">{formatCurrency(invoice.total)}</div>
+                              {formatDate(invoice.invoiceDate)}
+                            </td>
+                            <td className="p-3">
+                              {formatDate(invoice.dueDate)}
+                            </td>
+                            <td className="p-3">
+                              <div className="font-medium">
+                                {formatCurrency(invoice.total)}
+                              </div>
                             </td>
                             <td className="p-3">
                               <Badge className={getStatusColor(invoice.status)}>
-                                {invoice.status.replace(/_/g, ' ')}
+                                {invoice.status.replace(/_/g, " ")}
                               </Badge>
                             </td>
-                            <td className="p-3">{formatDate(invoice.createdAt)}</td>
+                            <td className="p-3">
+                              {formatDate(invoice.createdAt)}
+                            </td>
                             <td className="p-3">
                               <div className="flex gap-2">
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  onClick={() => handleViewInvoiceDetails(invoice)}
+                                  onClick={() =>
+                                    handleViewInvoiceDetails(invoice)
+                                  }
                                 >
                                   <Eye className="h-4 w-4" />
                                 </Button>
-                                {invoice.status === 'sent' && (
+                                {invoice.status === "sent" && (
                                   <Button
                                     variant="outline"
                                     size="sm"
-                                    onClick={() => handleMarkInvoiceAsPaid(invoice)}
+                                    onClick={() =>
+                                      handleMarkInvoiceAsPaid(invoice)
+                                    }
                                   >
                                     <CreditCard className="h-4 w-4" />
                                   </Button>
@@ -883,8 +1040,6 @@ const SalesManagementModule = () => {
               </CardContent>
             </Card>
           </TabsContent>
-
-
 
           {/* Sales Request Tab */}
           <TabsContent value="sales-request" className="space-y-4">
@@ -915,11 +1070,21 @@ const SalesManagementModule = () => {
                     <table className="w-full">
                       <thead className="bg-muted/50">
                         <tr>
-                          <th className="p-3 text-left font-medium">PO Number</th>
-                          <th className="p-3 text-left font-medium">From Dapur</th>
-                          <th className="p-3 text-left font-medium">Order Date</th>
-                          <th className="p-3 text-left font-medium">Delivery Date</th>
-                          <th className="p-3 text-left font-medium">Total Amount</th>
+                          <th className="p-3 text-left font-medium">
+                            PO Number
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            From Dapur
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Order Date
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Delivery Date
+                          </th>
+                          <th className="p-3 text-left font-medium">
+                            Total Amount
+                          </th>
                           <th className="p-3 text-left font-medium">Status</th>
                           <th className="p-3 text-left font-medium">Created</th>
                           <th className="p-3 text-left font-medium">Actions</th>
@@ -930,54 +1095,66 @@ const SalesManagementModule = () => {
                         {filteredSalesOrders
                           .filter((item) => item.sourcePOId) // Only show POs that have been converted to SO
                           .map((item) => (
-                          <tr key={item._id} className="border-t">
-                            <td className="p-3">
-                              <div className="font-medium">{item.sourcePOId}</div>
-                            </td>
-                            <td className="p-3">
-                              <div className="font-medium">{item.targetEntityName}</div>
-                              <div className="text-sm text-muted-foreground">
-                                {item.targetEntityType}
-                              </div>
-                            </td>
-                            <td className="p-3">{formatDate(item.orderDate)}</td>
-                            <td className="p-3">{formatDate(item.deliveryDate)}</td>
-                            <td className="p-3">
-                              <div className="font-medium">{formatCurrency(item.total)}</div>
-                            </td>
-                            <td className="p-3">
-                              <Badge className={getStatusColor(item.status)}>
-                                {item.status.replace(/_/g, ' ')}
-                              </Badge>
-                            </td>
-                            <td className="p-3">{formatDate(item.createdAt)}</td>
-                            <td className="p-3">
-                              <div className="flex gap-2">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleViewDetails(item)}
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handlePrintItem(item)}
-                                >
-                                  <Printer className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleOpenStatusDialog(item)}
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
+                            <tr key={item._id} className="border-t">
+                              <td className="p-3">
+                                <div className="font-medium">
+                                  {item.sourcePOId}
+                                </div>
+                              </td>
+                              <td className="p-3">
+                                <div className="font-medium">
+                                  {item.targetEntityName}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {item.targetEntityType}
+                                </div>
+                              </td>
+                              <td className="p-3">
+                                {formatDate(item.orderDate)}
+                              </td>
+                              <td className="p-3">
+                                {formatDate(item.deliveryDate)}
+                              </td>
+                              <td className="p-3">
+                                <div className="font-medium">
+                                  {formatCurrency(item.total)}
+                                </div>
+                              </td>
+                              <td className="p-3">
+                                <Badge className={getStatusColor(item.status)}>
+                                  {item.status.replace(/_/g, " ")}
+                                </Badge>
+                              </td>
+                              <td className="p-3">
+                                {formatDate(item.createdAt)}
+                              </td>
+                              <td className="p-3">
+                                <div className="flex gap-2">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleViewDetails(item)}
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handlePrintItem(item)}
+                                  >
+                                    <Printer className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleOpenStatusDialog(item)}
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
                       </tbody>
                     </table>
                   </div>
@@ -1004,7 +1181,9 @@ const SalesManagementModule = () => {
                     <SelectItem value="draft">Draft</SelectItem>
                     <SelectItem value="confirmed">Confirmed</SelectItem>
                     <SelectItem value="sent_to_dapur">Sent to Dapur</SelectItem>
-                    <SelectItem value="received_by_dapur">Received by Dapur</SelectItem>
+                    <SelectItem value="received_by_dapur">
+                      Received by Dapur
+                    </SelectItem>
                     <SelectItem value="completed">Completed</SelectItem>
                     <SelectItem value="cancelled">Cancelled</SelectItem>
                   </SelectContent>
@@ -1023,8 +1202,6 @@ const SalesManagementModule = () => {
             </form>
           </DialogContent>
         </Dialog>
-
-
 
         {/* Detail Dialog */}
         <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
@@ -1045,21 +1222,27 @@ const SalesManagementModule = () => {
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Order Date</Label>
-                    <p className="text-sm">{formatDate(selectedItem.orderDate)}</p>
+                    <p className="text-sm">
+                      {formatDate(selectedItem.orderDate)}
+                    </p>
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Delivery Date</Label>
-                    <p className="text-sm">{formatDate(selectedItem.deliveryDate)}</p>
+                    <p className="text-sm">
+                      {formatDate(selectedItem.deliveryDate)}
+                    </p>
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Status</Label>
                     <Badge className={getStatusColor(selectedItem.status)}>
-                      {selectedItem.status.replace(/_/g, ' ')}
+                      {selectedItem.status.replace(/_/g, " ")}
                     </Badge>
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Total Amount</Label>
-                    <p className="text-sm font-medium">{formatCurrency(selectedItem.total)}</p>
+                    <p className="text-sm font-medium">
+                      {formatCurrency(selectedItem.total)}
+                    </p>
                   </div>
                 </div>
 
@@ -1079,9 +1262,15 @@ const SalesManagementModule = () => {
                         {selectedItem.items.map((item, index) => (
                           <tr key={index} className="border-t">
                             <td className="p-2 text-sm">{item.productName}</td>
-                            <td className="p-2 text-sm">{item.quantity} {item.unit}</td>
-                            <td className="p-2 text-sm">{formatCurrency(item.unitPrice)}</td>
-                            <td className="p-2 text-sm">{formatCurrency(item.totalPrice)}</td>
+                            <td className="p-2 text-sm">
+                              {item.quantity} {item.unit}
+                            </td>
+                            <td className="p-2 text-sm">
+                              {formatCurrency(item.unitPrice)}
+                            </td>
+                            <td className="p-2 text-sm">
+                              {formatCurrency(item.totalPrice)}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1093,16 +1282,21 @@ const SalesManagementModule = () => {
                   <Label className="text-sm font-medium">Status History</Label>
                   <div className="mt-2 space-y-2">
                     {selectedItem.statusHistory.map((history, index) => (
-                      <div key={index} className="flex items-center gap-2 text-sm">
+                      <div
+                        key={index}
+                        className="flex items-center gap-2 text-sm"
+                      >
                         <Badge variant="outline" className="text-xs">
-                          {history.status.replace(/_/g, ' ')}
+                          {history.status.replace(/_/g, " ")}
                         </Badge>
                         <span>by {history.by}</span>
                         <span className="text-muted-foreground">
                           {formatDate(history.at)}
                         </span>
                         {history.notes && (
-                          <span className="text-muted-foreground">- {history.notes}</span>
+                          <span className="text-muted-foreground">
+                            - {history.notes}
+                          </span>
                         )}
                       </div>
                     ))}
@@ -1129,7 +1323,6 @@ const SalesOrderForm = ({
   onSubmit,
   onClose,
 }: any) => {
-  
   // Helper function to get supplier names for a product
 
   const [formData, setFormData] = useState({
@@ -1140,17 +1333,31 @@ const SalesOrderForm = ({
       : new Date().toISOString().split("T")[0],
     deliveryDate: item?.deliveryDate
       ? new Date(item.deliveryDate).toISOString().split("T")[0]
-      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+          .toISOString()
+          .split("T")[0],
     deliveryAddress: item?.deliveryAddress || "",
     items: item?.items || [
-      { productId: "", productName: "", quantity: 0, unit: "", unitPrice: 0, totalPrice: 0, deliveredQuantity: 0 },
+      {
+        productId: "",
+        productName: "",
+        quantity: 0,
+        unit: "",
+        unitPrice: 0,
+        totalPrice: 0,
+        deliveredQuantity: 0,
+      },
     ],
-    taxPercent: typeof item?.taxPercent === "number" ? item.taxPercent.toString() : "10",
+    taxPercent:
+      typeof item?.taxPercent === "number" ? item.taxPercent.toString() : "10",
     notes: item?.notes || "",
   });
 
   const calculateTotals = () => {
-    const subtotal = formData.items.reduce((sum: number, item: any) => sum + item.totalPrice, 0);
+    const subtotal = formData.items.reduce(
+      (sum: number, item: any) => sum + item.totalPrice,
+      0
+    );
     const taxPercent = parseFloat(formData.taxPercent) || 0;
     const tax = subtotal * (taxPercent / 100);
     return {
@@ -1177,7 +1384,15 @@ const SalesOrderForm = ({
       ...prev,
       items: [
         ...prev.items,
-        { productId: "", productName: "", quantity: 0, unit: "", unitPrice: 0, totalPrice: 0, deliveredQuantity: 0 },
+        {
+          productId: "",
+          productName: "",
+          quantity: 0,
+          unit: "",
+          unitPrice: 0,
+          totalPrice: 0,
+          deliveredQuantity: 0,
+        },
       ],
     }));
   };
@@ -1204,7 +1419,8 @@ const SalesOrderForm = ({
             }
           }
           if (field === "quantity" || field === "unitPrice") {
-            updatedItem.totalPrice = updatedItem.quantity * updatedItem.unitPrice;
+            updatedItem.totalPrice =
+              updatedItem.quantity * updatedItem.unitPrice;
           }
           return updatedItem;
         }
@@ -1234,7 +1450,11 @@ const SalesOrderForm = ({
           <Select
             value={formData.targetEntityType}
             onValueChange={(value) => {
-              setFormData((prev) => ({ ...prev, targetEntityType: value, targetEntityId: "" }));
+              setFormData((prev) => ({
+                ...prev,
+                targetEntityType: value,
+                targetEntityId: "",
+              }));
             }}
           >
             <SelectTrigger>
@@ -1274,7 +1494,9 @@ const SalesOrderForm = ({
           <Input
             type="date"
             value={formData.orderDate}
-            onChange={(e) => setFormData((prev) => ({ ...prev, orderDate: e.target.value }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, orderDate: e.target.value }))
+            }
           />
         </div>
 
@@ -1283,7 +1505,9 @@ const SalesOrderForm = ({
           <Input
             type="date"
             value={formData.deliveryDate}
-            onChange={(e) => setFormData((prev) => ({ ...prev, deliveryDate: e.target.value }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, deliveryDate: e.target.value }))
+            }
           />
         </div>
       </div>
@@ -1292,7 +1516,12 @@ const SalesOrderForm = ({
         <Label htmlFor="deliveryAddress">Delivery Address</Label>
         <Input
           value={formData.deliveryAddress}
-          onChange={(e) => setFormData((prev) => ({ ...prev, deliveryAddress: e.target.value }))}
+          onChange={(e) =>
+            setFormData((prev) => ({
+              ...prev,
+              deliveryAddress: e.target.value,
+            }))
+          }
           placeholder="Enter delivery address"
         />
       </div>
@@ -1307,12 +1536,17 @@ const SalesOrderForm = ({
         </div>
         <div className="space-y-4">
           {formData.items.map((item: any, index: number) => (
-            <div key={index} className="grid grid-cols-6 gap-4 p-4 border rounded-lg">
+            <div
+              key={index}
+              className="grid grid-cols-6 gap-4 p-4 border rounded-lg"
+            >
               <div>
                 <Label>Product</Label>
                 <Select
                   value={item.productId}
-                  onValueChange={(value) => updateItem(index, "productId", value)}
+                  onValueChange={(value) =>
+                    updateItem(index, "productId", value)
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select product" />
@@ -1332,7 +1566,13 @@ const SalesOrderForm = ({
                 <Input
                   type="number"
                   value={item.quantity}
-                  onChange={(e) => updateItem(index, "quantity", parseFloat(e.target.value) || 0)}
+                  onChange={(e) =>
+                    updateItem(
+                      index,
+                      "quantity",
+                      parseFloat(e.target.value) || 0
+                    )
+                  }
                   min="0"
                 />
               </div>
@@ -1351,12 +1591,16 @@ const SalesOrderForm = ({
                 <Input
                   type="number"
                   value={item.unitPrice}
-                  onChange={(e) => updateItem(index, "unitPrice", parseFloat(e.target.value) || 0)}
+                  onChange={(e) =>
+                    updateItem(
+                      index,
+                      "unitPrice",
+                      parseFloat(e.target.value) || 0
+                    )
+                  }
                   min="0"
                 />
               </div>
-
-
 
               <div>
                 <Label>Total Price</Label>
@@ -1390,7 +1634,9 @@ const SalesOrderForm = ({
           <Input
             type="number"
             value={formData.taxPercent}
-            onChange={(e) => setFormData((prev) => ({ ...prev, taxPercent: e.target.value }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, taxPercent: e.target.value }))
+            }
             min="0"
             max="100"
           />
@@ -1400,7 +1646,9 @@ const SalesOrderForm = ({
           <Label>Notes</Label>
           <Input
             value={formData.notes}
-            onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, notes: e.target.value }))
+            }
             placeholder="Additional notes"
           />
         </div>
@@ -1410,15 +1658,30 @@ const SalesOrderForm = ({
         <div className="grid grid-cols-3 gap-4 text-sm">
           <div>
             <span className="font-medium">Subtotal:</span>
-            <span className="ml-2">{new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(calculateTotals().subtotal)}</span>
+            <span className="ml-2">
+              {new Intl.NumberFormat("id-ID", {
+                style: "currency",
+                currency: "IDR",
+              }).format(calculateTotals().subtotal)}
+            </span>
           </div>
           <div>
             <span className="font-medium">Tax:</span>
-            <span className="ml-2">{new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(calculateTotals().tax)}</span>
+            <span className="ml-2">
+              {new Intl.NumberFormat("id-ID", {
+                style: "currency",
+                currency: "IDR",
+              }).format(calculateTotals().tax)}
+            </span>
           </div>
           <div>
             <span className="font-medium">Total:</span>
-            <span className="ml-2">{new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(calculateTotals().total)}</span>
+            <span className="ml-2">
+              {new Intl.NumberFormat("id-ID", {
+                style: "currency",
+                currency: "IDR",
+              }).format(calculateTotals().total)}
+            </span>
           </div>
         </div>
       </div>
@@ -1427,12 +1690,10 @@ const SalesOrderForm = ({
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit">
-          {item ? "Update" : "Create"} Sales Order
-        </Button>
+        <Button type="submit">{item ? "Update" : "Create"} Sales Order</Button>
       </div>
     </form>
   );
 };
 
-export default SalesManagementModule; 
+export default SalesManagementModule;

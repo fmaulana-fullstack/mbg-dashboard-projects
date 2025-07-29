@@ -643,6 +643,18 @@ const PurchaseModule = () => {
           data = purchaseOrders.filter(
             (po: any) => po.supplierId === user?.entityId
           );
+        } else if (
+          user?.entityType === "koperasi" &&
+          user?.role === "akunting"
+        ) {
+          // Koperasi akunting hanya melihat PO yang dibuat oleh koperasi, bukan dari dapur
+          data = purchaseOrders.filter(
+            (po: any) => po.entityType === "KOPERASI"
+          );
+          console.log(
+            "PurchaseModule: filteredData - Koperasi Akunting, showing only Koperasi POs:",
+            data?.length || 0
+          );
         } else {
           data = purchaseOrders;
         }
@@ -709,8 +721,6 @@ const PurchaseModule = () => {
   // RENDER
   // ============================================================================
 
-  
-
   if (error) {
     return (
       <Card className="text-center py-8">
@@ -757,13 +767,23 @@ const PurchaseModule = () => {
                     New PR
                   </Button>
                   {/* Ahli gizi dapur tidak bisa membuat PO dan GRN */}
-                  {!(user?.role === "ahligizi" && user?.entityType === "dapur") && (
+                  {!(
+                    user?.role === "ahligizi" && user?.entityType === "dapur"
+                  ) && (
                     <>
-                      <Button onClick={handleCreatePO} variant="outline" size="sm">
+                      <Button
+                        onClick={handleCreatePO}
+                        variant="outline"
+                        size="sm"
+                      >
                         <Plus className="h-4 w-4 mr-2" />
                         New PO
                       </Button>
-                      <Button onClick={handleCreateGRN} variant="outline" size="sm">
+                      <Button
+                        onClick={handleCreateGRN}
+                        variant="outline"
+                        size="sm"
+                      >
                         <Plus className="h-4 w-4 mr-2" />
                         New GRN
                       </Button>
@@ -797,12 +817,13 @@ const PurchaseModule = () => {
               : "Purchase Orders"}
           </TabsTrigger>
           {/* Ahli gizi dapur tidak bisa melihat tab GRN */}
-          {user?.entityType !== "supplier" && !(user?.role === "ahligizi" && user?.entityType === "dapur") && (
-            <TabsTrigger value="grn" className="flex items-center gap-2">
-              <Package className="h-4 w-4" />
-              Goods Receipt Notes
-            </TabsTrigger>
-          )}
+          {user?.entityType !== "supplier" &&
+            !(user?.role === "ahligizi" && user?.entityType === "dapur") && (
+              <TabsTrigger value="grn" className="flex items-center gap-2">
+                <Package className="h-4 w-4" />
+                Goods Receipt Notes
+              </TabsTrigger>
+            )}
         </TabsList>
 
         {/* Filters */}
@@ -890,12 +911,17 @@ const PurchaseModule = () => {
                       </th>
                       <th className="px-3 py-2 border text-left">Items</th>
                       {/* Ahli gizi dapur melihat Buy Price dan Total */}
-                      {user?.role === "ahligizi" && user?.entityType === "dapur" && (
-                        <>
-                          <th className="px-3 py-2 border text-left">Buy Price</th>
-                          <th className="px-3 py-2 border text-left">Total</th>
-                        </>
-                      )}
+                      {user?.role === "ahligizi" &&
+                        user?.entityType === "dapur" && (
+                          <>
+                            <th className="px-3 py-2 border text-left">
+                              Buy Price
+                            </th>
+                            <th className="px-3 py-2 border text-left">
+                              Total
+                            </th>
+                          </>
+                        )}
                       <th className="px-3 py-2 border text-left">Status</th>
                       <th className="px-3 py-2 border text-left">Created</th>
                       <th className="px-3 py-2 border text-left">Actions</th>
@@ -930,24 +956,35 @@ const PurchaseModule = () => {
                           </div>
                         </td>
                         {/* Ahli gizi dapur melihat Buy Price dan Total */}
-                        {user?.role === "ahligizi" && user?.entityType === "dapur" && (
-                          <>
-                            <td className="px-3 py-2 border">
-                              <div className="text-sm font-semibold text-green-600">
-                                Rp {pr.items?.reduce((total: number, item: any) => {
-                                  return total + (item.buyPrice || 0);
-                                }, 0).toLocaleString() || "0"}
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 border">
-                              <div className="text-sm font-semibold text-blue-600">
-                                Rp {pr.items?.reduce((total: number, item: any) => {
-                                  return total + ((item.quantity || 0) * (item.buyPrice || 0));
-                                }, 0).toLocaleString() || "0"}
-                              </div>
-                            </td>
-                          </>
-                        )}
+                        {user?.role === "ahligizi" &&
+                          user?.entityType === "dapur" && (
+                            <>
+                              <td className="px-3 py-2 border">
+                                <div className="text-sm font-semibold text-green-600">
+                                  Rp{" "}
+                                  {pr.items
+                                    ?.reduce((total: number, item: any) => {
+                                      return total + (item.buyPrice || 0);
+                                    }, 0)
+                                    .toLocaleString() || "0"}
+                                </div>
+                              </td>
+                              <td className="px-3 py-2 border">
+                                <div className="text-sm font-semibold text-blue-600">
+                                  Rp{" "}
+                                  {pr.items
+                                    ?.reduce((total: number, item: any) => {
+                                      return (
+                                        total +
+                                        (item.quantity || 0) *
+                                          (item.buyPrice || 0)
+                                      );
+                                    }, 0)
+                                    .toLocaleString() || "0"}
+                                </div>
+                              </td>
+                            </>
+                          )}
                         <td className="px-3 py-2 border">
                           <Badge variant={getStatusBadgeVariant(pr.status)}>
                             {pr.status}
@@ -1352,12 +1389,17 @@ const PurchaseModule = () => {
                         </th>
                         <th className="px-3 py-2 border text-left">Dapur</th>
                         {/* Dapur akunting melihat Buy Price dan Total */}
-                        {user?.role === "akunting" && user?.entityType === "dapur" && (
-                          <>
-                            <th className="px-3 py-2 border text-left">Buy Price</th>
-                            <th className="px-3 py-2 border text-left">Total</th>
-                          </>
-                        )}
+                        {user?.role === "akunting" &&
+                          user?.entityType === "dapur" && (
+                            <>
+                              <th className="px-3 py-2 border text-left">
+                                Buy Price
+                              </th>
+                              <th className="px-3 py-2 border text-left">
+                                Total
+                              </th>
+                            </>
+                          )}
                         <th className="px-3 py-2 border text-left">Status</th>
                         <th className="px-3 py-2 border text-left">Created</th>
                         <th className="px-3 py-2 border text-left">Actions</th>
@@ -1381,23 +1423,30 @@ const PurchaseModule = () => {
                             </div>
                           </td>
                           {/* Dapur akunting melihat Buy Price dan Total */}
-                          {user?.role === "akunting" && user?.entityType === "dapur" && (
-                            <>
-                              <td className="px-3 py-2 border">
-                                <div className="text-sm font-semibold text-green-600">
-                                  Rp {po.items?.reduce((total: number, item: any) => {
-                                    return total + (item.unitPrice || 0);
-                                  }, 0).toLocaleString() || "0"}
-                                </div>
-                              </td>
-                              <td className="px-3 py-2 border">
-                                <div className="text-sm font-semibold text-blue-600">
-                                  Rp {po.total?.toLocaleString() || 0}
-                                </div>
-                              </td>
-                            </>
-                          )}
-                          {!(user?.role === "akunting" && user?.entityType === "dapur") && (
+                          {user?.role === "akunting" &&
+                            user?.entityType === "dapur" && (
+                              <>
+                                <td className="px-3 py-2 border">
+                                  <div className="text-sm font-semibold text-green-600">
+                                    Rp{" "}
+                                    {po.items
+                                      ?.reduce((total: number, item: any) => {
+                                        return total + (item.unitPrice || 0);
+                                      }, 0)
+                                      .toLocaleString() || "0"}
+                                  </div>
+                                </td>
+                                <td className="px-3 py-2 border">
+                                  <div className="text-sm font-semibold text-blue-600">
+                                    Rp {po.total?.toLocaleString() || 0}
+                                  </div>
+                                </td>
+                              </>
+                            )}
+                          {!(
+                            user?.role === "akunting" &&
+                            user?.entityType === "dapur"
+                          ) && (
                             <td className="px-3 py-2 border">
                               <div className="text-sm">
                                 Rp {po.total?.toLocaleString() || 0}
@@ -2039,7 +2088,6 @@ const PurchaseRequestForm = ({
   onSubmit,
   onClose,
 }: any) => {
-
   const { user } = useAuth();
 
   // Debug logging
@@ -2068,15 +2116,19 @@ const PurchaseRequestForm = ({
     requiredDate: item?.requiredDate
       ? new Date(item.requiredDate).toISOString().split("T")[0]
       : "",
-    items: item?.items || [{ 
-      productId: "", 
-      quantity: 0, 
-      unit: "", 
-      notes: "",
-      // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
-      ...((user?.role === "ahligizi" && user?.entityType === "dapur") || 
-          (user?.role === "akunting" && user?.entityType === "koperasi")) && { buyPrice: 0 }
-    }],
+    items: item?.items || [
+      {
+        productId: "",
+        quantity: 0,
+        unit: "",
+        notes: "",
+        // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
+        ...(((user?.role === "ahligizi" && user?.entityType === "dapur") ||
+          (user?.role === "akunting" && user?.entityType === "koperasi")) && {
+          buyPrice: 0,
+        }),
+      },
+    ],
     notes: item?.notes || "",
     status: item?.status || "draft",
   };
@@ -2132,14 +2184,15 @@ const PurchaseRequestForm = ({
           ? new Date(item.requiredDate).toISOString().split("T")[0]
           : "",
         items: item.items || [
-          { 
-            productId: "", 
-            quantity: 0, 
-            unit: "", 
+          {
+            productId: "",
+            quantity: 0,
+            unit: "",
             notes: "",
             // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
-            ...((user?.role === "ahligizi" && user?.entityType === "dapur") || 
-                (user?.role === "akunting" && user?.entityType === "koperasi")) && { buyPrice: 0 }
+            ...(((user?.role === "ahligizi" && user?.entityType === "dapur") ||
+              (user?.role === "akunting" &&
+                user?.entityType === "koperasi")) && { buyPrice: 0 }),
           },
         ],
         notes: item.notes || "",
@@ -2167,14 +2220,16 @@ const PurchaseRequestForm = ({
       ...prev,
       items: [
         ...prev.items,
-        { 
-          productId: "", 
-          quantity: 0, 
-          unit: "", 
+        {
+          productId: "",
+          quantity: 0,
+          unit: "",
           notes: "",
           // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
-          ...((user?.role === "ahligizi" && user?.entityType === "dapur") || 
-              (user?.role === "akunting" && user?.entityType === "koperasi")) && { buyPrice: 0 }
+          ...(((user?.role === "ahligizi" && user?.entityType === "dapur") ||
+            (user?.role === "akunting" && user?.entityType === "koperasi")) && {
+            buyPrice: 0,
+          }),
         },
       ],
     }));
@@ -2202,9 +2257,12 @@ const PurchaseRequestForm = ({
                 updatedItem.unit = selectedProduct.unit;
               }
               // Auto-fill buyPrice untuk ahli gizi dapur dan koperasi akunting
-              if (((user?.role === "ahligizi" && user?.entityType === "dapur") ||
-                   (user?.role === "akunting" && user?.entityType === "koperasi")) && 
-                  selectedProduct.unitPrice) {
+              if (
+                ((user?.role === "ahligizi" && user?.entityType === "dapur") ||
+                  (user?.role === "akunting" &&
+                    user?.entityType === "koperasi")) &&
+                selectedProduct.unitPrice
+              ) {
                 updatedItem.buyPrice = selectedProduct.unitPrice;
               }
             }
@@ -2265,7 +2323,7 @@ const PurchaseRequestForm = ({
             </Select>
           )}
         </div>
-        
+
         {/* Supplier input moved below dapur for koperasi akunting */}
         {user?.role === "akunting" && user?.entityType === "koperasi" && (
           <div>
@@ -2289,7 +2347,7 @@ const PurchaseRequestForm = ({
             </Select>
           </div>
         )}
-        
+
         <div>
           <Label>Required Date *</Label>
           <Input
@@ -2336,12 +2394,15 @@ const PurchaseRequestForm = ({
         <div className="space-y-3">
           {formData.items.map((item: any, index: number) => {
             return (
-              <div key={index} className={`grid gap-2 items-end ${
-                (user?.role === "ahligizi" && user?.entityType === "dapur") ||
-                (user?.role === "akunting" && user?.entityType === "koperasi")
-                  ? "grid-cols-7" 
-                  : "grid-cols-5"
-              }`}>
+              <div
+                key={index}
+                className={`grid gap-2 items-end ${
+                  (user?.role === "ahligizi" && user?.entityType === "dapur") ||
+                  (user?.role === "akunting" && user?.entityType === "koperasi")
+                    ? "grid-cols-7"
+                    : "grid-cols-5"
+                }`}
+              >
                 <div>
                   <Label>Product</Label>
                   <Select
@@ -2384,14 +2445,21 @@ const PurchaseRequestForm = ({
 
                 {/* Ahli gizi dapur dan koperasi akunting melihat Buy Price dan Total */}
                 {((user?.role === "ahligizi" && user?.entityType === "dapur") ||
-                  (user?.role === "akunting" && user?.entityType === "koperasi")) && (
+                  (user?.role === "akunting" &&
+                    user?.entityType === "koperasi")) && (
                   <>
                     <div>
                       <Label>Buy Price</Label>
                       <Input
                         type="number"
                         value={item.buyPrice || 0}
-                        onChange={(e) => updateItem(index, "buyPrice", parseFloat(e.target.value) || 0)}
+                        onChange={(e) =>
+                          updateItem(
+                            index,
+                            "buyPrice",
+                            parseFloat(e.target.value) || 0
+                          )
+                        }
                         placeholder="0"
                       />
                     </div>
@@ -2399,7 +2467,9 @@ const PurchaseRequestForm = ({
                       <Label>Total</Label>
                       <Input
                         type="number"
-                        value={((item.quantity || 0) * (item.buyPrice || 0)).toFixed(2)}
+                        value={(
+                          (item.quantity || 0) * (item.buyPrice || 0)
+                        ).toFixed(2)}
                         readOnly
                         className="bg-muted"
                         placeholder="0"
@@ -2415,8 +2485,6 @@ const PurchaseRequestForm = ({
                     onChange={(e) => updateItem(index, "notes", e.target.value)}
                   />
                 </div>
-
-
 
                 <Button
                   type="button"
@@ -2451,9 +2519,10 @@ const PurchaseRequestForm = ({
             <div>
               <Label className="text-sm text-gray-600">Total Buy Price</Label>
               <div className="text-lg font-semibold text-green-600">
-                Rp {formData.items
+                Rp{" "}
+                {formData.items
                   .reduce((total: number, item: any) => {
-                    return total + ((item.quantity || 0) * (item.buyPrice || 0));
+                    return total + (item.quantity || 0) * (item.buyPrice || 0);
                   }, 0)
                   .toLocaleString()}
               </div>
@@ -2461,15 +2530,17 @@ const PurchaseRequestForm = ({
             <div>
               <Label className="text-sm text-gray-600">Total Items</Label>
               <div className="text-xl font-bold text-blue-600">
-                {formData.items.filter((item: any) => item.productId).length} items
+                {formData.items.filter((item: any) => item.productId).length}{" "}
+                items
               </div>
             </div>
             <div>
               <Label className="text-sm text-gray-600">Total Amount</Label>
               <div className="text-xl font-bold text-green-600">
-                Rp {formData.items
+                Rp{" "}
+                {formData.items
                   .reduce((total: number, item: any) => {
-                    return total + ((item.quantity || 0) * (item.buyPrice || 0));
+                    return total + (item.quantity || 0) * (item.buyPrice || 0);
                   }, 0)
                   .toLocaleString()}
               </div>
@@ -3129,7 +3200,7 @@ const PurchaseOrderForm = ({
           />
         </div>
         <div>
-                      <Label>Delivery Date *</Label>
+          <Label>Delivery Date *</Label>
           <Input
             type="date"
             value={formData.expectedDate}
@@ -3273,11 +3344,11 @@ const PurchaseOrderForm = ({
               <div
                 key={index}
                 className={`grid gap-2 items-end ${
-                  !isDapurUser 
-                    ? "grid-cols-7" 
-                    : user?.role === "akunting" && user?.entityType === "dapur"
+                  !isDapurUser
                     ? "grid-cols-7"
-                    : "grid-cols-5"
+                    : user?.role === "akunting" && user?.entityType === "dapur"
+                      ? "grid-cols-7"
+                      : "grid-cols-5"
                 }`}
               >
                 <div>
@@ -3319,8 +3390,6 @@ const PurchaseOrderForm = ({
                     onChange={(e) => updateItem(index, "unit", e.target.value)}
                   />
                 </div>
-
-
 
                 {!isDapurUser && (
                   <>
@@ -3379,7 +3448,9 @@ const PurchaseOrderForm = ({
                       <Label>Total</Label>
                       <Input
                         type="number"
-                        value={((item.quantity || 0) * (item.unitPrice || 0)).toFixed(2)}
+                        value={(
+                          (item.quantity || 0) * (item.unitPrice || 0)
+                        ).toFixed(2)}
                         readOnly
                         className="bg-muted"
                         placeholder="0"
@@ -3490,9 +3561,12 @@ const PurchaseOrderForm = ({
               <div>
                 <Label>Total Buy Price</Label>
                 <div className="text-lg font-semibold text-green-600">
-                  Rp {formData.items.reduce((total: number, item: any) => {
-                    return total + (item.unitPrice || 0);
-                  }, 0).toLocaleString()}
+                  Rp{" "}
+                  {formData.items
+                    .reduce((total: number, item: any) => {
+                      return total + (item.unitPrice || 0);
+                    }, 0)
+                    .toLocaleString()}
                 </div>
               </div>
               <div>
@@ -3504,9 +3578,14 @@ const PurchaseOrderForm = ({
               <div>
                 <Label>Total Amount</Label>
                 <div className="text-xl font-bold text-blue-600">
-                  Rp {formData.items.reduce((total: number, item: any) => {
-                    return total + ((item.quantity || 0) * (item.unitPrice || 0));
-                  }, 0).toLocaleString()}
+                  Rp{" "}
+                  {formData.items
+                    .reduce((total: number, item: any) => {
+                      return (
+                        total + (item.quantity || 0) * (item.unitPrice || 0)
+                      );
+                    }, 0)
+                    .toLocaleString()}
                 </div>
               </div>
             </div>
