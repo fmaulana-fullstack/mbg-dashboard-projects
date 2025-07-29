@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { MODULES } from "@/lib/modules";
 import { navigateTo } from "@/utils/routeUtils";
-import { ProgressLoading } from "@/components/ui/loading";
+import { useGlobalLoading } from "@/contexts/GlobalLoadingContext";
 import { useEffect, useState } from "react";
 import DapurDashboard from "./dashboard/DapurDashboard";
 import KoperasiDashboard from "./dashboard/KoperasiDashboard";
@@ -34,23 +34,20 @@ import AhliGiziDashboard from "./dashboard/AhliGiziDashboard";
 const Dashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { startLoading, stopLoading } = useGlobalLoading();
   const [loading, setLoading] = useState(true);
-  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     setLoading(true);
-    setProgress(0);
-    let p = 0;
-    const interval = setInterval(() => {
-      p += Math.floor(Math.random() * 20) + 10;
-      setProgress(Math.min(100, p));
-      if (p >= 100) {
-        clearInterval(interval);
-        setTimeout(() => setLoading(false), 200);
-      }
-    }, 120);
-    return () => clearInterval(interval);
-  }, []);
+    startLoading('Loading Dashboard...', 'overlay');
+    
+    // Simple loading without progress bar
+    const timer = setTimeout(() => {
+      setLoading(false);
+      stopLoading();
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [startLoading, stopLoading]);
 
   // Function to handle navigation when a quick action button is clicked
   const handleQuickAction = (route: string) => {
@@ -245,6 +242,11 @@ const Dashboard = () => {
   };
 
 
+
+  // Show loading state
+  if (loading) {
+    return null; // GlobalLoadingOverlay will handle the loading display
+  }
 
   // Debug user data for troubleshooting
   console.log('🔍 Dashboard Debug - User Data:', {

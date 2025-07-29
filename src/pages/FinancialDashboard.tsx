@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { useGlobalLoading } from '@/contexts/GlobalLoadingContext';
 import { 
   financialReportService, 
   FinancialSummary, 
@@ -57,12 +58,12 @@ import {
 const FinancialDashboardPage: React.FC = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { startLoading, stopLoading } = useGlobalLoading();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [progress, setProgress] = useState(0);
   
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
   const [topEntities, setTopEntities] = useState<EntityFinancialData[]>([]);
@@ -70,19 +71,17 @@ const FinancialDashboardPage: React.FC = () => {
   const [revenueBreakdown, setRevenueBreakdown] = useState<RevenueBreakdown | null>(null);
   const [expenseBreakdown, setExpenseBreakdown] = useState<ExpenseBreakdown | null>(null);
 
-  // Enhanced data loading with progress tracking
+  // Enhanced data loading
   const loadFinancialData = useCallback(async () => {
     try {
       setError(null);
-      setProgress(0);
       setLoading(true);
+      startLoading('Loading Financial Dashboard...', 'overlay');
       
       console.log('FinancialDashboard: Starting data load...');
-      setProgress(10);
 
       // Load dashboard data with enhanced error handling
       const dashboardData = await financialReportService.getDashboardData();
-      setProgress(40);
       
       console.log('FinancialDashboard: Dashboard data loaded:', dashboardData);
       
@@ -92,13 +91,11 @@ const FinancialDashboardPage: React.FC = () => {
 
       // Load additional breakdowns with error handling
       try {
-        setProgress(60);
         const [revenue, expenses] = await Promise.all([
           financialReportService.getRevenueBreakdown(),
           financialReportService.getExpenseBreakdown()
         ]);
         
-        setProgress(80);
         setRevenueBreakdown(revenue);
         setExpenseBreakdown(expenses);
         
@@ -121,7 +118,6 @@ const FinancialDashboardPage: React.FC = () => {
         });
       }
 
-      setProgress(100);
       setLastUpdated(new Date());
       console.log('FinancialDashboard: Data loading completed successfully');
 
@@ -168,9 +164,9 @@ const FinancialDashboardPage: React.FC = () => {
       });
     } finally {
       setLoading(false);
-      setProgress(0);
+      stopLoading();
     }
-  }, [toast]);
+  }, [toast, startLoading, stopLoading]);
 
   // Refresh data function
   const refreshData = async () => {
@@ -1015,46 +1011,7 @@ const FinancialDashboardPage: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="container mx-auto p-6 space-y-6">
-        <div className="flex items-center gap-4">
-          <div>
-            <h1 className="text-3xl font-bold">Financial Dashboard</h1>
-            <p className="text-muted-foreground">Comprehensive financial overview and analysis</p>
-          </div>
-        </div>
-        
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5" />
-              Loading Financial Data...
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-6">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div 
-                    className="bg-blue-600 h-2 rounded-full transition-all duration-300" 
-                    style={{ width: `${progress}%` }}
-                  ></div>
-                </div>
-                <span className="text-sm text-muted-foreground">{progress}%</span>
-              </div>
-              <div className="animate-pulse space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {[...Array(4)].map((_, i) => (
-                    <div key={i} className="h-24 bg-gray-200 rounded-lg"></div>
-                  ))}
-                </div>
-                <div className="h-64 bg-gray-200 rounded-lg"></div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return null; // GlobalLoadingOverlay will handle the loading display
   }
 
   if (error || !summary) {

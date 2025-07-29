@@ -14,6 +14,14 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   BarChart,
   Bar,
   XAxis,
@@ -27,19 +35,23 @@ import {
   PieChart,
   Pie,
   Cell,
+  AreaChart,
+  Area,
 } from "recharts";
 import {
   Download,
-  Printer,
   TrendingUp,
   TrendingDown,
   DollarSign,
   Package,
   ShoppingCart,
   Warehouse,
-  Filter,
-  X,
   RefreshCw,
+  Activity,
+  ArrowUpDown,
+  BarChart3,
+  PieChart as PieChartIcon,
+  Printer,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -60,20 +72,28 @@ import { getProducts } from "@/services/productService";
 import { getWarehouses } from "@/services/warehouseService";
 import { financialReportService } from "@/services/financialReportService";
 
-// Add types for sales and purchase data
+// Enhanced types for real-time analytics
 interface SalesDataItem {
   month: string;
   total: number;
   orders: number;
+  growth: number;
 }
 
 interface PurchaseDataItem {
   month: string;
   total: number;
   pr: number;
+  growth: number;
 }
 
 interface FinancialMetrics {
+  totalRevenue: number;
+  totalExpenses: number;
+  netProfit: number;
+  profitMargin: number;
+  cashFlow: number;
+  inventoryValue: number;
   currentRatio: number;
   quickRatio: number;
   debtToEquityRatio: number;
@@ -82,43 +102,30 @@ interface FinancialMetrics {
   inventoryTurnover: number;
   daysSalesOutstanding: number;
   daysPayableOutstanding: number;
-  // Legacy fields for backward compatibility
-  totalRevenue?: number;
-  totalExpenses?: number;
-  netProfit?: number;
-  profitMargin?: number;
-  cashFlow?: number;
-  inventoryValue?: number;
+}
+
+interface FlowchartData {
+  sales: number;
+  purchase: number;
+  inventory: number;
+  profit: number;
+  cashFlow: number;
+  efficiency: number;
 }
 
 const ReportsModule = () => {
   const [tab, setTab] = useState("summary");
   const [date, setDate] = useState("");
   const [entity, setEntity] = useState("");
-  const [selectedDateRange, setSelectedDateRange] = useState("7d");
-  const [selectedReport, setSelectedReport] = useState("sales");
   const [exporting, setExporting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  
-  // Additional filters for inventory and product movement
-  const [inventoryFilter, setInventoryFilter] = useState({
-    warehouse: "",
-    product: "",
-    status: "all" // "all", "in-stock", "out-of-stock"
-  });
-  
-  const [movementFilter, setMovementFilter] = useState({
-    warehouse: "",
-    product: "",
-    type: "all", // "all", "in", "out"
-    referenceType: "all" // "all", "purchase", "sales", "transfer"
-  });
+  const [autoRefresh, setAutoRefresh] = useState(false);
+
   const { toast } = useToast();
   const { withModuleLoading } = useModuleLoading("Reports");
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [progress, setProgress] = useState(0);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   // State data laporan
@@ -130,6 +137,12 @@ const ReportsModule = () => {
   const [products, setProducts] = useState<any[]>([]);
   const [warehouses, setWarehouses] = useState<any[]>([]);
   const [financialMetrics, setFinancialMetrics] = useState<FinancialMetrics>({
+    totalRevenue: 0,
+    totalExpenses: 0,
+    netProfit: 0,
+    profitMargin: 0,
+    cashFlow: 0,
+    inventoryValue: 0,
     currentRatio: 0,
     quickRatio: 0,
     debtToEquityRatio: 0,
@@ -156,32 +169,54 @@ const ReportsModule = () => {
   const [filteredFinancialMetrics, setFilteredFinancialMetrics] =
     useState<FinancialMetrics | null>(null);
 
+  // Progress state
+  const [progress, setProgress] = useState(0);
+
+  // Filter states
+  const [inventoryFilter, setInventoryFilter] = useState({
+    warehouse: "",
+    product: "",
+    status: "all",
+  });
+
+  const [movementFilter, setMovementFilter] = useState({
+    warehouse: "",
+    product: "",
+    type: "all",
+    referenceType: "all",
+  });
+
   // Filter functions
-  const filterDataByDate = useCallback((data: any[], dateField: string = "createdAt") => {
-    if (!date) return data;
+  const filterDataByDate = useCallback(
+    (data: any[], dateField: string = "createdAt") => {
+      if (!date) return data;
 
-    const filterDate = new Date(date);
-    filterDate.setHours(0, 0, 0, 0);
+      const filterDate = new Date(date);
+      filterDate.setHours(0, 0, 0, 0);
 
-    return data.filter((item: any) => {
-      const itemDate = new Date(item[dateField] || item.date || item.orderDate);
-      itemDate.setHours(0, 0, 0, 0);
-      return itemDate >= filterDate;
-    });
-  }, [date]);
+      return data.filter((item: any) => {
+        const itemDate = new Date(
+          item[dateField] || item.date || item.orderDate
+        );
+        itemDate.setHours(0, 0, 0, 0);
+        return itemDate >= filterDate;
+      });
+    },
+    [date]
+  );
 
-  const filterDataByEntity = useCallback((
-    data: any[],
-    entityField: string = "entityType"
-  ) => {
-    if (!entity || entity === "all") return data;
+  const filterDataByEntity = useCallback(
+    (data: any[], entityField: string = "entityType") => {
+      if (!entity || entity === "all") return data;
 
-    return data.filter((item: any) => {
-      const itemEntity =
-        item[entityField] || item.entityType || item.entity?.type;
-      return itemEntity === entity;
-    });
-  }, [entity]);
+      return data.filter((item: any) => {
+        const itemEntity =
+          item[entityField] || item.entityType || item.entity?.type;
+        return itemEntity === entity;
+      });
+    },
+    [entity]
+  );
 
   const applyFilters = useCallback(() => {
     console.log(
@@ -206,22 +241,28 @@ const ReportsModule = () => {
     // Filter inventory with additional filters
     let filteredInv = inventory;
     filteredInv = filterDataByEntity(filteredInv, "entityType");
-    
+
     // Apply inventory specific filters
     if (inventoryFilter.warehouse) {
       filteredInv = filteredInv.filter((item: any) => {
-        const warehouseName = item.displayWarehouseName || item.warehouseName || "";
-        return warehouseName.toLowerCase().includes(inventoryFilter.warehouse.toLowerCase());
+        const warehouseName =
+          item.displayWarehouseName || item.warehouseName || "";
+        return warehouseName
+          .toLowerCase()
+          .includes(inventoryFilter.warehouse.toLowerCase());
       });
     }
-    
+
     if (inventoryFilter.product) {
       filteredInv = filteredInv.filter((item: any) => {
-        const productName = item.displayName || item.name || item.productName || "";
-        return productName.toLowerCase().includes(inventoryFilter.product.toLowerCase());
+        const productName =
+          item.displayName || item.name || item.productName || "";
+        return productName
+          .toLowerCase()
+          .includes(inventoryFilter.product.toLowerCase());
       });
     }
-    
+
     if (inventoryFilter.status !== "all") {
       filteredInv = filteredInv.filter((item: any) => {
         if (inventoryFilter.status === "in-stock") {
@@ -232,43 +273,50 @@ const ReportsModule = () => {
         return true;
       });
     }
-    
+
     setFilteredInventory(filteredInv);
 
     // Filter stock movements with additional filters
     let filteredMovements = stockMovements;
     filteredMovements = filterDataByDate(filteredMovements, "createdAt");
     filteredMovements = filterDataByEntity(filteredMovements, "entityType");
-    
+
     // Apply movement specific filters
     if (movementFilter.warehouse) {
       filteredMovements = filteredMovements.filter((item: any) => {
-        const warehouseName = item.displayWarehouseName || item.warehouseName || "";
-        return warehouseName.toLowerCase().includes(movementFilter.warehouse.toLowerCase());
+        const warehouseName =
+          item.displayWarehouseName || item.warehouseName || "";
+        return warehouseName
+          .toLowerCase()
+          .includes(movementFilter.warehouse.toLowerCase());
       });
     }
-    
+
     if (movementFilter.product) {
       filteredMovements = filteredMovements.filter((item: any) => {
         const productName = item.displayProductName || item.productName || "";
-        return productName.toLowerCase().includes(movementFilter.product.toLowerCase());
+        return productName
+          .toLowerCase()
+          .includes(movementFilter.product.toLowerCase());
       });
     }
-    
+
     if (movementFilter.type !== "all") {
       filteredMovements = filteredMovements.filter((item: any) => {
         const movementType = item.type || item.movementType || "";
         return movementType.toLowerCase() === movementFilter.type.toLowerCase();
       });
     }
-    
+
     if (movementFilter.referenceType !== "all") {
       filteredMovements = filteredMovements.filter((item: any) => {
         const refType = item.referenceType || "";
-        return refType.toLowerCase() === movementFilter.referenceType.toLowerCase();
+        return (
+          refType.toLowerCase() === movementFilter.referenceType.toLowerCase()
+        );
       });
     }
-    
+
     setFilteredStockMovements(filteredMovements);
 
     // Process filtered data for charts
@@ -281,12 +329,28 @@ const ReportsModule = () => {
       inventory: filteredInv.length,
       movements: filteredMovements.length,
     });
-  }, [date, entity, salesOrders, purchaseOrders, inventory, stockMovements, filterDataByDate, filterDataByEntity]);
+  }, [
+    date,
+    entity,
+    salesOrders,
+    purchaseOrders,
+    inventory,
+    stockMovements,
+    filterDataByDate,
+    filterDataByEntity,
+  ]);
 
   // Check if filters are active
-  const isFilterActive = date || entity || 
-    inventoryFilter.warehouse || inventoryFilter.product || inventoryFilter.status !== "all" ||
-    movementFilter.warehouse || movementFilter.product || movementFilter.type !== "all" || movementFilter.referenceType !== "all";
+  const isFilterActive =
+    date ||
+    entity ||
+    inventoryFilter.warehouse ||
+    inventoryFilter.product ||
+    inventoryFilter.status !== "all" ||
+    movementFilter.warehouse ||
+    movementFilter.product ||
+    movementFilter.type !== "all" ||
+    movementFilter.referenceType !== "all";
 
   // Reset filters
   const resetFilters = () => {
@@ -295,13 +359,13 @@ const ReportsModule = () => {
     setInventoryFilter({
       warehouse: "",
       product: "",
-      status: "all"
+      status: "all",
     });
     setMovementFilter({
       warehouse: "",
       product: "",
       type: "all",
-      referenceType: "all"
+      referenceType: "all",
     });
     console.log("ReportsModule: All filters reset");
   };
@@ -332,13 +396,13 @@ const ReportsModule = () => {
     try {
       setError(null);
       setProgress(0);
-      
+
       await withModuleLoading(async () => {
         console.log("ReportsModule: Starting data load...");
         console.log("ReportsModule: User context:", {
           role: user?.role,
           entityType: user?.entityType,
-          entityId: user?.entityId
+          entityId: user?.entityId,
         });
         setProgress(10);
 
@@ -373,7 +437,10 @@ const ReportsModule = () => {
             return [];
           }),
           financialReportService.getDashboardData().catch((err) => {
-            console.warn("Error loading financial data, falling back to calculated data:", err);
+            console.warn(
+              "Error loading financial data, falling back to calculated data:",
+              err
+            );
             return null;
           }),
         ];
@@ -382,7 +449,7 @@ const ReportsModule = () => {
 
         // Add timeout to prevent hanging requests
         const timeoutPromise = new Promise((_, reject) => {
-          setTimeout(() => reject(new Error('Request timeout')), 30000);
+          setTimeout(() => reject(new Error("Request timeout")), 30000);
         });
 
         const [
@@ -394,17 +461,19 @@ const ReportsModule = () => {
           products,
           warehouses,
           financial,
-        ] = await Promise.race([
+        ] = (await Promise.race([
           Promise.all(dataPromises),
-          timeoutPromise
-        ]) as [any[], any[], any[], any[], any[], any[], any[], any];
+          timeoutPromise,
+        ])) as [any[], any[], any[], any[], any[], any[], any[], any];
 
         setProgress(60);
 
         // Validate and set data with better error handling
         const validSales = Array.isArray(sales) ? sales : [];
         const validPurchase = Array.isArray(purchase) ? purchase : [];
-        const validPurchaseRequests = Array.isArray(purchaseRequests) ? purchaseRequests : [];
+        const validPurchaseRequests = Array.isArray(purchaseRequests)
+          ? purchaseRequests
+          : [];
         const validInventory = Array.isArray(inventory) ? inventory : [];
         const validMovement = Array.isArray(movement) ? movement : [];
         const validProducts = Array.isArray(products) ? products : [];
@@ -432,6 +501,12 @@ const ReportsModule = () => {
 
         // Calculate financial metrics with improved logic
         let calculatedFinancialMetrics: FinancialMetrics = {
+          totalRevenue: 0,
+          totalExpenses: 0,
+          netProfit: 0,
+          profitMargin: 0,
+          cashFlow: 0,
+          inventoryValue: 0,
           currentRatio: 0,
           quickRatio: 0,
           debtToEquityRatio: 0,
@@ -456,17 +531,20 @@ const ReportsModule = () => {
         } else {
           // Calculate from real data with better validation
           const totalRevenue = validSales.reduce((sum, order) => {
-            const amount = parseFloat(order.totalAmount || order.total || 0) || 0;
+            const amount =
+              parseFloat(order.totalAmount || order.total || 0) || 0;
             return sum + amount;
           }, 0);
 
           const totalExpenses = validPurchase.reduce((sum, order) => {
-            const amount = parseFloat(order.totalAmount || order.total || 0) || 0;
+            const amount =
+              parseFloat(order.totalAmount || order.total || 0) || 0;
             return sum + amount;
           }, 0);
 
           const netProfit = totalRevenue - totalExpenses;
-          const profitMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+          const profitMargin =
+            totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
 
           const inventoryValue = validInventory.reduce((sum, item) => {
             const unitCost = parseFloat(item.unitCost || 0) || 0;
@@ -487,7 +565,10 @@ const ReportsModule = () => {
         }
 
         setFinancialMetrics(calculatedFinancialMetrics);
-        console.log("ReportsModule: Financial metrics calculated:", calculatedFinancialMetrics);
+        console.log(
+          "ReportsModule: Financial metrics calculated:",
+          calculatedFinancialMetrics
+        );
 
         setProgress(80);
 
@@ -515,13 +596,18 @@ const ReportsModule = () => {
               validInventory
             );
           } else {
-            console.log("ReportsModule: No products data, using raw inventory/movement data");
+            console.log(
+              "ReportsModule: No products data, using raw inventory/movement data"
+            );
             // Use raw data without processing if no products available
             setInventory(validInventory);
             setStockMovements(validMovement);
           }
         } catch (processingError) {
-          console.error("ReportsModule: Error processing data:", processingError);
+          console.error(
+            "ReportsModule: Error processing data:",
+            processingError
+          );
           // Set raw data as fallback
           setInventory(validInventory);
           setStockMovements(validMovement);
@@ -533,7 +619,7 @@ const ReportsModule = () => {
       });
     } catch (error) {
       console.error("ReportsModule: Error loading reports data:", error);
-      
+
       // Set fallback data to prevent empty state
       setSalesOrders([]);
       setPurchaseOrders([]);
@@ -541,7 +627,7 @@ const ReportsModule = () => {
       setStockMovements([]);
       setProducts([]);
       setWarehouses([]);
-      
+
       // Set default financial metrics
       setFinancialMetrics({
         currentRatio: 0,
@@ -559,14 +645,15 @@ const ReportsModule = () => {
         cashFlow: 0,
         inventoryValue: 0,
       });
-      
+
       // Set empty chart data
       setChartData([]);
       setFinancialData([]);
       setSalesData([]);
       setPurchaseData([]);
-      
-      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error occurred";
       setError(`Failed to load reports data: ${errorMessage}`);
       toast({
         title: "Data Loading Error",
@@ -584,7 +671,17 @@ const ReportsModule = () => {
     if (salesOrders.length > 0 || purchaseOrders.length > 0) {
       applyFilters();
     }
-  }, [date, entity, inventoryFilter, movementFilter, salesOrders, purchaseOrders, inventory, stockMovements, applyFilters]);
+  }, [
+    date,
+    entity,
+    inventoryFilter,
+    movementFilter,
+    salesOrders,
+    purchaseOrders,
+    inventory,
+    stockMovements,
+    applyFilters,
+  ]);
 
   // Load data on component mount
   useEffect(() => {
@@ -644,11 +741,15 @@ const ReportsModule = () => {
     }
 
     // Process sales data with better date handling
-    const monthlyData = groupByMonth(salesData, "orderDate", ["totalAmount", "total"]);
+    const monthlyData = groupByMonth(salesData, "orderDate", [
+      "totalAmount",
+      "total",
+    ]);
     const processedData: SalesDataItem[] = monthlyData.map((item: any) => ({
       month: item.month,
-      total: (item.totalAmount || item.total || 0),
+      total: item.totalAmount || item.total || 0,
       orders: item.count || 0,
+      growth: 0, // Calculate growth if needed
     }));
 
     // Sort by month
@@ -672,12 +773,14 @@ const ReportsModule = () => {
 
     // Process purchase data with better date handling
     const monthlyData = groupByMonth(purchaseData, "orderDate", [
-      "totalAmount", "total"
+      "totalAmount",
+      "total",
     ]);
     const processedData: PurchaseDataItem[] = monthlyData.map((item: any) => ({
       month: item.month,
-      total: (item.totalAmount || item.total || 0),
+      total: item.totalAmount || item.total || 0,
       pr: item.count || 0,
+      growth: 0, // Calculate growth if needed
     }));
 
     // Sort by month
@@ -708,46 +811,48 @@ const ReportsModule = () => {
       availableProducts: productsData?.length || 0,
       availableWarehouses: warehousesData?.length || 0,
       userRole: user?.role,
-      userEntityType: user?.entityType
+      userEntityType: user?.entityType,
     });
 
     // Filter inventory data based on entity isolation with improved logic
     let filteredInventoryData = inventoryData;
 
-    if (user?.role !== 'superadmin') {
+    if (user?.role !== "superadmin") {
       console.log("ReportsModule: Applying entity isolation filter for user:", {
         role: user?.role,
         entityType: user?.entityType,
-        entityId: user?.entityId
+        entityId: user?.entityId,
       });
 
-      if (user?.entityType === 'koperasi' && user?.entityId) {
+      if (user?.entityType === "koperasi" && user?.entityId) {
         // Koperasi can see inventory from their own entity and related dapurs
         filteredInventoryData = inventoryData.filter((item: any) => {
-          const itemEntityId = item.entityId || item.koperasiId || item.entity?.id;
+          const itemEntityId =
+            item.entityId || item.koperasiId || item.entity?.id;
           const matches = itemEntityId === user.entityId;
           return matches;
         });
-      } else if (user?.entityType === 'dapur' && user?.entityId) {
+      } else if (user?.entityType === "dapur" && user?.entityId) {
         // Dapur can only see their own inventory
         filteredInventoryData = inventoryData.filter((item: any) => {
           const itemEntityId = item.entityId || item.dapurId || item.entity?.id;
           const matches = itemEntityId === user.entityId;
           return matches;
         });
-      } else if (user?.entityType === 'supplier' && user?.entityId) {
+      } else if (user?.entityType === "supplier" && user?.entityId) {
         // Supplier can only see inventory related to their products
         filteredInventoryData = inventoryData.filter((item: any) => {
           const product = productsData.find((p: any) => {
             const pId = p.id || p._id;
             return pId === item.productId;
           });
-          
+
           if (!product) return false;
-          
-          const isRelated = product.supplierIds?.includes(user.entityId) || 
-                           product.supplierId === user.entityId ||
-                           product.entityId === user.entityId;
+
+          const isRelated =
+            product.supplierIds?.includes(user.entityId) ||
+            product.supplierId === user.entityId ||
+            product.entityId === user.entityId;
           return isRelated;
         });
       }
@@ -757,7 +862,7 @@ const ReportsModule = () => {
       original: inventoryData.length,
       filtered: filteredInventoryData.length,
       userEntity: user?.entityType,
-      userEntityId: user?.entityId
+      userEntityId: user?.entityId,
     });
 
     const processedInventory = filteredInventoryData.map((item: any) => {
@@ -775,13 +880,15 @@ const ReportsModule = () => {
         );
 
         // Calculate unit cost and total value with validation
-        const unitCost = parseFloat(product?.unitPrice || product?.price || 0) || 0;
+        const unitCost =
+          parseFloat(product?.unitPrice || product?.price || 0) || 0;
         const quantity = parseFloat(item.quantity || 0) || 0;
         const totalValue = unitCost * quantity;
 
         return {
           ...item,
-          displayName: product?.name || `Product ${item.productId || 'Unknown'}`,
+          displayName:
+            product?.name || `Product ${item.productId || "Unknown"}`,
           displayWarehouseName:
             warehouseName || item.warehouseName || "Unknown Warehouse",
           unitCost: unitCost,
@@ -789,11 +896,15 @@ const ReportsModule = () => {
           product: product,
         };
       } catch (itemError) {
-        console.error("ReportsModule: Error processing inventory item:", itemError, item);
+        console.error(
+          "ReportsModule: Error processing inventory item:",
+          itemError,
+          item
+        );
         // Return item with fallback values
         return {
           ...item,
-          displayName: `Product ${item.productId || 'Unknown'}`,
+          displayName: `Product ${item.productId || "Unknown"}`,
           displayWarehouseName: "Unknown Warehouse",
           unitCost: 0,
           totalValue: 0,
@@ -803,7 +914,7 @@ const ReportsModule = () => {
 
     console.log("ReportsModule: Inventory processing completed:", {
       processedItems: processedInventory.length,
-      sampleItem: processedInventory[0]
+      sampleItem: processedInventory[0],
     });
     setInventory(processedInventory);
   };
@@ -826,43 +937,51 @@ const ReportsModule = () => {
       availableInventory: inventoryData?.length || 0,
       availableWarehouses: warehouses?.length || 0,
       userRole: user?.role,
-      userEntityType: user?.entityType
+      userEntityType: user?.entityType,
     });
 
     // Filter stock movements data based on entity isolation with improved logic
     let filteredMovementsData = movementsData;
 
-    if (user?.role !== 'superadmin') {
-      console.log("ReportsModule: Applying entity isolation filter for movements");
+    if (user?.role !== "superadmin") {
+      console.log(
+        "ReportsModule: Applying entity isolation filter for movements"
+      );
 
-      if (user?.entityType === 'koperasi' && user?.entityId) {
+      if (user?.entityType === "koperasi" && user?.entityId) {
         // Koperasi can see movements from their own entity and related dapurs
         filteredMovementsData = movementsData.filter((item: any) => {
-          const itemEntityId = item.entityId || item.koperasiId || item.entity?.id;
+          const itemEntityId =
+            item.entityId || item.koperasiId || item.entity?.id;
           const matches = itemEntityId === user.entityId;
           return matches;
         });
-      } else if (user?.entityType === 'dapur' && user?.entityId) {
+      } else if (user?.entityType === "dapur" && user?.entityId) {
         // Dapur can only see their own movements
         filteredMovementsData = movementsData.filter((item: any) => {
           const itemEntityId = item.entityId || item.dapurId || item.entity?.id;
           const matches = itemEntityId === user.entityId;
           return matches;
         });
-      } else if (user?.entityType === 'supplier' && user?.entityId) {
+      } else if (user?.entityType === "supplier" && user?.entityId) {
         // Supplier can only see movements related to their products
         filteredMovementsData = movementsData.filter((item: any) => {
-          const productId = item.productId || item.product_id || item.product?.id || item.product?._id;
+          const productId =
+            item.productId ||
+            item.product_id ||
+            item.product?.id ||
+            item.product?._id;
           const product = productsData.find((p: any) => {
             const pId = p.id || p._id;
             return pId === productId;
           });
-          
+
           if (!product) return false;
-          
-          const isRelated = product.supplierIds?.includes(user.entityId) || 
-                           product.supplierId === user.entityId ||
-                           product.entityId === user.entityId;
+
+          const isRelated =
+            product.supplierIds?.includes(user.entityId) ||
+            product.supplierId === user.entityId ||
+            product.entityId === user.entityId;
           return isRelated;
         });
       }
@@ -872,7 +991,7 @@ const ReportsModule = () => {
       original: movementsData.length,
       filtered: filteredMovementsData.length,
       userEntity: user?.entityType,
-      userEntityId: user?.entityId
+      userEntityId: user?.entityId,
     });
 
     const processedMovements = filteredMovementsData.map((item: any) => {
@@ -902,7 +1021,8 @@ const ReportsModule = () => {
 
         return {
           ...item,
-          displayProductName: productName || `Product ${productId || "Unknown"}`,
+          displayProductName:
+            productName || `Product ${productId || "Unknown"}`,
           displayWarehouseName:
             warehouseName || item.warehouseName || "Unknown Warehouse",
           displayReferenceName:
@@ -912,7 +1032,11 @@ const ReportsModule = () => {
             `Ref: ${item.referenceId?.slice(-8) || "Unknown"}`,
         };
       } catch (itemError) {
-        console.error("ReportsModule: Error processing movement item:", itemError, item);
+        console.error(
+          "ReportsModule: Error processing movement item:",
+          itemError,
+          item
+        );
         // Return item with fallback values
         return {
           ...item,
@@ -925,7 +1049,7 @@ const ReportsModule = () => {
 
     console.log("ReportsModule: Stock movements processing completed:", {
       processedItems: processedMovements.length,
-      sampleItem: processedMovements[0]
+      sampleItem: processedMovements[0],
     });
     setStockMovements(processedMovements);
   };
@@ -1139,7 +1263,7 @@ const ReportsModule = () => {
       value: Math.max(0, financialMetrics?.netProfit || 0),
       color: "#10b981",
     },
-  ].filter(item => item.value > 0); // Only show non-zero values
+  ].filter((item) => item.value > 0); // Only show non-zero values
 
   // Enhanced chart data with better formatting
   const processedChartData = salesData.map((s, i) => ({
@@ -1173,94 +1297,136 @@ const ReportsModule = () => {
         inventory: inventory?.length || 0,
         stockMovements: stockMovements?.length || 0,
         salesData: salesData?.length || 0,
-        purchaseData: purchaseData?.length || 0
+        purchaseData: purchaseData?.length || 0,
       });
 
       // Create workbook with multiple sheets
       const workbook = XLSX.utils.book_new();
 
       // Sales Report Sheet - Use raw sales orders data
-      const salesReportData = salesOrders?.map((order) => ({
-        "Order Number": order.soNumber || order.number || "N/A",
-        "Customer": order.customerName || order.entityName || "N/A",
-        "Order Date": order.orderDate ? new Date(order.orderDate).toLocaleDateString() : "N/A",
-        "Delivery Date": order.deliveryDate ? new Date(order.deliveryDate).toLocaleDateString() : "N/A",
-        "Status": order.status || "N/A",
-        "Total Amount": order.totalAmount || order.total || 0,
-        "Items Count": order.items?.length || 0,
-        "Created By": order.createdBy || "N/A",
-        "Entity Type": order.entityType || "N/A",
-        "Entity Name": order.entityName || "N/A"
-      })) || [];
+      const salesReportData =
+        salesOrders?.map((order) => ({
+          "Order Number": order.soNumber || order.number || "N/A",
+          Customer: order.customerName || order.entityName || "N/A",
+          "Order Date": order.orderDate
+            ? new Date(order.orderDate).toLocaleDateString()
+            : "N/A",
+          "Delivery Date": order.deliveryDate
+            ? new Date(order.deliveryDate).toLocaleDateString()
+            : "N/A",
+          Status: order.status || "N/A",
+          "Total Amount": order.totalAmount || order.total || 0,
+          "Items Count": order.items?.length || 0,
+          "Created By": order.createdBy || "N/A",
+          "Entity Type": order.entityType || "N/A",
+          "Entity Name": order.entityName || "N/A",
+        })) || [];
 
       const salesSheet = XLSX.utils.json_to_sheet(salesReportData);
       XLSX.utils.book_append_sheet(workbook, salesSheet, "Sales Orders");
 
       // Purchase Orders Report Sheet
-      const purchaseOrdersData = purchaseOrders?.map((order) => ({
-        "PO Number": order.poNumber || order.number || "N/A",
-        "Supplier": order.supplierName || "N/A",
-        "Order Date": order.orderDate ? new Date(order.orderDate).toLocaleDateString() : "N/A",
-        "Expected Date": order.expectedDate ? new Date(order.expectedDate).toLocaleDateString() : "N/A",
-        "Status": order.status || "N/A",
-        "Total Amount": order.totalAmount || order.total || 0,
-        "Items Count": order.items?.length || 0,
-        "Created By": order.createdBy || "N/A",
-        "Entity Type": order.entityType || "N/A",
-        "Entity Name": order.entityName || "N/A"
-      })) || [];
+      const purchaseOrdersData =
+        purchaseOrders?.map((order) => ({
+          "PO Number": order.poNumber || order.number || "N/A",
+          Supplier: order.supplierName || "N/A",
+          "Order Date": order.orderDate
+            ? new Date(order.orderDate).toLocaleDateString()
+            : "N/A",
+          "Expected Date": order.expectedDate
+            ? new Date(order.expectedDate).toLocaleDateString()
+            : "N/A",
+          Status: order.status || "N/A",
+          "Total Amount": order.totalAmount || order.total || 0,
+          "Items Count": order.items?.length || 0,
+          "Created By": order.createdBy || "N/A",
+          "Entity Type": order.entityType || "N/A",
+          "Entity Name": order.entityName || "N/A",
+        })) || [];
 
       const purchaseOrdersSheet = XLSX.utils.json_to_sheet(purchaseOrdersData);
-      XLSX.utils.book_append_sheet(workbook, purchaseOrdersSheet, "Purchase Orders");
+      XLSX.utils.book_append_sheet(
+        workbook,
+        purchaseOrdersSheet,
+        "Purchase Orders"
+      );
 
       // Purchase Requests Report Sheet
-      const purchaseRequestsData = purchaseRequests?.map((request) => ({
-        "PR Number": request.prNumber || request.number || "N/A",
-        "Dapur": request.dapurName || request.entityName || "N/A",
-        "Request Date": request.requestDate ? new Date(request.requestDate).toLocaleDateString() : "N/A",
-        "Required Date": request.requiredDate ? new Date(request.requiredDate).toLocaleDateString() : "N/A",
-        "Status": request.status || "N/A",
-        "Priority": request.priority || "Normal",
-        "Items Count": request.items?.length || 0,
-        "Requested By": request.requestedBy || "N/A",
-        "Entity Type": request.entityType || "N/A",
-        "Entity Name": request.entityName || "N/A"
-      })) || [];
+      const purchaseRequestsData =
+        purchaseRequests?.map((request) => ({
+          "PR Number": request.prNumber || request.number || "N/A",
+          Dapur: request.dapurName || request.entityName || "N/A",
+          "Request Date": request.requestDate
+            ? new Date(request.requestDate).toLocaleDateString()
+            : "N/A",
+          "Required Date": request.requiredDate
+            ? new Date(request.requiredDate).toLocaleDateString()
+            : "N/A",
+          Status: request.status || "N/A",
+          Priority: request.priority || "Normal",
+          "Items Count": request.items?.length || 0,
+          "Requested By": request.requestedBy || "N/A",
+          "Entity Type": request.entityType || "N/A",
+          "Entity Name": request.entityName || "N/A",
+        })) || [];
 
-      const purchaseRequestsSheet = XLSX.utils.json_to_sheet(purchaseRequestsData);
-      XLSX.utils.book_append_sheet(workbook, purchaseRequestsSheet, "Purchase Requests");
+      const purchaseRequestsSheet =
+        XLSX.utils.json_to_sheet(purchaseRequestsData);
+      XLSX.utils.book_append_sheet(
+        workbook,
+        purchaseRequestsSheet,
+        "Purchase Requests"
+      );
 
       // Inventory Report Sheet
-      const inventoryReportData = inventory?.map((item) => ({
-        "Product Name": item.displayName || item.name || item.productName || "Unknown Product",
-        "Quantity": item.quantity || 0,
-        "Unit": item.unit || "-",
-        "Unit Cost": item.averageCost || item.unitCost || 0,
-        "Total Value": (item.quantity || 0) * (item.averageCost || item.unitCost || 0),
-        "Status": (item.quantity || 0) > 0 ? "In Stock" : "Out of Stock",
-        "Warehouse": item.displayWarehouseName || item.warehouseName || "N/A",
-        "Entity Type": item.entityType || "N/A",
-        "Entity Name": item.entityName || "N/A"
-      })) || [];
+      const inventoryReportData =
+        inventory?.map((item) => ({
+          "Product Name":
+            item.displayName ||
+            item.name ||
+            item.productName ||
+            "Unknown Product",
+          Quantity: item.quantity || 0,
+          Unit: item.unit || "-",
+          "Unit Cost": item.averageCost || item.unitCost || 0,
+          "Total Value":
+            (item.quantity || 0) * (item.averageCost || item.unitCost || 0),
+          Status: (item.quantity || 0) > 0 ? "In Stock" : "Out of Stock",
+          Warehouse: item.displayWarehouseName || item.warehouseName || "N/A",
+          "Entity Type": item.entityType || "N/A",
+          "Entity Name": item.entityName || "N/A",
+        })) || [];
 
       const inventorySheet = XLSX.utils.json_to_sheet(inventoryReportData);
-      XLSX.utils.book_append_sheet(workbook, inventorySheet, "Inventory Report");
+      XLSX.utils.book_append_sheet(
+        workbook,
+        inventorySheet,
+        "Inventory Report"
+      );
 
       // Stock Movements Report Sheet
-      const stockMovementsData = stockMovements?.map((movement) => ({
-        "Movement Type": movement.type || movement.movementType || "N/A",
-        "Product": movement.displayProductName || movement.productName || "N/A",
-        "Warehouse": movement.displayWarehouseName || movement.warehouseName || "N/A",
-        "Quantity": movement.quantity || 0,
-        "Reference Type": movement.referenceType || "N/A",
-        "Reference Number": movement.referenceNumber || "N/A",
-        "Date": movement.createdAt ? new Date(movement.createdAt).toLocaleDateString() : "N/A",
-        "Entity Type": movement.entityType || "N/A",
-        "Entity Name": movement.entityName || "N/A"
-      })) || [];
+      const stockMovementsData =
+        stockMovements?.map((movement) => ({
+          "Movement Type": movement.type || movement.movementType || "N/A",
+          Product: movement.displayProductName || movement.productName || "N/A",
+          Warehouse:
+            movement.displayWarehouseName || movement.warehouseName || "N/A",
+          Quantity: movement.quantity || 0,
+          "Reference Type": movement.referenceType || "N/A",
+          "Reference Number": movement.referenceNumber || "N/A",
+          Date: movement.createdAt
+            ? new Date(movement.createdAt).toLocaleDateString()
+            : "N/A",
+          "Entity Type": movement.entityType || "N/A",
+          "Entity Name": movement.entityName || "N/A",
+        })) || [];
 
       const stockMovementsSheet = XLSX.utils.json_to_sheet(stockMovementsData);
-      XLSX.utils.book_append_sheet(workbook, stockMovementsSheet, "Stock Movements");
+      XLSX.utils.book_append_sheet(
+        workbook,
+        stockMovementsSheet,
+        "Stock Movements"
+      );
 
       // Financial Summary Sheet
       if (financialMetrics) {
@@ -1282,35 +1448,39 @@ const ReportsModule = () => {
             "Inventory Value": financialMetrics.inventoryValue || 0,
           },
         ]);
-        XLSX.utils.book_append_sheet(workbook, financialSheet, "Financial Metrics");
+        XLSX.utils.book_append_sheet(
+          workbook,
+          financialSheet,
+          "Financial Metrics"
+        );
       }
 
       // Summary Sheet
       const summaryData = [
         {
-          "Metric": "Total Sales Orders",
-          "Value": salesOrders?.length || 0
+          Metric: "Total Sales Orders",
+          Value: salesOrders?.length || 0,
         },
         {
-          "Metric": "Total Purchase Orders", 
-          "Value": purchaseOrders?.length || 0
+          Metric: "Total Purchase Orders",
+          Value: purchaseOrders?.length || 0,
         },
         {
-          "Metric": "Total Purchase Requests",
-          "Value": purchaseRequests?.length || 0
+          Metric: "Total Purchase Requests",
+          Value: purchaseRequests?.length || 0,
         },
         {
-          "Metric": "Total Inventory Items",
-          "Value": inventory?.length || 0
+          Metric: "Total Inventory Items",
+          Value: inventory?.length || 0,
         },
         {
-          "Metric": "Total Stock Movements",
-          "Value": stockMovements?.length || 0
+          Metric: "Total Stock Movements",
+          Value: stockMovements?.length || 0,
         },
         {
-          "Metric": "Export Date",
-          "Value": new Date().toLocaleString()
-        }
+          Metric: "Export Date",
+          Value: new Date().toLocaleString(),
+        },
       ];
 
       const summarySheet = XLSX.utils.json_to_sheet(summaryData);
@@ -1345,7 +1515,7 @@ const ReportsModule = () => {
         purchaseOrders: purchaseOrders?.length || 0,
         purchaseRequests: purchaseRequests?.length || 0,
         inventory: inventory?.length || 0,
-        stockMovements: stockMovements?.length || 0
+        stockMovements: stockMovements?.length || 0,
       });
 
       const doc = new jsPDF();
@@ -1367,7 +1537,7 @@ const ReportsModule = () => {
         ["Total Purchase Requests", (purchaseRequests?.length || 0).toString()],
         ["Total Inventory Items", (inventory?.length || 0).toString()],
         ["Total Stock Movements", (stockMovements?.length || 0).toString()],
-        ["Export Date", new Date().toLocaleDateString()]
+        ["Export Date", new Date().toLocaleDateString()],
       ];
 
       autoTable(doc, {
@@ -1384,13 +1554,17 @@ const ReportsModule = () => {
       yPos += 10;
 
       if (salesOrders && salesOrders.length > 0) {
-        const salesTableData = salesOrders.slice(0, 10).map((order) => [
-          order.soNumber || order.number || "N/A",
-          order.customerName || order.entityName || "N/A",
-          order.orderDate ? new Date(order.orderDate).toLocaleDateString() : "N/A",
-          order.status || "N/A",
-          formatCurrency(order.totalAmount || order.total || 0),
-        ]);
+        const salesTableData = salesOrders
+          .slice(0, 10)
+          .map((order) => [
+            order.soNumber || order.number || "N/A",
+            order.customerName || order.entityName || "N/A",
+            order.orderDate
+              ? new Date(order.orderDate).toLocaleDateString()
+              : "N/A",
+            order.status || "N/A",
+            formatCurrency(order.totalAmount || order.total || 0),
+          ]);
 
         autoTable(doc, {
           startY: yPos,
@@ -1411,13 +1585,17 @@ const ReportsModule = () => {
       yPos += 10;
 
       if (purchaseOrders && purchaseOrders.length > 0) {
-        const purchaseTableData = purchaseOrders.slice(0, 10).map((order) => [
-          order.poNumber || order.number || "N/A",
-          order.supplierName || "N/A",
-          order.orderDate ? new Date(order.orderDate).toLocaleDateString() : "N/A",
-          order.status || "N/A",
-          formatCurrency(order.totalAmount || order.total || 0),
-        ]);
+        const purchaseTableData = purchaseOrders
+          .slice(0, 10)
+          .map((order) => [
+            order.poNumber || order.number || "N/A",
+            order.supplierName || "N/A",
+            order.orderDate
+              ? new Date(order.orderDate).toLocaleDateString()
+              : "N/A",
+            order.status || "N/A",
+            formatCurrency(order.totalAmount || order.total || 0),
+          ]);
 
         autoTable(doc, {
           startY: yPos,
@@ -1438,13 +1616,17 @@ const ReportsModule = () => {
       yPos += 10;
 
       if (purchaseRequests && purchaseRequests.length > 0) {
-        const prTableData = purchaseRequests.slice(0, 10).map((request) => [
-          request.prNumber || request.number || "N/A",
-          request.dapurName || request.entityName || "N/A",
-          request.requestDate ? new Date(request.requestDate).toLocaleDateString() : "N/A",
-          request.status || "N/A",
-          request.priority || "Normal",
-        ]);
+        const prTableData = purchaseRequests
+          .slice(0, 10)
+          .map((request) => [
+            request.prNumber || request.number || "N/A",
+            request.dapurName || request.entityName || "N/A",
+            request.requestDate
+              ? new Date(request.requestDate).toLocaleDateString()
+              : "N/A",
+            request.status || "N/A",
+            request.priority || "Normal",
+          ]);
 
         autoTable(doc, {
           startY: yPos,
@@ -1468,13 +1650,22 @@ const ReportsModule = () => {
         const metricsData = [
           ["Current Ratio", financialMetrics.currentRatio.toFixed(2)],
           ["Quick Ratio", financialMetrics.quickRatio.toFixed(2)],
-          ["Debt to Equity Ratio", financialMetrics.debtToEquityRatio.toFixed(2)],
+          [
+            "Debt to Equity Ratio",
+            financialMetrics.debtToEquityRatio.toFixed(2),
+          ],
           ["Return on Assets (%)", financialMetrics.returnOnAssets.toFixed(2)],
           ["Return on Equity (%)", financialMetrics.returnOnEquity.toFixed(2)],
           ["Total Revenue", formatCurrency(financialMetrics.totalRevenue || 0)],
-          ["Total Expenses", formatCurrency(financialMetrics.totalExpenses || 0)],
+          [
+            "Total Expenses",
+            formatCurrency(financialMetrics.totalExpenses || 0),
+          ],
           ["Net Profit", formatCurrency(financialMetrics.netProfit || 0)],
-          ["Profit Margin (%)", (financialMetrics.profitMargin || 0).toFixed(2)],
+          [
+            "Profit Margin (%)",
+            (financialMetrics.profitMargin || 0).toFixed(2),
+          ],
         ];
 
         autoTable(doc, {
@@ -1561,7 +1752,7 @@ const ReportsModule = () => {
               </CardTitle>
               {lastUpdated && (
                 <p className="text-sm text-muted-foreground mt-1">
-                  Last updated: {lastUpdated.toLocaleString('id-ID')}
+                  Last updated: {lastUpdated.toLocaleString("id-ID")}
                 </p>
               )}
             </div>
@@ -1582,7 +1773,9 @@ const ReportsModule = () => {
                 disabled={loading || refreshing}
                 size="sm"
               >
-                <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+                <RefreshCw
+                  className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+                />
                 {refreshing ? "Refreshing..." : "Refresh"}
               </Button>
             </div>
@@ -1731,7 +1924,68 @@ const ReportsModule = () => {
                 </Card>
               </div>
 
-       
+              {/* Financial Metrics Summary */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
+                  <CardContent className="py-4 px-5 flex flex-col gap-2">
+                    <div className="text-sm text-blue-600 font-medium">
+                      Total Revenue
+                    </div>
+                    <div className="text-xl font-bold text-blue-800">
+                      {formatCurrency(financialMetrics?.totalRevenue || 0)}
+                    </div>
+                    <div className="text-xs text-blue-500">
+                      <TrendingUp className="inline w-3 h-3 mr-1" />
+                      Current period
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-r from-red-50 to-red-100 border-red-200">
+                  <CardContent className="py-4 px-5 flex flex-col gap-2">
+                    <div className="text-sm text-red-600 font-medium">
+                      Total Expenses
+                    </div>
+                    <div className="text-xl font-bold text-red-800">
+                      {formatCurrency(financialMetrics?.totalExpenses || 0)}
+                    </div>
+                    <div className="text-xs text-red-500">
+                      <TrendingDown className="inline w-3 h-3 mr-1" />
+                      Current period
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200">
+                  <CardContent className="py-4 px-5 flex flex-col gap-2">
+                    <div className="text-sm text-green-600 font-medium">
+                      Net Profit
+                    </div>
+                    <div className="text-xl font-bold text-green-800">
+                      {formatCurrency(financialMetrics?.netProfit || 0)}
+                    </div>
+                    <div className="text-xs text-green-500">
+                      <DollarSign className="inline w-3 h-3 mr-1" />
+                      {(financialMetrics?.profitMargin || 0).toFixed(1)}% margin
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200">
+                  <CardContent className="py-4 px-5 flex flex-col gap-2">
+                    <div className="text-sm text-purple-600 font-medium">
+                      Inventory Value
+                    </div>
+                    <div className="text-xl font-bold text-purple-800">
+                      {formatCurrency(financialMetrics?.inventoryValue || 0)}
+                    </div>
+                    <div className="text-xs text-purple-500">
+                      <Package className="inline w-3 h-3 mr-1" />
+                      {inventory?.length || 0} items
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
 
               {/* Charts */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1750,10 +2004,15 @@ const ReportsModule = () => {
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="month" />
                           <YAxis
-                            tickFormatter={(v) => `Rp${(v / 1000000).toFixed(1)}M`}
+                            tickFormatter={(v) =>
+                              `Rp${(v / 1000000).toFixed(1)}M`
+                            }
                           />
-                          <Tooltip 
-                            formatter={(v: any) => [`Rp${v.toLocaleString()}`, '']}
+                          <Tooltip
+                            formatter={(v: any) => [
+                              `Rp${v.toLocaleString()}`,
+                              "",
+                            ]}
                             labelFormatter={(label) => `Month: ${label}`}
                           />
                           <Legend />
@@ -1888,9 +2147,7 @@ const ReportsModule = () => {
                           <div className="flex justify-between">
                             <span>Cash Flow</span>
                             <span className="font-medium">
-                              {formatCurrency(
-                                financialMetrics.cashFlow || 0
-                              )}
+                              {formatCurrency(financialMetrics.cashFlow || 0)}
                             </span>
                           </div>
                           <div className="border-t pt-2">
@@ -1977,10 +2234,15 @@ const ReportsModule = () => {
                             <CartesianGrid strokeDasharray="3 3" />
                             <XAxis dataKey="month" />
                             <YAxis
-                              tickFormatter={(v) => `Rp${(v / 1000000).toFixed(1)}M`}
+                              tickFormatter={(v) =>
+                                `Rp${(v / 1000000).toFixed(1)}M`
+                              }
                             />
-                            <Tooltip 
-                              formatter={(v: any) => [`Rp${v.toLocaleString()}`, '']}
+                            <Tooltip
+                              formatter={(v: any) => [
+                                `Rp${v.toLocaleString()}`,
+                                "",
+                              ]}
                               labelFormatter={(label) => `Month: ${label}`}
                             />
                             <Legend />
@@ -2044,40 +2306,42 @@ const ReportsModule = () => {
 
                 {salesData.length > 0 ? (
                   <ResponsiveContainer width="100%" height={300}>
-                    <BarChart 
+                    <BarChart
                       data={salesData}
                       margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="month" />
-                      <YAxis 
+                      <YAxis
                         yAxisId="left"
                         tickFormatter={(v) => `Rp${(v / 1000000).toFixed(1)}M`}
                       />
-                      <YAxis 
-                        yAxisId="right" 
+                      <YAxis
+                        yAxisId="right"
                         orientation="right"
                         tickFormatter={(v) => `${v}`}
                       />
-                      <Tooltip 
+                      <Tooltip
                         formatter={(value: any, name: string) => [
-                          name === 'total' ? `Rp${value.toLocaleString()}` : value,
-                          name === 'total' ? 'Total Sales' : 'Orders'
+                          name === "total"
+                            ? `Rp${value.toLocaleString()}`
+                            : value,
+                          name === "total" ? "Total Sales" : "Orders",
                         ]}
                         labelFormatter={(label) => `Month: ${label}`}
                       />
                       <Legend />
-                      <Bar 
+                      <Bar
                         yAxisId="left"
-                        dataKey="total" 
-                        fill="#3b82f6" 
-                        name="Total Sales" 
+                        dataKey="total"
+                        fill="#3b82f6"
+                        name="Total Sales"
                       />
-                      <Bar 
+                      <Bar
                         yAxisId="right"
-                        dataKey="orders" 
-                        fill="#10b981" 
-                        name="Orders" 
+                        dataKey="orders"
+                        fill="#10b981"
+                        name="Orders"
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -2105,40 +2369,44 @@ const ReportsModule = () => {
 
                 {purchaseData.length > 0 ? (
                   <ResponsiveContainer width="100%" height={300}>
-                    <BarChart 
+                    <BarChart
                       data={purchaseData}
                       margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="month" />
-                      <YAxis 
+                      <YAxis
                         yAxisId="left"
                         tickFormatter={(v) => `Rp${(v / 1000000).toFixed(1)}M`}
                       />
-                      <YAxis 
-                        yAxisId="right" 
+                      <YAxis
+                        yAxisId="right"
                         orientation="right"
                         tickFormatter={(v) => `${v}`}
                       />
-                      <Tooltip 
+                      <Tooltip
                         formatter={(value: any, name: string) => [
-                          name === 'total' ? `Rp${value.toLocaleString()}` : value,
-                          name === 'total' ? 'Total Purchase' : 'Purchase Requests'
+                          name === "total"
+                            ? `Rp${value.toLocaleString()}`
+                            : value,
+                          name === "total"
+                            ? "Total Purchase"
+                            : "Purchase Requests",
                         ]}
                         labelFormatter={(label) => `Month: ${label}`}
                       />
                       <Legend />
-                      <Bar 
+                      <Bar
                         yAxisId="left"
-                        dataKey="total" 
-                        fill="#f59e0b" 
-                        name="Total Purchase" 
+                        dataKey="total"
+                        fill="#f59e0b"
+                        name="Total Purchase"
                       />
-                      <Bar 
+                      <Bar
                         yAxisId="right"
-                        dataKey="pr" 
-                        fill="#ef4444" 
-                        name="Purchase Requests" 
+                        dataKey="pr"
+                        fill="#ef4444"
+                        name="Purchase Requests"
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -2170,7 +2438,12 @@ const ReportsModule = () => {
                       id="inventory-warehouse"
                       placeholder="Filter by warehouse..."
                       value={inventoryFilter.warehouse}
-                      onChange={(e) => setInventoryFilter(prev => ({ ...prev, warehouse: e.target.value }))}
+                      onChange={(e) =>
+                        setInventoryFilter((prev) => ({
+                          ...prev,
+                          warehouse: e.target.value,
+                        }))
+                      }
                     />
                   </div>
                   <div>
@@ -2179,14 +2452,24 @@ const ReportsModule = () => {
                       id="inventory-product"
                       placeholder="Filter by product..."
                       value={inventoryFilter.product}
-                      onChange={(e) => setInventoryFilter(prev => ({ ...prev, product: e.target.value }))}
+                      onChange={(e) =>
+                        setInventoryFilter((prev) => ({
+                          ...prev,
+                          product: e.target.value,
+                        }))
+                      }
                     />
                   </div>
                   <div>
                     <Label htmlFor="inventory-status">Status</Label>
                     <Select
                       value={inventoryFilter.status}
-                      onValueChange={(value) => setInventoryFilter(prev => ({ ...prev, status: value }))}
+                      onValueChange={(value) =>
+                        setInventoryFilter((prev) => ({
+                          ...prev,
+                          status: value,
+                        }))
+                      }
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Select status" />
@@ -2194,14 +2477,22 @@ const ReportsModule = () => {
                       <SelectContent>
                         <SelectItem value="all">All Status</SelectItem>
                         <SelectItem value="in-stock">In Stock</SelectItem>
-                        <SelectItem value="out-of-stock">Out of Stock</SelectItem>
+                        <SelectItem value="out-of-stock">
+                          Out of Stock
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="flex items-end">
                     <Button
                       variant="outline"
-                      onClick={() => setInventoryFilter({ warehouse: "", product: "", status: "all" })}
+                      onClick={() =>
+                        setInventoryFilter({
+                          warehouse: "",
+                          product: "",
+                          status: "all",
+                        })
+                      }
                       className="w-full"
                     >
                       Clear Filters
@@ -2374,7 +2665,12 @@ const ReportsModule = () => {
                       id="movement-warehouse"
                       placeholder="Filter by warehouse..."
                       value={movementFilter.warehouse}
-                      onChange={(e) => setMovementFilter(prev => ({ ...prev, warehouse: e.target.value }))}
+                      onChange={(e) =>
+                        setMovementFilter((prev) => ({
+                          ...prev,
+                          warehouse: e.target.value,
+                        }))
+                      }
                     />
                   </div>
                   <div>
@@ -2383,14 +2679,21 @@ const ReportsModule = () => {
                       id="movement-product"
                       placeholder="Filter by product..."
                       value={movementFilter.product}
-                      onChange={(e) => setMovementFilter(prev => ({ ...prev, product: e.target.value }))}
+                      onChange={(e) =>
+                        setMovementFilter((prev) => ({
+                          ...prev,
+                          product: e.target.value,
+                        }))
+                      }
                     />
                   </div>
                   <div>
                     <Label htmlFor="movement-type">Movement Type</Label>
                     <Select
                       value={movementFilter.type}
-                      onValueChange={(value) => setMovementFilter(prev => ({ ...prev, type: value }))}
+                      onValueChange={(value) =>
+                        setMovementFilter((prev) => ({ ...prev, type: value }))
+                      }
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Select type" />
@@ -2406,7 +2709,12 @@ const ReportsModule = () => {
                     <Label htmlFor="movement-reference">Reference Type</Label>
                     <Select
                       value={movementFilter.referenceType}
-                      onValueChange={(value) => setMovementFilter(prev => ({ ...prev, referenceType: value }))}
+                      onValueChange={(value) =>
+                        setMovementFilter((prev) => ({
+                          ...prev,
+                          referenceType: value,
+                        }))
+                      }
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Select reference" />
@@ -2422,7 +2730,14 @@ const ReportsModule = () => {
                   <div className="flex items-end">
                     <Button
                       variant="outline"
-                      onClick={() => setMovementFilter({ warehouse: "", product: "", type: "all", referenceType: "all" })}
+                      onClick={() =>
+                        setMovementFilter({
+                          warehouse: "",
+                          product: "",
+                          type: "all",
+                          referenceType: "all",
+                        })
+                      }
                       className="w-full"
                     >
                       Clear Filters

@@ -399,16 +399,16 @@ const SuperAdminDashboard: React.FC = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="pt-12 max-w-lg mx-auto">
-        <ProgressLoading
-          progress={50}
-          message="Loading Super Admin Dashboard..."
-        />
-      </div>
-    );
-  }
+  // if (loading) {
+  //   return (
+  //     <div className="pt-12 max-w-lg mx-auto">
+  //       <ProgressLoading
+  //         progress={50}
+  //         message="Loading Super Admin Dashboard..."
+  //       />
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="space-y-6 animate-fade-in">
