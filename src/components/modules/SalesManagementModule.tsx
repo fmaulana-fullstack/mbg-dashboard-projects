@@ -249,7 +249,7 @@ const SalesManagementModule = () => {
             soNumber: po.poNumber || po._id, // atau generate nomor SO
             orderDate: safeToISOString(po.orderDate || po.createdAt),
             deliveryDate: safeToISOString(po.expectedDate || po.createdAt),
-            status: "confirmed" as const, // atau mapping status sesuai kebutuhan
+            status: "approved" as const, // Map confirmed to approved
             items: po.items.map(item => ({
               productId: item.productId,
               productName: "",
@@ -279,7 +279,7 @@ const SalesManagementModule = () => {
           };
         });
 
-      setSalesOrders(soFromPO); // Tampilkan hasil mapping sebagai SO
+      setSalesOrders(soFromPO as SalesOrder[]); // Tampilkan hasil mapping sebagai SO
 
       setLoading(false);
     } catch (error) {
@@ -603,7 +603,7 @@ const SalesManagementModule = () => {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {filteredSalesOrders.filter(so => so.status === "confirmed" || so.status === "sent_to_dapur").length}
+                {filteredSalesOrders.filter(so => so.status === "approved" || so.status === "draft").length}
               </div>
               <p className="text-xs text-muted-foreground">
                 Requires attention
