@@ -60,7 +60,7 @@ import { getProducts } from "@/services/productService";
 import { Product } from "@/lib/db";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
 import { TableSkeleton } from "@/components/ui/loading";
-import { ProgressLoading } from "@/components/ui/loading";
+
 import { useAuth } from "@/contexts/AuthContext";
 
 // ============================================================================
@@ -316,14 +316,7 @@ const ManufacturingModule = () => {
   // RENDER
   // ============================================================================
 
-  if (loading) {
-    return (
-      <div className="p-6">
-        <ProgressLoading progress={progress} />
-        <TableSkeleton />
-      </div>
-    );
-  }
+
 
   if (error) {
     return (

@@ -56,7 +56,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
-import { TableSkeleton, ProgressLoading } from "@/components/ui/loading";
+import { TableSkeleton } from "@/components/ui/loading";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
@@ -1704,24 +1704,7 @@ const ReportsModule = () => {
   // RENDER
   // ============================================================================
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart className="h-5 w-5" />
-              Reports & Analytics
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ProgressLoading progress={progress} message="Loading reports..." />
-            <TableSkeleton rows={5} columns={4} />
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  
 
   if (error) {
     return (
@@ -1733,7 +1716,7 @@ const ReportsModule = () => {
           </h3>
           <p className="text-muted-foreground mb-4">{error}</p>
           <Button onClick={loadData} disabled={loading}>
-            {loading ? <ProgressLoading progress={progress} /> : "Try Again"}
+            {loading ? "Loading..." : "Try Again"}
           </Button>
         </CardContent>
       </Card>

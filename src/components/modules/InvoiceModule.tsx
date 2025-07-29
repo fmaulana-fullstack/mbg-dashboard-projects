@@ -60,7 +60,7 @@ import { getKoperasiById } from "@/services/koperasiService";
 import { getPurchaseOrders } from "@/services/purchaseOrderService";
 import { usePrinterSettings } from "@/hooks/usePrinterSettings";
 import { getProducts } from "@/services/productService";
-import { ProgressLoading } from "@/components/ui/loading";
+
 import { TableSkeleton } from "@/components/ui/loading";
 import { LoadingSpinner } from "@/components/ui/loading";
 
@@ -607,15 +607,9 @@ const InvoiceModule = () => {
           </div>
         )}
 
-        <CardContent>
+                <CardContent>
           {loading.main ? (
-            <>
-              <ProgressLoading
-                progress={progress}
-                message="Loading invoices..."
-              />
-              <TableSkeleton rows={5} columns={6} />
-            </>
+            <TableSkeleton rows={5} columns={6} />
           ) : (
             <div className="space-y-4">
               {filteredInvoices.map((invoice) => (

@@ -22,7 +22,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
-import { ProgressLoading } from "@/components/ui/loading";
+
 
 interface SupplierStats {
   totalOrders: number;
@@ -353,9 +353,7 @@ const SupplierDashboard: React.FC = () => {
     }
   };
 
-  if (loading) {
-    return <ProgressLoading progress={0} />;
-  }
+
 
   return (
     <div className="space-y-6">

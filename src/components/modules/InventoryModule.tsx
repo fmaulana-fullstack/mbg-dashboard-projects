@@ -340,23 +340,7 @@ const InventoryModule = () => {
   // RENDER
   // ============================================================================
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Package className="h-5 w-5" />
-              Inventory Management
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <TableSkeleton rows={5} columns={6} />
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+
 
   if (error) {
     return (

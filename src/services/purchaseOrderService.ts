@@ -153,6 +153,19 @@ export async function sendToKoperasi(poId: string, koperasiEntityId: string): Pr
   }
 }
 
+export async function approveAndSendToKoperasi(poId: string, koperasiEntityId: string): Promise<any> {
+  try {
+    const response = await api.post<any>(`/purchaseOrders/${poId}/approve-and-send-to-koperasi`, { koperasiEntityId });
+    return response;
+  } catch (error) {
+    console.error('Error approving and sending PO to koperasi:', error);
+    if (error instanceof Error) {
+      throw error;
+    }
+    throw new Error('Failed to approve and send PO to koperasi. Please try again.');
+  }
+}
+
 export async function markPOAsReceived(poId: string): Promise<any> {
   try {
     const response = await api.post<any>(`/purchaseOrders/${poId}/mark-as-received`, {});

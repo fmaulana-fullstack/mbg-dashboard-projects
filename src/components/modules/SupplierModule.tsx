@@ -197,9 +197,7 @@ const SupplierModule = () => {
     }
   };
 
-  if (loading) {
-    return <TableSkeleton />;
-  }
+
 
   if (error) {
     return (

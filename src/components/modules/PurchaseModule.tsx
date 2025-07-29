@@ -57,6 +57,7 @@ import {
   receiveBySupplier,
   autoConvertPOtoSO,
   sendToKoperasi,
+  approveAndSendToKoperasi,
   generateAPFromPO,
   markPOAsReceived,
 } from "@/services/purchaseOrderService";
@@ -82,7 +83,7 @@ import { getKoperasis } from "@/services/koperasiService";
 import { getWarehouses } from "@/services/warehouseService";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
 import { TableSkeleton } from "@/components/ui/loading";
-import { ProgressLoading } from "@/components/ui/loading";
+
 import {
   Product,
   Supplier,
@@ -708,27 +709,7 @@ const PurchaseModule = () => {
   // RENDER
   // ============================================================================
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShoppingCart className="h-5 w-5" />
-              Purchase Management
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ProgressLoading
-              progress={progress}
-              message="Loading purchase data..."
-            />
-            <TableSkeleton rows={5} columns={6} />
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  
 
   if (error) {
     return (
@@ -775,14 +756,19 @@ const PurchaseModule = () => {
                     <Plus className="h-4 w-4 mr-2" />
                     New PR
                   </Button>
-                  <Button onClick={handleCreatePO} variant="outline" size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    New PO
-                  </Button>
-                  <Button onClick={handleCreateGRN} variant="outline" size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    New GRN
-                  </Button>
+                  {/* Ahli gizi dapur tidak bisa membuat PO dan GRN */}
+                  {!(user?.role === "ahligizi" && user?.entityType === "dapur") && (
+                    <>
+                      <Button onClick={handleCreatePO} variant="outline" size="sm">
+                        <Plus className="h-4 w-4 mr-2" />
+                        New PO
+                      </Button>
+                      <Button onClick={handleCreateGRN} variant="outline" size="sm">
+                        <Plus className="h-4 w-4 mr-2" />
+                        New GRN
+                      </Button>
+                    </>
+                  )}
                 </>
               )}
             </div>
@@ -810,7 +796,8 @@ const PurchaseModule = () => {
               ? "My Purchase Orders"
               : "Purchase Orders"}
           </TabsTrigger>
-          {user?.entityType !== "supplier" && (
+          {/* Ahli gizi dapur tidak bisa melihat tab GRN */}
+          {user?.entityType !== "supplier" && !(user?.role === "ahligizi" && user?.entityType === "dapur") && (
             <TabsTrigger value="grn" className="flex items-center gap-2">
               <Package className="h-4 w-4" />
               Goods Receipt Notes
@@ -902,6 +889,13 @@ const PurchaseModule = () => {
                         Requested By
                       </th>
                       <th className="px-3 py-2 border text-left">Items</th>
+                      {/* Ahli gizi dapur melihat Buy Price dan Total */}
+                      {user?.role === "ahligizi" && user?.entityType === "dapur" && (
+                        <>
+                          <th className="px-3 py-2 border text-left">Buy Price</th>
+                          <th className="px-3 py-2 border text-left">Total</th>
+                        </>
+                      )}
                       <th className="px-3 py-2 border text-left">Status</th>
                       <th className="px-3 py-2 border text-left">Created</th>
                       <th className="px-3 py-2 border text-left">Actions</th>
@@ -935,6 +929,25 @@ const PurchaseModule = () => {
                             {pr.items?.length || 0} items
                           </div>
                         </td>
+                        {/* Ahli gizi dapur melihat Buy Price dan Total */}
+                        {user?.role === "ahligizi" && user?.entityType === "dapur" && (
+                          <>
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm font-semibold text-green-600">
+                                Rp {pr.items?.reduce((total: number, item: any) => {
+                                  return total + (item.buyPrice || 0);
+                                }, 0).toLocaleString() || "0"}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm font-semibold text-blue-600">
+                                Rp {pr.items?.reduce((total: number, item: any) => {
+                                  return total + ((item.quantity || 0) * (item.buyPrice || 0));
+                                }, 0).toLocaleString() || "0"}
+                              </div>
+                            </td>
+                          </>
+                        )}
                         <td className="px-3 py-2 border">
                           <Badge variant={getStatusBadgeVariant(pr.status)}>
                             {pr.status}
@@ -1338,7 +1351,13 @@ const PurchaseModule = () => {
                           PO Number
                         </th>
                         <th className="px-3 py-2 border text-left">Dapur</th>
-                        <th className="px-3 py-2 border text-left">Total</th>
+                        {/* Dapur akunting melihat Buy Price dan Total */}
+                        {user?.role === "akunting" && user?.entityType === "dapur" && (
+                          <>
+                            <th className="px-3 py-2 border text-left">Buy Price</th>
+                            <th className="px-3 py-2 border text-left">Total</th>
+                          </>
+                        )}
                         <th className="px-3 py-2 border text-left">Status</th>
                         <th className="px-3 py-2 border text-left">Created</th>
                         <th className="px-3 py-2 border text-left">Actions</th>
@@ -1361,11 +1380,30 @@ const PurchaseModule = () => {
                                 "Unknown Dapur"}
                             </div>
                           </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">
-                              Rp {po.total?.toLocaleString() || 0}
-                            </div>
-                          </td>
+                          {/* Dapur akunting melihat Buy Price dan Total */}
+                          {user?.role === "akunting" && user?.entityType === "dapur" && (
+                            <>
+                              <td className="px-3 py-2 border">
+                                <div className="text-sm font-semibold text-green-600">
+                                  Rp {po.items?.reduce((total: number, item: any) => {
+                                    return total + (item.unitPrice || 0);
+                                  }, 0).toLocaleString() || "0"}
+                                </div>
+                              </td>
+                              <td className="px-3 py-2 border">
+                                <div className="text-sm font-semibold text-blue-600">
+                                  Rp {po.total?.toLocaleString() || 0}
+                                </div>
+                              </td>
+                            </>
+                          )}
+                          {!(user?.role === "akunting" && user?.entityType === "dapur") && (
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm">
+                                Rp {po.total?.toLocaleString() || 0}
+                              </div>
+                            </td>
+                          )}
                           <td className="px-3 py-2 border">
                             <Badge variant={getStatusBadgeVariant(po.status)}>
                               {po.status}
@@ -1397,6 +1435,62 @@ const PurchaseModule = () => {
                                     <Settings className="mr-1 h-3 w-3" /> Status
                                   </Button>
                                 )}
+                              {/* Approve & Send to Koperasi button for Dapur Akunting */}
+                              {user?.role === "akunting" &&
+                                user?.entityType === "dapur" &&
+                                po.status === "draft" && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={async () => {
+                                      try {
+                                        // Get koperasi entityId from PO targetEntityId or find from dapurs
+                                        let koperasiEntityId =
+                                          po.targetEntityId;
+                                        if (!koperasiEntityId) {
+                                          // Find koperasi entityId from dapur's koperasiId
+                                          const userDapur = dapurs.find(
+                                            (d) => d._id === po.entityId
+                                          );
+                                          if (userDapur?.koperasiId) {
+                                            koperasiEntityId =
+                                              userDapur.koperasiId;
+                                          } else {
+                                            // Fallback to first available koperasi
+                                            const firstKoperasi = dapurs.find(
+                                              (d) => d.entityType === "koperasi"
+                                            );
+                                            koperasiEntityId =
+                                              firstKoperasi?._id ||
+                                              "686235a899d4ce4bde701ee3";
+                                          }
+                                        }
+
+                                        await approveAndSendToKoperasi(
+                                          po._id,
+                                          koperasiEntityId
+                                        );
+                                        toast({
+                                          title: "Success",
+                                          description:
+                                            "PO approved and sent to Koperasi, SO created automatically.",
+                                        });
+                                        loadData(); // refresh list
+                                      } catch (err: any) {
+                                        toast({
+                                          title: "Error",
+                                          description:
+                                            err.message ||
+                                            "Failed to approve and send PO to Koperasi.",
+                                          variant: "destructive",
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    Approve & Send to Koperasi
+                                  </Button>
+                                )}
+
                               {/* Send to Koperasi button for Dapur Akunting */}
                               {user?.role === "akunting" &&
                                 user?.entityType === "dapur" &&
@@ -1945,58 +2039,7 @@ const PurchaseRequestForm = ({
   onSubmit,
   onClose,
 }: any) => {
-  // Helper function to get supplier names for a product
-  const getProductSupplierNames = (productId: string) => {
-    const product = products.find((p: any) => p._id === productId);
-    if (!product || !product.supplierIds || product.supplierIds.length === 0) {
-      return [];
-    }
 
-    // Debug logging
-    console.log(
-      "PurchaseRequestForm - getProductSupplierNames: Product found:",
-      product.name
-    );
-    console.log(
-      "PurchaseRequestForm - getProductSupplierNames: Supplier IDs:",
-      product.supplierIds
-    );
-    console.log(
-      "PurchaseRequestForm - getProductSupplierNames: Available suppliers:",
-      suppliers?.length || 0
-    );
-
-    // Check if suppliers data is available
-    if (!suppliers || suppliers.length === 0) {
-      console.warn(
-        "PurchaseRequestForm - getProductSupplierNames: No suppliers data available"
-      );
-      return product.supplierIds.map(
-        (id) => `Supplier ${id.substring(0, 8)}...`
-      );
-    }
-
-    return product.supplierIds.map((supplierId: string) => {
-      const supplier = suppliers.find((s: any) => s._id === supplierId);
-      console.log(
-        "PurchaseRequestForm - getProductSupplierNames: Looking for supplier ID:",
-        supplierId
-      );
-      console.log(
-        "PurchaseRequestForm - getProductSupplierNames: Supplier found:",
-        supplier?.name || "NOT FOUND"
-      );
-
-      if (!supplier) {
-        console.warn(
-          `PurchaseRequestForm - getProductSupplierNames: Supplier not found for ID: ${supplierId}`
-        );
-        return `Supplier ${supplierId.substring(0, 8)}...`;
-      }
-
-      return supplier.name;
-    });
-  };
   const { user } = useAuth();
 
   // Debug logging
@@ -2021,10 +2064,19 @@ const PurchaseRequestForm = ({
 
   const INITIAL_FORM_DATA = {
     dapurId: item?.dapurId || lockedDapurId || "",
+    supplierId: item?.supplierId || "",
     requiredDate: item?.requiredDate
       ? new Date(item.requiredDate).toISOString().split("T")[0]
       : "",
-    items: item?.items || [{ productId: "", quantity: 0, unit: "", notes: "" }],
+    items: item?.items || [{ 
+      productId: "", 
+      quantity: 0, 
+      unit: "", 
+      notes: "",
+      // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
+      ...((user?.role === "ahligizi" && user?.entityType === "dapur") || 
+          (user?.role === "akunting" && user?.entityType === "koperasi")) && { buyPrice: 0 }
+    }],
     notes: item?.notes || "",
     status: item?.status || "draft",
   };
@@ -2075,11 +2127,20 @@ const PurchaseRequestForm = ({
     if (item) {
       setFormData({
         dapurId: item.dapurId || lockedDapurId || "",
+        supplierId: item.supplierId || "",
         requiredDate: item.requiredDate
           ? new Date(item.requiredDate).toISOString().split("T")[0]
           : "",
         items: item.items || [
-          { productId: "", quantity: 0, unit: "", notes: "" },
+          { 
+            productId: "", 
+            quantity: 0, 
+            unit: "", 
+            notes: "",
+            // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
+            ...((user?.role === "ahligizi" && user?.entityType === "dapur") || 
+                (user?.role === "akunting" && user?.entityType === "koperasi")) && { buyPrice: 0 }
+          },
         ],
         notes: item.notes || "",
         status: item.status || "draft",
@@ -2106,7 +2167,15 @@ const PurchaseRequestForm = ({
       ...prev,
       items: [
         ...prev.items,
-        { productId: "", quantity: 0, unit: "", notes: "" },
+        { 
+          productId: "", 
+          quantity: 0, 
+          unit: "", 
+          notes: "",
+          // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
+          ...((user?.role === "ahligizi" && user?.entityType === "dapur") || 
+              (user?.role === "akunting" && user?.entityType === "koperasi")) && { buyPrice: 0 }
+        },
       ],
     }));
   };
@@ -2128,8 +2197,16 @@ const PurchaseRequestForm = ({
           // Auto-fill unit when product is selected
           if (field === "productId" && value) {
             const selectedProduct = products.find((p: any) => p._id === value);
-            if (selectedProduct && selectedProduct.unit) {
-              updatedItem.unit = selectedProduct.unit;
+            if (selectedProduct) {
+              if (selectedProduct.unit) {
+                updatedItem.unit = selectedProduct.unit;
+              }
+              // Auto-fill buyPrice untuk ahli gizi dapur dan koperasi akunting
+              if (((user?.role === "ahligizi" && user?.entityType === "dapur") ||
+                   (user?.role === "akunting" && user?.entityType === "koperasi")) && 
+                  selectedProduct.unitPrice) {
+                updatedItem.buyPrice = selectedProduct.unitPrice;
+              }
             }
           }
 
@@ -2188,6 +2265,31 @@ const PurchaseRequestForm = ({
             </Select>
           )}
         </div>
+        
+        {/* Supplier input moved below dapur for koperasi akunting */}
+        {user?.role === "akunting" && user?.entityType === "koperasi" && (
+          <div>
+            <Label>Supplier *</Label>
+            <Select
+              value={formData.supplierId || ""}
+              onValueChange={(value) =>
+                setFormData((prev) => ({ ...prev, supplierId: value }))
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select supplier" />
+              </SelectTrigger>
+              <SelectContent>
+                {suppliers.map((supplier: any) => (
+                  <SelectItem key={supplier._id} value={supplier._id || ""}>
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        
         <div>
           <Label>Required Date *</Label>
           <Input
@@ -2234,7 +2336,12 @@ const PurchaseRequestForm = ({
         <div className="space-y-3">
           {formData.items.map((item: any, index: number) => {
             return (
-              <div key={index} className="grid grid-cols-6 gap-2 items-end">
+              <div key={index} className={`grid gap-2 items-end ${
+                (user?.role === "ahligizi" && user?.entityType === "dapur") ||
+                (user?.role === "akunting" && user?.entityType === "koperasi")
+                  ? "grid-cols-7" 
+                  : "grid-cols-5"
+              }`}>
                 <div>
                   <Label>Product</Label>
                   <Select
@@ -2275,6 +2382,32 @@ const PurchaseRequestForm = ({
                   />
                 </div>
 
+                {/* Ahli gizi dapur dan koperasi akunting melihat Buy Price dan Total */}
+                {((user?.role === "ahligizi" && user?.entityType === "dapur") ||
+                  (user?.role === "akunting" && user?.entityType === "koperasi")) && (
+                  <>
+                    <div>
+                      <Label>Buy Price</Label>
+                      <Input
+                        type="number"
+                        value={item.buyPrice || 0}
+                        onChange={(e) => updateItem(index, "buyPrice", parseFloat(e.target.value) || 0)}
+                        placeholder="0"
+                      />
+                    </div>
+                    <div>
+                      <Label>Total</Label>
+                      <Input
+                        type="number"
+                        value={((item.quantity || 0) * (item.buyPrice || 0)).toFixed(2)}
+                        readOnly
+                        className="bg-muted"
+                        placeholder="0"
+                      />
+                    </div>
+                  </>
+                )}
+
                 <div>
                   <Label>Notes</Label>
                   <Input
@@ -2283,52 +2416,7 @@ const PurchaseRequestForm = ({
                   />
                 </div>
 
-                <div>
-                  <Label>Suppliers</Label>
-                  <div className="min-h-[40px] p-2 border rounded-md bg-gray-50">
-                    {item.productId ? (
-                      (() => {
-                        const supplierNames = getProductSupplierNames(
-                          item.productId
-                        );
-                        console.log(
-                          "PurchaseRequestForm: Rendering suppliers for product:",
-                          item.productId
-                        );
-                        console.log(
-                          "PurchaseRequestForm: Supplier names:",
-                          supplierNames
-                        );
-                        if (supplierNames.length > 0) {
-                          return (
-                            <div className="flex flex-wrap gap-1">
-                              {supplierNames.map((name, idx) => (
-                                <Badge
-                                  key={idx}
-                                  variant="outline"
-                                  className="text-xs max-w-full"
-                                >
-                                  <span className="truncate block" title={name}>
-                                    {name}
-                                  </span>
-                                </Badge>
-                              ))}
-                            </div>
-                          );
-                        }
-                        return (
-                          <span className="text-xs text-gray-400">
-                            No suppliers
-                          </span>
-                        );
-                      })()
-                    ) : (
-                      <span className="text-xs text-gray-400">
-                        Select product first
-                      </span>
-                    )}
-                  </div>
-                </div>
+
 
                 <Button
                   type="button"
@@ -2353,6 +2441,42 @@ const PurchaseRequestForm = ({
           }
         />
       </div>
+
+      {/* Summary untuk ahli gizi dapur dan koperasi akunting */}
+      {((user?.role === "ahligizi" && user?.entityType === "dapur") ||
+        (user?.role === "akunting" && user?.entityType === "koperasi")) && (
+        <div className="bg-gray-50 p-4 rounded-lg">
+          <h3 className="text-lg font-semibold mb-2">Summary</h3>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <Label className="text-sm text-gray-600">Total Buy Price</Label>
+              <div className="text-lg font-semibold text-green-600">
+                Rp {formData.items
+                  .reduce((total: number, item: any) => {
+                    return total + ((item.quantity || 0) * (item.buyPrice || 0));
+                  }, 0)
+                  .toLocaleString()}
+              </div>
+            </div>
+            <div>
+              <Label className="text-sm text-gray-600">Total Items</Label>
+              <div className="text-xl font-bold text-blue-600">
+                {formData.items.filter((item: any) => item.productId).length} items
+              </div>
+            </div>
+            <div>
+              <Label className="text-sm text-gray-600">Total Amount</Label>
+              <div className="text-xl font-bold text-green-600">
+                Rp {formData.items
+                  .reduce((total: number, item: any) => {
+                    return total + ((item.quantity || 0) * (item.buyPrice || 0));
+                  }, 0)
+                  .toLocaleString()}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex space-x-2">
         <Button type="submit" className="flex-1">
@@ -2382,60 +2506,10 @@ const PurchaseOrderForm = ({
   onSubmit,
   onClose,
 }: any) => {
-  // Helper function to get supplier names for a product
-  const getProductSupplierNames = (productId: string) => {
-    const product = products.find((p: any) => p._id === productId);
-    if (!product || !product.supplierIds || product.supplierIds.length === 0) {
-      return [];
-    }
-
-    // Debug logging
-    console.log(
-      "PurchaseOrderForm - getProductSupplierNames: Product found:",
-      product.name
-    );
-    console.log(
-      "PurchaseOrderForm - getProductSupplierNames: Supplier IDs:",
-      product.supplierIds
-    );
-    console.log(
-      "PurchaseOrderForm - getProductSupplierNames: Available suppliers:",
-      suppliers?.length || 0
-    );
-
-    // Check if suppliers data is available
-    if (!suppliers || suppliers.length === 0) {
-      console.warn(
-        "PurchaseOrderForm - getProductSupplierNames: No suppliers data available"
-      );
-      return product.supplierIds.map(
-        (id) => `Supplier ${id.substring(0, 8)}...`
-      );
-    }
-
-    return product.supplierIds.map((supplierId: string) => {
-      const supplier = suppliers.find((s: any) => s._id === supplierId);
-      console.log(
-        "PurchaseOrderForm - getProductSupplierNames: Looking for supplier ID:",
-        supplierId
-      );
-      console.log(
-        "PurchaseOrderForm - getProductSupplierNames: Supplier found:",
-        supplier?.name || "NOT FOUND"
-      );
-
-      if (!supplier) {
-        console.warn(
-          `PurchaseOrderForm - getProductSupplierNames: Supplier not found for ID: ${supplierId}`
-        );
-        return `Supplier ${supplierId.substring(0, 8)}...`;
-      }
-
-      return supplier.name;
-    });
-  };
-  const { toast } = useToast();
   const { user } = useAuth();
+  // Helper function to get supplier names for a product
+
+  const { toast } = useToast();
 
   // Debug logging
 
@@ -3055,7 +3129,7 @@ const PurchaseOrderForm = ({
           />
         </div>
         <div>
-          <Label>Expected Date *</Label>
+                      <Label>Delivery Date *</Label>
           <Input
             type="date"
             value={formData.expectedDate}
@@ -3198,7 +3272,13 @@ const PurchaseOrderForm = ({
             return (
               <div
                 key={index}
-                className={`grid gap-2 items-end ${!isDapurUser ? "grid-cols-8" : "grid-cols-6"}`}
+                className={`grid gap-2 items-end ${
+                  !isDapurUser 
+                    ? "grid-cols-7" 
+                    : user?.role === "akunting" && user?.entityType === "dapur"
+                    ? "grid-cols-7"
+                    : "grid-cols-5"
+                }`}
               >
                 <div>
                   <Label>Product *</Label>
@@ -3240,68 +3320,7 @@ const PurchaseOrderForm = ({
                   />
                 </div>
 
-                <div>
-                  <Label>Supplier</Label>
-                  <div className="min-h-[40px] p-2 border rounded-md bg-gray-50">
-                    {item.supplierName ? (
-                      <div className="flex items-center">
-                        <Badge
-                          variant="secondary"
-                          className="text-sm max-w-full"
-                        >
-                          <span
-                            className="truncate block"
-                            title={item.supplierName}
-                          >
-                            {item.supplierName}
-                          </span>
-                        </Badge>
-                      </div>
-                    ) : item.productId ? (
-                      // Show available suppliers from product
-                      (() => {
-                        const product = products.find(
-                          (p: any) => p._id === item.productId
-                        );
-                        if (
-                          product &&
-                          product.supplierNames &&
-                          product.supplierNames.length > 0
-                        ) {
-                          return (
-                            <div className="flex flex-wrap gap-1">
-                              {product.supplierNames.map(
-                                (name: string, idx: number) => (
-                                  <Badge
-                                    key={idx}
-                                    variant="outline"
-                                    className="text-sm max-w-full"
-                                  >
-                                    <span
-                                      className="truncate block"
-                                      title={name}
-                                    >
-                                      {name}
-                                    </span>
-                                  </Badge>
-                                )
-                              )}
-                            </div>
-                          );
-                        }
-                        return (
-                          <span className="text-sm text-gray-400">
-                            No suppliers
-                          </span>
-                        );
-                      })()
-                    ) : (
-                      <span className="text-sm text-gray-400">
-                        Select product first
-                      </span>
-                    )}
-                  </div>
-                </div>
+
 
                 {!isDapurUser && (
                   <>
@@ -3331,6 +3350,39 @@ const PurchaseOrderForm = ({
                         }
                         readOnly
                         className="bg-muted"
+                      />
+                    </div>
+                  </>
+                )}
+
+                {/* Dapur akunting melihat Buy Price dan Total */}
+                {user?.role === "akunting" && user?.entityType === "dapur" && (
+                  <>
+                    <div>
+                      <Label>Buy Price</Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={item.unitPrice || 0}
+                        onChange={(e) =>
+                          updateItem(
+                            index,
+                            "unitPrice",
+                            parseFloat(e.target.value) || 0
+                          )
+                        }
+                        placeholder="0"
+                      />
+                    </div>
+
+                    <div>
+                      <Label>Total</Label>
+                      <Input
+                        type="number"
+                        value={((item.quantity || 0) * (item.unitPrice || 0)).toFixed(2)}
+                        readOnly
+                        className="bg-muted"
+                        placeholder="0"
                       />
                     </div>
                   </>
@@ -3430,14 +3482,43 @@ const PurchaseOrderForm = ({
           </div>
         </div>
       ) : (
-        // Simple summary for dapur users - just show total items
+        // Summary for dapur users
         <div className="text-right">
-          <div>
-            <Label>Total Items</Label>
-            <div className="text-xl font-bold text-green-600">
-              {formData.items.length} items
+          {user?.role === "akunting" && user?.entityType === "dapur" ? (
+            // Enhanced summary for dapur akunting
+            <div className="grid grid-cols-3 gap-4 text-right">
+              <div>
+                <Label>Total Buy Price</Label>
+                <div className="text-lg font-semibold text-green-600">
+                  Rp {formData.items.reduce((total: number, item: any) => {
+                    return total + (item.unitPrice || 0);
+                  }, 0).toLocaleString()}
+                </div>
+              </div>
+              <div>
+                <Label>Total Items</Label>
+                <div className="text-lg font-semibold">
+                  {formData.items.length} items
+                </div>
+              </div>
+              <div>
+                <Label>Total Amount</Label>
+                <div className="text-xl font-bold text-blue-600">
+                  Rp {formData.items.reduce((total: number, item: any) => {
+                    return total + ((item.quantity || 0) * (item.unitPrice || 0));
+                  }, 0).toLocaleString()}
+                </div>
+              </div>
             </div>
-          </div>
+          ) : (
+            // Simple summary for other dapur users
+            <div>
+              <Label>Total Items</Label>
+              <div className="text-xl font-bold text-green-600">
+                {formData.items.length} items
+              </div>
+            </div>
+          )}
         </div>
       )}
 

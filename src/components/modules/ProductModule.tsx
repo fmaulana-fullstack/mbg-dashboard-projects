@@ -29,13 +29,12 @@ import {
   updateProduct,
   deleteProduct,
 } from "@/services/productService";
-import { getSuppliers } from "@/services/supplierService";
+
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
 import { TableSkeleton } from "@/components/ui/loading";
 import { Product, Supplier } from "@/lib/db";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
-import { ProgressLoading } from "@/components/ui/loading";
-import { LoadingSpinner } from "@/components/ui/loading";
+
 import { useAuth } from "@/contexts/AuthContext";
 
 // ============================================================================
@@ -48,7 +47,7 @@ const ProductModuleContent = () => {
   // ============================================================================
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -95,9 +94,8 @@ const ProductModuleContent = () => {
         setLoading(true);
         setProgress(30);
         setError(null);
-        const [productsData, suppliersData] = await Promise.all([
+        const [productsData] = await Promise.all([
           getProducts(),
-          getSuppliers(),
         ]);
 
         // Validate and set products data
@@ -172,29 +170,7 @@ const ProductModuleContent = () => {
           throw new Error("Invalid products data format received from server");
         }
 
-        // Validate and set suppliers data
-        if (Array.isArray(suppliersData)) {
-          // Debug logging untuk supplier data
-          console.log(
-            "ProductModule: Suppliers loaded:",
-            suppliersData?.length || 0
-          );
-          console.log(
-            "ProductModule: Sample suppliers:",
-            suppliersData?.slice(0, 3)
-          );
 
-          // Log detail struktur supplier pertama
-
-          setSuppliers(suppliersData);
-        } else {
-          console.error(
-            "ProductModule: Invalid suppliers data format:",
-            suppliersData
-          );
-          setSuppliers([]);
-          // Don't throw error for suppliers, just log warning
-        }
         setProgress(70);
       }, "Loading products...");
       setProgress(100);
@@ -207,7 +183,6 @@ const ProductModuleContent = () => {
           : "Failed to load data. Please try again.";
       setError(errorMessage);
       setProducts([]);
-      setSuppliers([]);
     } finally {
       setLoading(false);
       setTimeout(() => setProgress(0), 500);
@@ -257,12 +232,7 @@ const ProductModuleContent = () => {
           typeof product.minimumStock === "number"
             ? product.minimumStock.toString()
             : "",
-        supplierIds:
-          user?.entityType === "supplier" && user?.entityId
-            ? [user.entityId]
-            : Array.isArray(product.supplierIds)
-              ? product.supplierIds
-              : [],
+        supplierIds: [],
         isActive: Boolean(product.isActive),
       });
 
@@ -319,10 +289,7 @@ const ProductModuleContent = () => {
       unitPrice: "",
       sellingPrice: "",
       minimumStock: "",
-      supplierIds:
-        user?.entityType === "supplier" && user?.entityId
-          ? [user.entityId]
-          : [],
+      supplierIds: [],
       isActive: true,
     });
     setEditingProduct(null);
@@ -332,55 +299,7 @@ const ProductModuleContent = () => {
     setNewUnitInput("");
   };
 
-  // Helper function to get supplier names from supplierIds
-  const getSupplierNames = (supplierIds: string[]) => {
-    if (!supplierIds || supplierIds.length === 0) return [];
 
-    // Debug logging untuk supplier lookup
-    console.log(
-      "ProductModule - getSupplierNames: Input supplierIds:",
-      supplierIds
-    );
-    console.log(
-      "ProductModule - getSupplierNames: Available suppliers:",
-      suppliers?.length || 0
-    );
-    console.log(
-      "ProductModule - getSupplierNames: Sample suppliers:",
-      suppliers?.slice(0, 3)
-    );
-
-    return supplierIds.map((id) => {
-      console.log(
-        "ProductModule - getSupplierNames: Looking for supplier ID:",
-        id
-      );
-      const supplier = suppliers.find((s) => s._id === id);
-      console.log(
-        "ProductModule - getSupplierNames: Found supplier:",
-        supplier
-      );
-
-      if (supplier) {
-        // Coba berbagai kemungkinan field name
-        const supplierName =
-          supplier.name ||
-          supplier.entityName ||
-          supplier.code ||
-          `Supplier ${id.substring(0, 8)}...`;
-        console.log(
-          "ProductModule - getSupplierNames: Supplier name resolved:",
-          supplierName
-        );
-        return supplierName;
-      } else {
-        console.log(
-          "ProductModule - getSupplierNames: Supplier not found, using fallback"
-        );
-        return `Supplier ${id.substring(0, 8)}...`;
-      }
-    });
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -447,18 +366,8 @@ const ProductModuleContent = () => {
 
       await withModuleLoading(
         async () => {
-          // Auto-set supplier ID for supplier users
-          let finalFormData = { ...formData };
-          if (user?.entityType === "supplier" && user?.entityId) {
-            finalFormData.supplierIds = [user.entityId];
-            console.log(
-              "ProductModule: Auto-setting supplier ID for supplier user:",
-              user.entityId
-            );
-          }
-
           const productData = {
-            ...finalFormData,
+            ...formData,
             unitPrice,
             sellingPrice,
             minimumStock,
@@ -592,27 +501,7 @@ const ProductModuleContent = () => {
   // RENDER
   // ============================================================================
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Package className="h-5 w-5" />
-              Products
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ProgressLoading
-              progress={progress}
-              message="Loading products..."
-            />
-            <TableSkeleton rows={5} columns={6} />
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  
 
   if (error) {
     return (
@@ -622,7 +511,7 @@ const ProductModuleContent = () => {
           <h3 className="text-lg font-semibold mb-2">Error loading products</h3>
           <p className="text-muted-foreground mb-4">{error}</p>
           <Button onClick={loadData} variant="outline" disabled={loading}>
-            {loading ? <LoadingSpinner size="sm" /> : "Try Again"}
+            {loading ? "Loading..." : "Try Again"}
           </Button>
         </CardContent>
       </Card>
@@ -704,11 +593,11 @@ const ProductModuleContent = () => {
                   <th className="px-3 py-2 border text-left">Category</th>
                   <th className="px-3 py-2 border text-left">Unit</th>
                   <th className="px-3 py-2 border text-left">Buy Price</th>
-                  <th className="px-3 py-2 border text-left">Sell Price</th>
-                  <th className="px-3 py-2 border text-left">Min Stock</th>
-                  {user?.entityType !== "supplier" && (
-                    <th className="px-3 py-2 border text-left">Suppliers</th>
+                  {/* Ahli gizi dapur tidak melihat Sell Price */}
+                  {!(user?.role === "ahligizi" && user?.entityType === "dapur") && (
+                    <th className="px-3 py-2 border text-left">Sell Price</th>
                   )}
+                  <th className="px-3 py-2 border text-left">Min Stock</th>
                   {/* <th className="px-3 py-2 border text-left">Koperasi</th> */}
                   <th className="px-3 py-2 border text-left">Status</th>
                   <th className="px-3 py-2 border text-left">Created</th>
@@ -746,14 +635,17 @@ const ProductModuleContent = () => {
                             : "0"}
                         </div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="font-semibold text-blue-600">
-                          Rp{" "}
-                          {typeof product.sellingPrice === "number"
-                            ? product.sellingPrice.toLocaleString()
-                            : "0"}
-                        </div>
-                      </td>
+                      {/* Ahli gizi dapur tidak melihat Sell Price */}
+                      {!(user?.role === "ahligizi" && user?.entityType === "dapur") && (
+                        <td className="px-3 py-2 border">
+                          <div className="font-semibold text-blue-600">
+                            Rp{" "}
+                            {typeof product.sellingPrice === "number"
+                              ? product.sellingPrice.toLocaleString()
+                              : "0"}
+                          </div>
+                        </td>
+                      )}
                       <td className="px-3 py-2 border">
                         <div className="text-sm">
                           {typeof product.minimumStock === "number"
@@ -761,52 +653,6 @@ const ProductModuleContent = () => {
                             : "0"}
                         </div>
                       </td>
-                      {user?.entityType !== "supplier" && (
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
-                            {(() => {
-                              // Debug logging untuk product supplier data
-                              console.log(
-                                "ProductModule - Table rendering: Product:",
-                                product.name
-                              );
-                              console.log(
-                                "ProductModule - Table rendering: Product supplierIds:",
-                                product.supplierIds
-                              );
-
-                              const supplierNames = getSupplierNames(
-                                product.supplierIds || []
-                              );
-                              console.log(
-                                "ProductModule - Table rendering: Resolved supplier names:",
-                                supplierNames
-                              );
-
-                              if (supplierNames.length === 0) {
-                                return (
-                                  <span className="text-xs text-gray-400">
-                                    No suppliers
-                                  </span>
-                                );
-                              }
-                              return (
-                                <div className="flex flex-wrap gap-1">
-                                  {supplierNames.map((name, index) => (
-                                    <Badge
-                                      key={index}
-                                      variant="outline"
-                                      className="text-xs"
-                                    >
-                                      {name}
-                                    </Badge>
-                                  ))}
-                                </div>
-                              );
-                            })()}
-                          </div>
-                        </td>
-                      )}
                       {/* <td className="px-3 py-2 border">
                         <div className="text-sm">
                           {product.koperasiName ? (
@@ -1159,96 +1005,7 @@ const ProductModuleContent = () => {
                 />
               </div>
 
-              {user?.entityType !== "supplier" && (
-                <div className="md:col-span-2">
-                  <Label htmlFor="suppliers">Suppliers</Label>
-                  <Select
-                    value=""
-                    onValueChange={(value) => {
-                      if (value && !formData.supplierIds.includes(value)) {
-                        setFormData({
-                          ...formData,
-                          supplierIds: [...formData.supplierIds, value],
-                        });
-                      }
-                    }}
-                    disabled={loading}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select suppliers" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {suppliers.map((supplier) => (
-                        <SelectItem
-                          key={supplier._id}
-                          value={supplier._id!}
-                          disabled={formData.supplierIds.includes(
-                            supplier._id!
-                          )}
-                        >
-                          {supplier.name ||
-                            supplier.entityName ||
-                            supplier.code ||
-                            `Supplier ${supplier._id?.substring(0, 8)}...`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
 
-                  {/* Display selected suppliers */}
-                  {formData.supplierIds.length > 0 && (
-                    <div className="mt-2 space-y-2">
-                      <Label className="text-sm font-medium">
-                        Selected Suppliers:
-                      </Label>
-                      <div className="flex flex-wrap gap-2">
-                        {formData.supplierIds.map((supplierId) => {
-                          const supplier = suppliers.find(
-                            (s) => s._id === supplierId
-                          );
-                          const supplierName = supplier
-                            ? supplier.name ||
-                              supplier.entityName ||
-                              supplier.code ||
-                              `Supplier ${supplierId.substring(0, 8)}...`
-                            : `Supplier ${supplierId.substring(0, 8)}...`;
-
-                          return (
-                            <Badge
-                              key={supplierId}
-                              variant="secondary"
-                              className="flex items-center gap-1"
-                            >
-                              {supplierName}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setFormData({
-                                    ...formData,
-                                    supplierIds: formData.supplierIds.filter(
-                                      (id) => id !== supplierId
-                                    ),
-                                  });
-                                }}
-                                className="ml-1 text-xs hover:text-destructive"
-                                disabled={loading}
-                              >
-                                ×
-                              </button>
-                            </Badge>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {suppliers.length === 0 && (
-                    <p className="text-sm text-muted-foreground mt-2">
-                      No suppliers available. Please add suppliers first.
-                    </p>
-                  )}
-                </div>
-              )}
 
               {user?.entityType === "supplier" && (
                 <div className="md:col-span-2">

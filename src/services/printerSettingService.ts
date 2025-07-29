@@ -1293,7 +1293,6 @@ class PrinterSettingService {
         
         <!-- Footer -->
         <div style="margin-top: 30px; padding-top: 15px; border-top: 1px solid #eee; text-align: center; color: #999; font-size: 11px;">
-          <p style="margin: 0;">Generated on ${new Date().toLocaleString()}</p>
           <p style="margin: 5px 0 0 0;">Page 1 of 1</p>
         </div>
       </div>
@@ -1471,7 +1470,7 @@ class PrinterSettingService {
       </div>
       
       <div class="footer">
-        <p>Generated on ${new Date().toLocaleString()}</p>
+        <!-- Date header removed -->
       </div>
     `;
   }
@@ -1570,7 +1569,7 @@ class PrinterSettingService {
         
         <!-- Footer -->
         <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee; text-align: center; color: #999; font-size: 12px;">
-          <p style="margin: 0;">Generated on ${new Date().toLocaleString()}</p>
+          <!-- Date header removed -->
         </div>
       </div>
     `;
@@ -1638,7 +1637,7 @@ class PrinterSettingService {
       </div>
       
       <div class="footer">
-        <p>Generated on ${new Date().toLocaleString()}</p>
+        <!-- Date header removed -->
       </div>
     `;
   }
@@ -1844,7 +1843,7 @@ class PrinterSettingService {
       </table>
       
       <div class="footer">
-        <p>Generated on ${new Date().toLocaleString()}</p>
+        <!-- Date header removed -->
       </div>
     `;
   }
@@ -1879,7 +1878,7 @@ class PrinterSettingService {
       </table>
       
       <div class="footer">
-        <p>Generated on ${new Date().toLocaleString()}</p>
+        <!-- Date header removed -->
       </div>
     `;
   }
@@ -1904,7 +1903,7 @@ class PrinterSettingService {
       ${data.content || ''}
       
       <div class="footer">
-        <p>Generated on ${new Date().toLocaleString()}</p>
+        <!-- Date header removed -->
       </div>
     `;
   }

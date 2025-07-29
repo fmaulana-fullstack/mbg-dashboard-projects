@@ -315,24 +315,6 @@ const CustomerOrderModule = () => {
     setDetailDialogOpen(true);
   };
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              Customer Management
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <TableSkeleton rows={5} columns={8} />
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   if (error) {
     return (
       <Card className="text-center py-8">

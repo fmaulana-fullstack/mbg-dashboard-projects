@@ -59,7 +59,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
-import { ProgressLoading } from "@/components/ui/loading";
+
 
 interface AhliGiziStats {
   totalMenuPlans: number;
@@ -542,9 +542,7 @@ const AhliGiziDashboard: React.FC = () => {
     }).format(amount);
   };
 
-  if (loading) {
-    return <ProgressLoading progress={100} />;
-  }
+
 
   return (
     <div className="space-y-6">

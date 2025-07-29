@@ -134,23 +134,7 @@ const DapurModule = () => {
   // RENDER
   // ============================================================================
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ChefHat className="h-5 w-5" />
-              Dapur Dashboard
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <TableSkeleton rows={5} columns={4} />
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+
 
   if (error) {
     return (

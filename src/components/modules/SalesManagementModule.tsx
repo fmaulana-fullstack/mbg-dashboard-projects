@@ -40,6 +40,11 @@ import {
   DollarSign,
   Clock,
   CheckCircle,
+  ShoppingCart,
+  Receipt,
+  CreditCard,
+  Download,
+  Send,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getProducts } from "@/services/productService";
@@ -48,37 +53,38 @@ import { getDapurs } from "@/services/dapurService";
 import { getKoperasis } from "@/services/koperasiService";
 import { getSuppliers } from "@/services/supplierService";
 import { getPurchaseOrders } from "@/services/purchaseOrderService";
+import { getSalesOrders, generateInvoiceFromSO } from "@/services/salesOrderService";
+import { getInvoices, markInvoiceAsPaid } from "@/services/invoiceService";
+import { getAllARAPData, updateARAPStatus } from "@/services/arapService";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePrinterSettings } from "@/hooks/usePrinterSettings";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
 import { TableSkeleton } from "@/components/ui/loading";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 
-// Mock data for sales orders - replace with actual API calls
-interface SalesOrder {
-  _id: string;
-  soNumber: string;
-  targetEntityId: string;
-  targetEntityType: string;
-  targetEntityName: string;
-  orderDate: string;
-  deliveryDate: string;
-  status: 'draft' | 'confirmed' | 'sent_to_dapur' | 'received_by_dapur' | 'completed' | 'cancelled';
-  items: SalesOrderItem[];
-  subtotal: number;
-  tax: number;
-  total: number;
-  deliveryAddress: string;
-  notes: string;
-  createdAt: string;
-  updatedAt: string;
-  createdBy: string;
-  isActive: boolean;
+// Import types from services
+import type { SalesOrder as ServiceSalesOrder } from "@/services/salesOrderService";
+import type { Invoice as ServiceInvoice } from "@/services/invoiceService";
+import type { ARAPItem } from "@/services/arapService";
+
+// Local interface extensions
+interface SalesOrder extends ServiceSalesOrder {
   sourcePOId?: string;
   sentToDapurAt?: string;
   receivedByDapurAt?: string;
+  convertedToInvoiceId?: string;
+}
+
+interface Invoice extends ServiceInvoice {
   statusHistory: StatusHistory[];
-  entityId?: string; // Added for koperasi
+}
+
+interface ARAPRecord extends ARAPItem {
+  entityType: string;
+  updatedAt: string;
+  createdBy: string;
+  statusHistory: StatusHistory[];
+  paymentDate?: string;
 }
 
 interface SalesOrderItem {
@@ -102,6 +108,8 @@ const SalesManagementModule = () => {
   const { user } = useAuth();
   const [salesOrders, setSalesOrders] = useState<SalesOrder[]>([]);
   const [filteredSalesOrders, setFilteredSalesOrders] = useState<SalesOrder[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [filteredInvoices, setFilteredInvoices] = useState<Invoice[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [sekolahList, setSekolahList] = useState<any[]>([]);
   const [dapurList, setDapurList] = useState<any[]>([]);
@@ -109,10 +117,14 @@ const SalesManagementModule = () => {
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<SalesOrder | null>(null);
-  const [activeTab, setActiveTab] = useState("orders");
+  const [activeTab, setActiveTab] = useState("sales-orders");
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [statusItemEditing, setStatusItemEditing] = useState<SalesOrder | null>(null);
   const [newStatus, setNewStatus] = useState("");
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [paymentItem, setPaymentItem] = useState<Invoice | ARAPRecord | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState<number>(0);
+  const [paymentNotes, setPaymentNotes] = useState("");
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
@@ -172,13 +184,15 @@ const SalesManagementModule = () => {
       setError(null);
 
       // Load all required data
-      const [productsData, sekolahData, dapurData, koperasiData, suppliersData, purchaseOrders] = await Promise.all([
+      const [productsData, sekolahData, dapurData, koperasiData, suppliersData, purchaseOrders, salesOrdersData, invoicesData] = await Promise.all([
         getProducts(),
         getSekolahs(),
         getDapurs(),
         getKoperasis(),
         getSuppliers(),
         getPurchaseOrders(), // Ambil PO dari backend
+        getSalesOrders(), // Ambil SO dari backend
+        getInvoices(), // Ambil invoices dari backend
       ]);
 
       setProducts(productsData);
@@ -186,6 +200,8 @@ const SalesManagementModule = () => {
       setDapurList(dapurData);
       setKoperasiList(koperasiData);
       setSuppliers(suppliersData);
+      setSalesOrders((salesOrdersData || []) as SalesOrder[]);
+      setInvoices((invoicesData || []) as Invoice[]);
 
       // Debug logging for suppliers
       console.log('SalesManagementModule: Suppliers loaded:', suppliersData?.length || 0);
@@ -434,6 +450,51 @@ const SalesManagementModule = () => {
     setDetailDialogOpen(true);
   };
 
+  // Invoice handlers
+  const handleViewInvoiceDetails = (invoice: Invoice) => {
+    setSelectedItem(invoice as any);
+    setDetailDialogOpen(true);
+  };
+
+  const handleMarkInvoiceAsPaid = async (invoice: Invoice) => {
+    try {
+      await withModuleLoading(async () => {
+        await markInvoiceAsPaid(invoice._id);
+        toast({
+          title: "Success",
+          description: "Invoice marked as paid successfully.",
+        });
+        loadData(); // Reload data
+      }, "Marking invoice as paid...");
+    } catch (error) {
+      console.error("Error marking invoice as paid:", error);
+      toast({
+        title: "Error",
+        description: "Failed to mark invoice as paid. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePrintInvoice = async (invoice: Invoice) => {
+    try {
+      await printDocument('invoice', {
+        ...invoice,
+        entityName: user?.entityName || 'MBG System',
+        customerName: invoice.targetEntityName,
+      });
+    } catch (error) {
+      console.error('Error printing invoice:', error);
+      toast({
+        title: "Error",
+        description: "Failed to print invoice. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "draft":
@@ -468,9 +529,7 @@ const SalesManagementModule = () => {
     });
   };
 
-  if (loading) {
-    return <TableSkeleton />;
-  }
+
 
   if (error) {
     return (
@@ -570,9 +629,23 @@ const SalesManagementModule = () => {
 
         {/* Main Content */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="sales-orders" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              Sales Orders
+            </TabsTrigger>
+            <TabsTrigger value="invoices" className="flex items-center gap-2">
+              <Receipt className="h-4 w-4" />
+              Invoices
+            </TabsTrigger>
+            <TabsTrigger value="sales-request" className="flex items-center gap-2">
+              <ShoppingCart className="h-4 w-4" />
+              Sales Request
+            </TabsTrigger>
+          </TabsList>
 
           {/* Sales Orders Tab */}
-          <TabsContent value="orders" className="space-y-4">
+          <TabsContent value="sales-orders" className="space-y-4">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -714,74 +787,203 @@ const SalesManagementModule = () => {
             </Card>
           </TabsContent>
 
-          {/* Analytics Tab */}
-          <TabsContent value="analytics" className="space-y-4">
+          {/* Invoices Tab */}
+          <TabsContent value="invoices" className="space-y-4">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5" />
-                  Sales Analytics
+                  <Receipt className="h-5 w-5" />
+                  Invoices
                 </CardTitle>
                 <CardDescription>
-                  Sales performance and insights
+                  Manage invoices generated from sales orders
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <h3 className="text-lg font-semibold mb-4">Sales by Status</h3>
-                    <div className="space-y-3">
-                      {['draft', 'confirmed', 'sent_to_dapur', 'received_by_dapur', 'completed', 'cancelled'].map(status => {
-                        const count = filteredSalesOrders.filter(so => so.status === status).length;
-                        const percentage = filteredSalesOrders.length > 0 ? (count / filteredSalesOrders.length) * 100 : 0;
-                        return (
-                          <div key={status} className="flex items-center justify-between">
-                            <span className="capitalize">{status.replace(/_/g, ' ')}</span>
-                            <div className="flex items-center gap-2">
-                              <div className="w-20 bg-gray-200 rounded-full h-2">
-                                <div 
-                                  className="bg-primary h-2 rounded-full" 
-                                  style={{ width: `${percentage}%` }}
-                                ></div>
-                              </div>
-                              <span className="text-sm font-medium">{count}</span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                <div className="flex justify-between items-center mb-4">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Search Invoice Number..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="w-48"
+                    />
                   </div>
+                </div>
 
-                  <div>
-                    <h3 className="text-lg font-semibold mb-4">Revenue Summary</h3>
-                    <div className="space-y-3">
-                      <div className="flex justify-between">
-                        <span>Total Revenue</span>
-                        <span className="font-medium">
-                          {formatCurrency(filteredSalesOrders.reduce((sum, so) => sum + so.total, 0))}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Average Order Value</span>
-                        <span className="font-medium">
-                          {formatCurrency(
-                            filteredSalesOrders.length > 0 
-                              ? filteredSalesOrders.reduce((sum, so) => sum + so.total, 0) / filteredSalesOrders.length 
-                              : 0
-                          )}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Completed Orders</span>
-                        <span className="font-medium">
-                          {formatCurrency(
-                            filteredSalesOrders
-                              .filter(so => so.status === "completed")
-                              .reduce((sum, so) => sum + so.total, 0)
-                          )}
-                        </span>
-                      </div>
-                    </div>
+                {loading ? (
+                  <TableSkeleton />
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-muted/50">
+                        <tr>
+                          <th className="p-3 text-left font-medium">Invoice Number</th>
+                          <th className="p-3 text-left font-medium">Customer</th>
+                          <th className="p-3 text-left font-medium">Invoice Date</th>
+                          <th className="p-3 text-left font-medium">Due Date</th>
+                          <th className="p-3 text-left font-medium">Total Amount</th>
+                          <th className="p-3 text-left font-medium">Status</th>
+                          <th className="p-3 text-left font-medium">Created</th>
+                          <th className="p-3 text-left font-medium">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredInvoices.map((invoice) => (
+                          <tr key={invoice._id} className="border-t">
+                            <td className="p-3">
+                              <div className="font-medium">{invoice.invoiceNumber}</div>
+                            </td>
+                            <td className="p-3">
+                              <div className="font-medium">{invoice.targetEntityName}</div>
+                              <div className="text-sm text-muted-foreground">
+                                {invoice.targetEntityType}
+                              </div>
+                            </td>
+                            <td className="p-3">{formatDate(invoice.invoiceDate)}</td>
+                            <td className="p-3">{formatDate(invoice.dueDate)}</td>
+                            <td className="p-3">
+                              <div className="font-medium">{formatCurrency(invoice.total)}</div>
+                            </td>
+                            <td className="p-3">
+                              <Badge className={getStatusColor(invoice.status)}>
+                                {invoice.status.replace(/_/g, ' ')}
+                              </Badge>
+                            </td>
+                            <td className="p-3">{formatDate(invoice.createdAt)}</td>
+                            <td className="p-3">
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleViewInvoiceDetails(invoice)}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                {invoice.status === 'sent' && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleMarkInvoiceAsPaid(invoice)}
+                                  >
+                                    <CreditCard className="h-4 w-4" />
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handlePrintInvoice(invoice)}
+                                >
+                                  <Printer className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+
+
+          {/* Sales Request Tab */}
+          <TabsContent value="sales-request" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ShoppingCart className="h-5 w-5" />
+                  Sales Request
+                </CardTitle>
+                <CardDescription>
+                  Receive and manage PO from dapur akunting
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex justify-between items-center mb-4">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Search PO Number..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="w-48"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-md border">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-muted/50">
+                        <tr>
+                          <th className="p-3 text-left font-medium">PO Number</th>
+                          <th className="p-3 text-left font-medium">From Dapur</th>
+                          <th className="p-3 text-left font-medium">Order Date</th>
+                          <th className="p-3 text-left font-medium">Delivery Date</th>
+                          <th className="p-3 text-left font-medium">Total Amount</th>
+                          <th className="p-3 text-left font-medium">Status</th>
+                          <th className="p-3 text-left font-medium">Created</th>
+                          <th className="p-3 text-left font-medium">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {/* Filter POs from dapur akunting */}
+                        {filteredSalesOrders
+                          .filter((item) => item.sourcePOId) // Only show POs that have been converted to SO
+                          .map((item) => (
+                          <tr key={item._id} className="border-t">
+                            <td className="p-3">
+                              <div className="font-medium">{item.sourcePOId}</div>
+                            </td>
+                            <td className="p-3">
+                              <div className="font-medium">{item.targetEntityName}</div>
+                              <div className="text-sm text-muted-foreground">
+                                {item.targetEntityType}
+                              </div>
+                            </td>
+                            <td className="p-3">{formatDate(item.orderDate)}</td>
+                            <td className="p-3">{formatDate(item.deliveryDate)}</td>
+                            <td className="p-3">
+                              <div className="font-medium">{formatCurrency(item.total)}</div>
+                            </td>
+                            <td className="p-3">
+                              <Badge className={getStatusColor(item.status)}>
+                                {item.status.replace(/_/g, ' ')}
+                              </Badge>
+                            </td>
+                            <td className="p-3">{formatDate(item.createdAt)}</td>
+                            <td className="p-3">
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleViewDetails(item)}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handlePrintItem(item)}
+                                >
+                                  <Printer className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleOpenStatusDialog(item)}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </CardContent>
@@ -825,6 +1027,8 @@ const SalesManagementModule = () => {
             </form>
           </DialogContent>
         </Dialog>
+
+
 
         {/* Detail Dialog */}
         <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
@@ -931,36 +1135,7 @@ const SalesOrderForm = ({
 }: any) => {
   
   // Helper function to get supplier names for a product
-  const getProductSupplierNames = (productId: string) => {
-    const product = products.find((p: any) => p._id === productId);
-    if (!product || !product.supplierIds || product.supplierIds.length === 0) {
-      return [];
-    }
-    
-    // Debug logging
-    console.log('SalesOrderForm - getProductSupplierNames: Product found:', product.name);
-    console.log('SalesOrderForm - getProductSupplierNames: Supplier IDs:', product.supplierIds);
-    console.log('SalesOrderForm - getProductSupplierNames: Available suppliers:', suppliers?.length || 0);
-    
-    // Check if suppliers data is available
-    if (!suppliers || suppliers.length === 0) {
-      console.warn('SalesOrderForm - getProductSupplierNames: No suppliers data available');
-      return product.supplierIds.map(id => `Supplier ${id.substring(0, 8)}...`);
-    }
-    
-    return product.supplierIds.map((supplierId: string) => {
-      const supplier = suppliers.find((s: any) => s._id === supplierId);
-      console.log('SalesOrderForm - getProductSupplierNames: Looking for supplier ID:', supplierId);
-      console.log('SalesOrderForm - getProductSupplierNames: Supplier found:', supplier?.name || 'NOT FOUND');
-      
-      if (!supplier) {
-        console.warn(`SalesOrderForm - getProductSupplierNames: Supplier not found for ID: ${supplierId}`);
-        return `Supplier ${supplierId.substring(0, 8)}...`;
-      }
-      
-      return supplier.name;
-    });
-  };
+
   const [formData, setFormData] = useState({
     targetEntityId: item?.targetEntityId || "",
     targetEntityType: item?.targetEntityType || "sekolah",
@@ -1136,7 +1311,7 @@ const SalesOrderForm = ({
         </div>
         <div className="space-y-4">
           {formData.items.map((item: any, index: number) => (
-            <div key={index} className="grid grid-cols-7 gap-4 p-4 border rounded-lg">
+            <div key={index} className="grid grid-cols-6 gap-4 p-4 border rounded-lg">
               <div>
                 <Label>Product</Label>
                 <Select
@@ -1185,36 +1360,7 @@ const SalesOrderForm = ({
                 />
               </div>
 
-              <div>
-                <Label>Suppliers</Label>
-                <div className="min-h-[40px] p-2 border rounded-md bg-gray-50">
-                  {item.productId ? (
-                    (() => {
-                      const supplierNames = getProductSupplierNames(item.productId);
-                      console.log('SalesOrderForm: Rendering suppliers for product:', item.productId);
-                      console.log('SalesOrderForm: Supplier names:', supplierNames);
-                      if (supplierNames.length > 0) {
-                        return (
-                          <div className="flex flex-wrap gap-1">
-                            {supplierNames.map((name, idx) => (
-                              <Badge key={idx} variant="outline" className="text-xs max-w-full">
-                                <span className="truncate block" title={name}>
-                                  {name}
-                                </span>
-                              </Badge>
-                            ))}
-                          </div>
-                        );
-                      }
-                      return (
-                        <span className="text-xs text-gray-400">No suppliers</span>
-                      );
-                    })()
-                  ) : (
-                    <span className="text-xs text-gray-400">Select product first</span>
-                  )}
-                </div>
-              </div>
+
 
               <div>
                 <Label>Total Price</Label>

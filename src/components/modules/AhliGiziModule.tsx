@@ -52,7 +52,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
 import { TableSkeleton } from "@/components/ui/loading";
-import { ProgressLoading } from "@/components/ui/loading";
+
 
 // ============================================================================
 // TYPES
@@ -523,9 +523,7 @@ const AhliGiziModule: React.FC = () => {
   // RENDER
   // ============================================================================
 
-  if (loading) {
-    return <ProgressLoading progress={progress} message="Loading Ahli Gizi data..." />;
-  }
+
 
   if (error) {
     return (

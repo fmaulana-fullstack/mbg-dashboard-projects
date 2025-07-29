@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { useGlobalLoading } from '@/contexts/GlobalLoadingContext';
@@ -9,11 +9,32 @@ import { useGlobalLoading } from '@/contexts/GlobalLoadingContext';
 
 export const GlobalLoadingOverlay: React.FC = () => {
   const { state } = useGlobalLoading();
+  const [isVisible, setIsVisible] = useState(state.isLoading);
+  const [fadeOut, setFadeOut] = useState(false);
 
-  if (!state.isLoading) return null;
+  useEffect(() => {
+    if (state.isLoading) {
+      setIsVisible(true);
+      setFadeOut(false);
+    } else if (isVisible) {
+      setFadeOut(true);
+      const timeout = setTimeout(() => {
+        setIsVisible(false);
+        setFadeOut(false);
+      }, 300); // durasi fade-out
+      return () => clearTimeout(timeout);
+    }
+  }, [state.isLoading]);
+
+  if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/80 backdrop-blur-sm">
+    <div
+      className={cn(
+        'fixed inset-0 z-[9999] flex items-center justify-center bg-background/80 backdrop-blur-sm transition-opacity duration-300',
+        fadeOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      )}
+    >
       <div className="flex flex-col items-center gap-4 p-8 bg-card border rounded-lg shadow-lg max-w-sm mx-4">
         {/* Loading Icon */}
         <div className="relative">
@@ -22,7 +43,6 @@ export const GlobalLoadingOverlay: React.FC = () => {
           ) : (
             <Loader2 className="w-12 h-12 text-primary animate-spin" />
           )}
-          
           {/* Progress Indicator */}
           {state.progress !== undefined && state.progress > 0 && (
             <div className="absolute inset-0 flex items-center justify-center">
@@ -44,7 +64,7 @@ export const GlobalLoadingOverlay: React.FC = () => {
         {/* Progress Bar - Always show when loading */}
         <div className="w-full max-w-xs">
           <div className="w-full bg-muted rounded-full h-2">
-            <div 
+            <div
               className="bg-primary h-2 rounded-full transition-all duration-300 ease-out"
               style={{ width: `${state.progress || 0}%` }}
             />
