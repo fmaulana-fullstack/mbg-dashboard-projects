@@ -629,15 +629,11 @@ const SalesManagementModule = () => {
 
         {/* Main Content */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="sales-orders" className="flex items-center gap-2">
               <FileText className="h-4 w-4" />
               Sales Orders
             </TabsTrigger>
-            {/* <TabsTrigger value="invoices" className="flex items-center gap-2">
-              <Receipt className="h-4 w-4" />
-              Invoices
-            </TabsTrigger> */}
             <TabsTrigger value="sales-request" className="flex items-center gap-2">
               <ShoppingCart className="h-4 w-4" />
               Sales Request
