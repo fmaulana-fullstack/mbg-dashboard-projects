@@ -80,6 +80,8 @@ interface SalesOrder extends ServiceSalesOrder {
   sentToDapurAt?: string;
   receivedByDapurAt?: string;
   convertedToInvoiceId?: string;
+  supplierId?: string;
+  supplierName?: string;
 }
 
 interface Invoice extends ServiceInvoice {
@@ -439,6 +441,60 @@ const SalesManagementModule = () => {
     setIsFormOpen(true);
   };
 
+  const handleEditPurchaseRequest = (pr: any) => {
+    console.log("handleEditPurchaseRequest called with:", pr);
+    
+    try {
+      // Convert PR to SO format for editing
+      const soFromPR: SalesOrder = {
+        _id: pr._id,
+        soNumber: pr.prNumber,
+        orderDate: pr.requestDate,
+        deliveryDate: pr.requiredDate,
+        status: pr.status,
+        items: pr.items?.map((item: any) => ({
+          productId: item.productId,
+          productName: item.productName,
+          quantity: item.quantity,
+          unit: item.unit,
+          unitPrice: item.buyPrice || 0,
+          totalPrice: (item.buyPrice || 0) * item.quantity,
+          deliveredQuantity: 0,
+        })) || [],
+        subtotal: pr.items?.reduce((sum: number, item: any) => sum + (item.buyPrice || 0) * item.quantity, 0) || 0,
+        tax: 0,
+        total: pr.items?.reduce((sum: number, item: any) => sum + (item.buyPrice || 0) * item.quantity, 0) || 0,
+        deliveryAddress: pr.deliveryAddress || "",
+        notes: pr.notes || "",
+        entityId: pr.entityId,
+        entityType: pr.entityType,
+        entityName: pr.entityName,
+        targetEntityId: pr.targetEntityId || pr.entityId,
+        targetEntityType: pr.targetEntityType || pr.entityType,
+        targetEntityName: pr.targetEntityName || pr.entityName,
+        createdAt: pr.createdAt,
+        updatedAt: pr.updatedAt,
+        createdBy: pr.createdBy,
+        isActive: pr.isActive,
+        statusHistory: pr.statusHistory || [],
+      };
+      
+      console.log("Converted SO from PR:", soFromPR);
+      
+      setEditingItem(soFromPR);
+      setIsFormOpen(true);
+      
+      console.log("Modal should be open now. isFormOpen:", true);
+    } catch (error) {
+      console.error("Error in handleEditPurchaseRequest:", error);
+      toast({
+        title: "Error",
+        description: "Failed to open edit modal. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleDeleteItem = async (item: SalesOrder) => {
     try {
       await withLoading(async () => {
@@ -469,22 +525,51 @@ const SalesManagementModule = () => {
           };
 
           if (editingItem) {
-            // Mock update - replace with actual API call
-            setSalesOrders((prev) =>
-              prev.map((so) =>
-                so._id === editingItem._id
-                  ? {
-                      ...so,
-                      ...dataToSubmit,
-                      updatedAt: new Date().toISOString(),
-                    }
-                  : so
-              )
-            );
-            toast({
-              title: "Success",
-              description: "Sales order updated successfully.",
-            });
+            // Check if this is a Purchase Request (has prNumber) or Sales Order
+            if (editingItem.soNumber && editingItem.soNumber.startsWith('PR-')) {
+              // Update Purchase Request
+              setPurchaseRequests((prev) =>
+                prev.map((pr) =>
+                  pr._id === editingItem._id
+                    ? {
+                        ...pr,
+                        requestDate: dataToSubmit.orderDate,
+                        requiredDate: dataToSubmit.deliveryDate,
+                        items: dataToSubmit.items.map((item: any) => ({
+                          productId: item.productId,
+                          productName: item.productName,
+                          quantity: item.quantity,
+                          unit: item.unit,
+                          buyPrice: item.unitPrice,
+                        })),
+                        notes: dataToSubmit.notes,
+                        updatedAt: new Date().toISOString(),
+                      }
+                    : pr
+                )
+              );
+              toast({
+                title: "Success",
+                description: "Purchase request updated successfully.",
+              });
+            } else {
+              // Update Sales Order
+              setSalesOrders((prev) =>
+                prev.map((so) =>
+                  so._id === editingItem._id
+                    ? {
+                        ...so,
+                        ...dataToSubmit,
+                        updatedAt: new Date().toISOString(),
+                      }
+                    : so
+                )
+              );
+              toast({
+                title: "Success",
+                description: "Sales order updated successfully.",
+              });
+            }
           } else {
             // Mock create - replace with actual API call
             const newSalesOrder: SalesOrder = {
@@ -556,6 +641,28 @@ const SalesManagementModule = () => {
       toast({
         title: "Error",
         description: "Failed to convert PR to PO. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleGenerateInvoice = async (so: SalesOrder) => {
+    try {
+      await withLoading(async () => {
+        const { generateInvoiceFromSO } = await import("@/services/salesOrderService");
+        await generateInvoiceFromSO(so._id!, "Invoice generated from Sales Order");
+        
+        toast({
+          title: "Success",
+          description: "Invoice generated successfully",
+        });
+        loadData();
+      }, "Generating invoice...");
+    } catch (error) {
+      console.error("Error generating invoice:", error);
+      toast({
+        title: "Error",
+        description: "Failed to generate invoice. Please try again.",
         variant: "destructive",
       });
     }
@@ -822,35 +929,10 @@ const SalesManagementModule = () => {
               </CardHeader>
               <CardContent>
                 <div className="flex justify-end items-center mb-4">
-                  <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-                    {/* <DialogTrigger asChild>
-                      <Button onClick={handleCreateItem}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Create Sales Order
-                      </Button>
-                    </DialogTrigger> */}
-                      <DialogContent
-                        className="max-w-4xl overflow-y-auto"
-                        style={{ maxHeight: "80vh" }}
-                      >
-                        <DialogHeader>
-                          <DialogTitle>
-                            {editingItem ? "Edit" : "Create"} Sales Order
-                          </DialogTitle>
-                        </DialogHeader>
-                        <SalesOrderForm
-                          user={user}
-                          item={editingItem}
-                          products={products}
-                          sekolahList={sekolahList}
-                          dapurList={dapurList}
-                          koperasiList={koperasiList}
-                          suppliers={suppliers}
-                          onSubmit={handleSubmitForm}
-                          onClose={() => setIsFormOpen(false)}
-                        />
-                      </DialogContent>
-                    </Dialog>
+                  <Button onClick={handleCreateItem} variant="outline" size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    New Sales Order
+                  </Button>
                 </div>
 
                 <div className="rounded-md border">
@@ -860,6 +942,7 @@ const SalesManagementModule = () => {
                         <tr className="bg-gray-50">
                           <th className="px-3 py-2 border text-left">SO Number</th>
                           <th className="px-3 py-2 border text-left">Customer</th>
+                          <th className="px-3 py-2 border text-left">Supplier</th>
                           <th className="px-3 py-2 border text-left">Order Date</th>
                           <th className="px-3 py-2 border text-left">Delivery Date</th>
                           <th className="px-3 py-2 border text-left">Items</th>
@@ -884,6 +967,14 @@ const SalesManagementModule = () => {
                               </div>
                               <div className="text-xs text-gray-500">
                                 {item.targetEntityType}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm">
+                                {item.supplierName || suppliers.find(s => s._id === item.supplierId)?.name || '-'}
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                {item.supplierId ? 'Supplier' : 'No supplier'}
                               </div>
                             </td>
                             <td className="px-3 py-2 border">
@@ -953,6 +1044,18 @@ const SalesManagementModule = () => {
                                 >
                                   <Trash2 className="mr-1 h-3 w-3" /> Delete
                                 </Button>
+                                
+                                {/* Generate Invoice button for approved SO */}
+                                {item.status === "approved" && !item.convertedToInvoiceId && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleGenerateInvoice(item)}
+                                  >
+                                    <Receipt className="mr-1 h-3 w-3" /> Generate Invoice
+                                  </Button>
+                                )}
+                                
                                 {/* Generate PO button for PR from Dapur (Koperasi Akunting) */}
                                 {user?.role === "akunting" &&
                                   user?.entityType === "koperasi" &&
@@ -1201,7 +1304,7 @@ const SalesManagementModule = () => {
                                   <Button
                                     variant="outline"
                                     size="sm"
-                                    onClick={() => handleEditItem(item)}
+                                    onClick={() => handleEditPurchaseRequest(item)}
                                   >
                                     <Edit className="mr-1 h-3 w-3" /> Edit
                                   </Button>
@@ -1360,6 +1463,36 @@ const SalesManagementModule = () => {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Global Edit/Create Modal */}
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <DialogContent
+            className="max-w-4xl overflow-y-auto"
+            style={{ maxHeight: "80vh" }}
+          >
+            <DialogHeader>
+              <DialogTitle>
+                {editingItem 
+                  ? (editingItem.soNumber && editingItem.soNumber.startsWith('PR-') 
+                      ? "Edit Purchase Request" 
+                      : "Edit Sales Order")
+                  : "Create Sales Order"
+                }
+              </DialogTitle>
+            </DialogHeader>
+            <SalesOrderForm
+              user={user}
+              item={editingItem}
+              products={products}
+              sekolahList={sekolahList}
+              dapurList={dapurList}
+              koperasiList={koperasiList}
+              suppliers={suppliers}
+              onSubmit={handleSubmitForm}
+              onClose={() => setIsFormOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
       </div>
     </ErrorBoundary>
   );
@@ -1382,6 +1515,7 @@ const SalesOrderForm = ({
   const [formData, setFormData] = useState({
     targetEntityId: item?.targetEntityId || "",
     targetEntityType: item?.targetEntityType || "sekolah",
+    supplierId: item?.supplierId || "", // Tambahan field supplier
     orderDate: item?.orderDate
       ? new Date(item.orderDate).toISOString().split("T")[0]
       : new Date().toISOString().split("T")[0],
@@ -1423,6 +1557,13 @@ const SalesOrderForm = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate supplier selection only for Sales Orders, not Purchase Requests
+    if (!item?.soNumber?.startsWith('PR-') && !formData.supplierId) {
+      alert("Supplier harus dipilih untuk sales order");
+      return;
+    }
+    
     const { subtotal, tax, total } = calculateTotals();
     onSubmit({
       ...formData,
@@ -1542,6 +1683,30 @@ const SalesOrderForm = ({
             </SelectContent>
           </Select>
         </div>
+
+        {/* Supplier Selection - Only show for Sales Orders, not Purchase Requests */}
+        {!item?.soNumber?.startsWith('PR-') && (
+          <div>
+            <Label htmlFor="supplierId">Supplier *</Label>
+            <Select
+              value={formData.supplierId}
+              onValueChange={(value) => {
+                setFormData((prev) => ({ ...prev, supplierId: value }));
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Pilih supplier" />
+              </SelectTrigger>
+              <SelectContent>
+                {suppliers.map((supplier: any) => (
+                  <SelectItem key={supplier._id} value={supplier._id}>
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <div>
           <Label htmlFor="orderDate">Order Date</Label>
@@ -1744,7 +1909,14 @@ const SalesOrderForm = ({
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit">{item ? "Update" : "Create"} Sales Order</Button>
+        <Button type="submit">
+          {item 
+            ? (item.soNumber && item.soNumber.startsWith('PR-') 
+                ? "Update Purchase Request" 
+                : "Update Sales Order")
+            : "Create Sales Order"
+          }
+        </Button>
       </div>
     </form>
   );

@@ -34,6 +34,10 @@ export interface SalesOrder {
   targetEntityType: string;
   targetEntityName: string;
   
+  // Supplier data
+  supplierId?: string;
+  supplierName?: string;
+  
   // Relations
   sourcePOId?: string;
   convertedToInvoiceId?: string;
@@ -63,6 +67,8 @@ export interface CreateSalesOrderData {
   targetEntityId: string;
   targetEntityType: string;
   targetEntityName: string;
+  supplierId?: string;
+  supplierName?: string;
   sourcePOId?: string;
 }
 
