@@ -2252,6 +2252,7 @@ const PurchaseRequestForm = ({
     e.preventDefault();
     onSubmit({
       ...formData,
+      requestDate: new Date(), // Tambahkan requestDate otomatis
       requiredDate: new Date(formData.requiredDate),
     });
   };

@@ -75,13 +75,9 @@ import type { ARAPItem } from "@/services/arapService";
 
 // Local interface extensions
 interface SalesOrder extends ServiceSalesOrder {
-  sourcePOId?: string;
   sourceType?: string;
   sentToDapurAt?: string;
   receivedByDapurAt?: string;
-  convertedToInvoiceId?: string;
-  supplierId?: string;
-  supplierName?: string;
 }
 
 interface Invoice extends ServiceInvoice {
@@ -166,13 +162,28 @@ const SalesManagementModule = () => {
 
       // Jika koperasi akunting, tampilkan SO dari dapur (PO yang telah dikonversi menjadi SO)
       if (user.entityType === "koperasi" && user.role === "akunting") {
+        console.log("SalesManagementModule: Filtering for koperasi akunting user");
+        console.log("SalesManagementModule: Total sales orders before filtering:", salesOrders.length);
+        
         const filtered = salesOrders.filter((so) => {
-          return (
-            so.sourceType === "DAPUR_PO" ||
-            so.targetEntityType === "dapur" ||
-            so.entityType === "dapur"
-          );
+          const isDapurPO = so.sourceType === "DAPUR_PO";
+          const isTargetDapur = so.targetEntityType === "dapur";
+          const isEntityDapur = so.entityType === "dapur";
+          
+          console.log("SalesManagementModule: Checking SO:", {
+            id: so._id,
+            soNumber: so.soNumber,
+            sourceType: so.sourceType,
+            targetEntityType: so.targetEntityType,
+            entityType: so.entityType,
+            isDapurPO,
+            isTargetDapur,
+            isEntityDapur
+          });
+          
+          return isDapurPO || isTargetDapur || isEntityDapur;
         });
+        
         console.log(
           "SalesManagementModule: Filtered Sales Orders for koperasi akunting (showing Dapur POs):",
           filtered.length
@@ -199,13 +210,27 @@ const SalesManagementModule = () => {
       if (user.role === "superadmin") {
         filtered = salesOrders;
       } else if (user.entityType === "koperasi" && user.role === "akunting") {
-        // Koperasi akunting melihat SO dari dapur (PO yang telah dikonversi)
+        // Koperasi akunting melihat SO milik koperasi mereka (termasuk yang dibuat dari PO dapur)
         filtered = salesOrders.filter((so) => {
-          return (
-            so.sourceType === "DAPUR_PO" ||
-            so.targetEntityType === "dapur" ||
-            so.entityType === "dapur"
-          );
+          const soAny = so as any;
+          const isOwnSO = so.entityId === user.entityId;
+          const isFromDapurPO = soAny.sourcePOId && so.entityType === "KOPERASI";
+          const isDapurRelated = soAny.sourceType === "DAPUR_PO" || so.targetEntityType === "dapur" || so.entityType === "dapur";
+          
+          console.log("SalesManagementModule: Checking SO for koperasi akunting:", {
+            soNumber: so.soNumber,
+            entityId: so.entityId,
+            userEntityId: user.entityId,
+            sourcePOId: soAny.sourcePOId,
+            entityType: so.entityType,
+            sourceType: soAny.sourceType,
+            targetEntityType: so.targetEntityType,
+            isOwnSO,
+            isFromDapurPO,
+            isDapurRelated
+          });
+          
+          return isOwnSO || isFromDapurPO || isDapurRelated;
         });
       } else {
         // Entitas lain hanya melihat SO milik mereka
@@ -230,6 +255,19 @@ const SalesManagementModule = () => {
     }
 
     setFilteredSalesOrders(filtered);
+    
+    // Additional debugging for koperasi akunting users
+    if (user?.entityType === "koperasi" && user?.role === "akunting") {
+      console.log("SalesManagementModule: Final filtered Sales Orders for koperasi akunting:", filtered.length);
+      if (filtered.length > 0) {
+        console.log("SalesManagementModule: Sample filtered SO:", {
+          soNumber: filtered[0].soNumber,
+          entityId: filtered[0].entityId,
+          entityType: filtered[0].entityType,
+          status: filtered[0].status
+        });
+      }
+    }
   }, [search, statusFilter, salesOrders, user]);
 
   // Filter Purchase Requests untuk Sales Request tab
@@ -308,6 +346,43 @@ const SalesManagementModule = () => {
       setSalesOrders((salesOrdersData || []) as SalesOrder[]);
       setInvoices((invoicesData || []) as Invoice[]);
 
+      // Debug logging for Purchase Requests
+      console.log(
+        "SalesManagementModule: Purchase Requests loaded:",
+        purchaseRequestsData?.length || 0
+      );
+      if (purchaseRequestsData && purchaseRequestsData.length > 0) {
+        const samplePR = purchaseRequestsData[0] as any;
+        console.log("SalesManagementModule: Sample Purchase Request:", {
+          id: samplePR._id,
+          prNumber: samplePR.prNumber,
+          entityId: samplePR.entityId,
+          entityType: samplePR.entityType,
+          requestDate: samplePR.requestDate,
+          requiredDate: samplePR.requiredDate,
+          status: samplePR.status
+        });
+      }
+
+      // Debug logging for Sales Orders
+      console.log(
+        "SalesManagementModule: Sales Orders loaded:",
+        salesOrdersData?.length || 0
+      );
+      if (salesOrdersData && salesOrdersData.length > 0) {
+        const sampleSO = salesOrdersData[0] as any;
+        console.log("SalesManagementModule: Sample Sales Order:", {
+          id: sampleSO._id,
+          soNumber: sampleSO.soNumber,
+          entityId: sampleSO.entityId,
+          entityType: sampleSO.entityType,
+          sourcePOId: sampleSO.sourcePOId,
+          sourceType: sampleSO.sourceType,
+          targetEntityType: sampleSO.targetEntityType,
+          status: sampleSO.status
+        });
+      }
+
       // Debug logging for suppliers
       console.log(
         "SalesManagementModule: Suppliers loaded:",
@@ -323,6 +398,25 @@ const SalesManagementModule = () => {
           name: suppliersData[0].name,
           entityName: suppliersData[0].entityName,
         });
+      }
+
+      // Debug logging for purchase orders
+      console.log(
+        "SalesManagementModule: Purchase Orders loaded:",
+        purchaseOrders?.length || 0
+      );
+      if (purchaseOrders && purchaseOrders.length > 0) {
+        const dapurPOs = purchaseOrders.filter(po => po.entityType === 'dapur' && po.status === 'received_by_koperasi');
+        console.log("SalesManagementModule: Dapur POs with received_by_koperasi status:", dapurPOs.length);
+        if (dapurPOs.length > 0) {
+          console.log("SalesManagementModule: Sample Dapur PO:", {
+            id: dapurPOs[0]._id,
+            entityType: dapurPOs[0].entityType,
+            entityId: dapurPOs[0].entityId,
+            targetEntityId: dapurPOs[0].targetEntityId,
+            status: dapurPOs[0].status
+          });
+        }
       }
 
       // Debug logging for products with supplierIds
@@ -357,12 +451,18 @@ const SalesManagementModule = () => {
       };
 
       // Filter PO dari dapur yang statusnya received_by_koperasi
+      // But only create virtual SOs for POs that don't have corresponding real SOs
       const soFromDapurPO = purchaseOrders
         .filter(
           (po) =>
             po.status === "received_by_koperasi" &&
             po.entityType.toUpperCase() === "DAPUR"
         )
+        .filter((po) => {
+          // Check if a real SO already exists for this PO
+          const existingSO = salesOrdersData?.find(so => (so as any).sourcePOId === po._id);
+          return !existingSO; // Only create virtual SO if no real SO exists
+        })
         .map((po) => {
           return {
             _id: po._id,
@@ -415,6 +515,18 @@ const SalesManagementModule = () => {
         soFromDapurPO: soFromDapurPO.length || 0,
         total: combinedSalesOrders.length,
       });
+
+      // Debug: Log SOs with convertedToInvoiceId
+      const convertedSOs = combinedSalesOrders.filter(so => (so as any).convertedToInvoiceId);
+      console.log("SalesManagementModule: SOs with convertedToInvoiceId:", 
+        convertedSOs.map(so => ({
+          id: so._id,
+          soNumber: so.soNumber,
+          status: so.status,
+          convertedToInvoiceId: (so as any).convertedToInvoiceId,
+          sourcePOId: (so as any).sourcePOId
+        }))
+      );
 
       setSalesOrders(combinedSalesOrders);
 
@@ -615,7 +727,6 @@ const SalesManagementModule = () => {
       await printDocument("sales_order", {
         ...item,
         entityName: user?.entityName || "MBG System",
-        customerName: item.targetEntityName,
       });
     } catch (error) {
       console.error("Error printing document:", error);
@@ -648,15 +759,31 @@ const SalesManagementModule = () => {
 
   const handleGenerateInvoice = async (so: SalesOrder) => {
     try {
+      console.log("🔍 DEBUG - handleGenerateInvoice called with SO:", {
+        id: so._id,
+        soNumber: so.soNumber,
+        status: so.status,
+        convertedToInvoiceId: (so as any).convertedToInvoiceId,
+        sourcePOId: (so as any).sourcePOId
+      });
+
       await withLoading(async () => {
         const { generateInvoiceFromSO } = await import("@/services/salesOrderService");
-        await generateInvoiceFromSO(so._id!, "Invoice generated from Sales Order");
+        const result = await generateInvoiceFromSO(so._id!, "Invoice generated from Sales Order");
+        
+        console.log("🔍 DEBUG - Invoice generation result:", {
+          invoice: result.invoice,
+          salesOrder: result.salesOrder,
+          success: !!result.invoice
+        });
         
         toast({
           title: "Success",
-          description: "Invoice generated successfully",
+          description: `Invoice ${result.invoice?.invoiceNumber || 'generated'} successfully. Sales Order status updated to converted_to_invoice.`,
         });
-        loadData();
+        
+        // Reload data to reflect the changes
+        await loadData();
       }, "Generating invoice...");
     } catch (error) {
       console.error("Error generating invoice:", error);
@@ -756,7 +883,6 @@ const SalesManagementModule = () => {
       await printDocument("invoice", {
         ...invoice,
         entityName: user?.entityName || "MBG System",
-        customerName: invoice.targetEntityName,
       });
     } catch (error) {
       console.error("Error printing invoice:", error);
@@ -794,12 +920,18 @@ const SalesManagementModule = () => {
     }).format(amount);
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("id-ID", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+  const formatDate = (dateString: string | Date | null | undefined) => {
+    if (!dateString) return '-';
+    try {
+      return new Date(dateString).toLocaleDateString("id-ID", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+    } catch (error) {
+      console.error('Error formatting date:', dateString, error);
+      return '-';
+    }
   };
 
   const getStatusBadgeVariant = (status: string) => {
@@ -941,7 +1073,6 @@ const SalesManagementModule = () => {
                       <thead>
                         <tr className="bg-gray-50">
                           <th className="px-3 py-2 border text-left">SO Number</th>
-                          <th className="px-3 py-2 border text-left">Customer</th>
                           <th className="px-3 py-2 border text-left">Supplier</th>
                           <th className="px-3 py-2 border text-left">Order Date</th>
                           <th className="px-3 py-2 border text-left">Delivery Date</th>
@@ -959,14 +1090,6 @@ const SalesManagementModule = () => {
                               <div className="flex items-center gap-2">
                                 <FileText className="h-4 w-4 text-blue-400" />
                                 <div className="font-medium">{item.soNumber}</div>
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 border">
-                              <div className="text-sm">
-                                {item.targetEntityName}
-                              </div>
-                              <div className="text-xs text-gray-500">
-                                {item.targetEntityType}
                               </div>
                             </td>
                             <td className="px-3 py-2 border">
@@ -998,9 +1121,16 @@ const SalesManagementModule = () => {
                               </div>
                             </td>
                             <td className="px-3 py-2 border">
-                              <Badge variant={getStatusBadgeVariant(item.status)}>
-                                {item.status.replace(/_/g, " ")}
-                              </Badge>
+                              <div className="space-y-1">
+                                <Badge variant={getStatusBadgeVariant(item.status)}>
+                                  {item.status.replace(/_/g, " ")}
+                                </Badge>
+                                {(item as any).convertedToInvoiceId && (
+                                  <div className="text-xs text-green-600 font-medium">
+                                    ✓ Invoice Generated
+                                  </div>
+                                )}
+                              </div>
                             </td>
                             <td className="px-3 py-2 border">
                               <div className="text-xs text-gray-500">
@@ -1046,7 +1176,8 @@ const SalesManagementModule = () => {
                                 </Button>
                                 
                                 {/* Generate Invoice button for approved SO */}
-                                {item.status === "approved" && !item.convertedToInvoiceId && (
+                                {["approved", "draft"].includes(item.status) && 
+                                 !(item as any).convertedToInvoiceId && (
                                   <Button
                                     variant="outline"
                                     size="sm"
@@ -1257,12 +1388,18 @@ const SalesManagementModule = () => {
                             </td>
                             <td className="px-3 py-2 border">
                               <div className="text-sm">
-                                {formatDate(item.requestDate)}
+                                {(() => {
+                                  console.log('SalesManagementModule: Rendering requestDate for PR:', item.prNumber, 'value:', item.requestDate);
+                                  return formatDate(item.requestDate);
+                                })()}
                               </div>
                             </td>
                             <td className="px-3 py-2 border">
                               <div className="text-sm">
-                                {formatDate(item.requiredDate)}
+                                {(() => {
+                                  console.log('SalesManagementModule: Rendering requiredDate for PR:', item.prNumber, 'value:', item.requiredDate);
+                                  return formatDate(item.requiredDate);
+                                })()}
                               </div>
                             </td>
                             <td className="px-3 py-2 border">
@@ -1372,10 +1509,6 @@ const SalesManagementModule = () => {
                   <div>
                     <Label className="text-sm font-medium">Order Number</Label>
                     <p className="text-sm">{selectedItem.soNumber}</p>
-                  </div>
-                  <div>
-                    <Label className="text-sm font-medium">Customer</Label>
-                    <p className="text-sm">{selectedItem.targetEntityName}</p>
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Order Date</Label>

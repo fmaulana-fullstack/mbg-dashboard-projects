@@ -5,16 +5,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { 
-  User, 
   Mail, 
   Building, 
   Shield, 
-  Calendar, 
-  Phone, 
-  MapPin, 
-  Edit,
   X,
-  LogOut
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -25,7 +19,6 @@ interface UserProfileProps {
 export function UserProfile({ onClose }: UserProfileProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [isEditing, setIsEditing] = useState(false);
 
   if (!user) return null;
 
@@ -35,19 +28,6 @@ export function UserProfile({ onClose }: UserProfileProps) {
       navigate("/login");
     } catch (error) {
       console.error("Logout failed:", error);
-    }
-  };
-
-  const formatDate = (dateString: string | Date) => {
-    try {
-      const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
-      return date.toLocaleDateString('id-ID', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-    } catch {
-      return 'N/A';
     }
   };
 
@@ -122,10 +102,7 @@ export function UserProfile({ onClose }: UserProfileProps) {
         <CardContent className="space-y-6">
           {/* Personal Information */}
           <div>
-            {/* <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center">
-              <User className="w-4 h-4 mr-2" />
-              Informasi Pribadi
-            </h3> */}
+           
             <div className="space-y-3">
               <div className="flex items-center space-x-3">
                 <Mail className="w-4 h-4 text-gray-500" />
@@ -162,35 +139,6 @@ export function UserProfile({ onClose }: UserProfileProps) {
 
           <Separator />
 
-          {/* Actions
-          <div className="flex space-x-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex-1"
-              onClick={() => setIsEditing(!isEditing)}
-            >
-              <Edit className="w-4 h-4 mr-2" />
-              Edit Profil
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="flex-1"
-              onClick={handleLogout}
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Logout
-            </Button>
-          </div>
-
-          {isEditing && (
-            <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-              <p className="text-sm text-blue-700">
-                Fitur edit profil akan segera tersedia.
-              </p>
-            </div>
-          )} */}
         </CardContent>
       </Card>
     </div>

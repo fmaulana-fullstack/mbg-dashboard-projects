@@ -393,12 +393,23 @@ const InvoiceModule = () => {
   const handlePrintInvoice = async (invoice: Invoice) => {
     try {
       let koperasiProfile = null;
-      if (user?.entityType === "koperasi" && user.entityId) {
-        koperasiProfile = await getKoperasiById(user.entityId);
+      
+      // Try to get koperasi profile from user entityId first
+      if (user?.entityType === "koperasi" && user.entityId && user.entityId !== "system") {
+        try {
+          koperasiProfile = await getKoperasiById(user.entityId);
+        } catch (error) {
+          console.warn("Failed to fetch koperasi profile from user.entityId:", error);
+        }
       }
-      // Fallback: if invoice.entityId exists, try fetch koperasi profile by that
-      if (!koperasiProfile && invoice.entityId) {
-        koperasiProfile = await getKoperasiById(invoice.entityId);
+      
+      // Fallback: if invoice.entityId exists and is not "system", try fetch koperasi profile by that
+      if (!koperasiProfile && invoice.entityId && invoice.entityId !== "system") {
+        try {
+          koperasiProfile = await getKoperasiById(invoice.entityId);
+        } catch (error) {
+          console.warn("Failed to fetch koperasi profile from invoice.entityId:", error);
+        }
       }
 
       // Inject product names first
@@ -406,7 +417,7 @@ const InvoiceModule = () => {
       // Merge bank info into invoice data
       const invoiceWithBank = {
         ...invoiceWithNames,
-        entityName: koperasiProfile?.name || invoice.entityName,
+        entityName: koperasiProfile?.name || invoice.entityName || "Koperasi",
         entitySubName: koperasiProfile?.description || "",
         bankAccount: koperasiProfile?.bankAccount || "",
         accountName: koperasiProfile?.accountName || "",
@@ -419,6 +430,7 @@ const InvoiceModule = () => {
         description: "Invoice print window opened",
       });
     } catch (error: any) {
+      console.error("Error in handlePrintInvoice:", error);
       toast({
         title: "Error",
         description: error?.message || "Failed to print invoice",
@@ -469,13 +481,30 @@ const InvoiceModule = () => {
     const invoiceWithNames = injectProductNames(invoice);
     setSelectedInvoice(invoiceWithNames);
     setDetailDialogOpen(true);
+    
     let profile = null;
-    if (user?.entityType === "koperasi" && user.entityId) {
-      profile = await getKoperasiById(user.entityId);
+    try {
+      // Try to get koperasi profile from user entityId first
+      if (user?.entityType === "koperasi" && user.entityId && user.entityId !== "system") {
+        try {
+          profile = await getKoperasiById(user.entityId);
+        } catch (error) {
+          console.warn("Failed to fetch koperasi profile from user.entityId:", error);
+        }
+      }
+      
+      // Fallback: if invoice.entityId exists and is not "system", try fetch koperasi profile by that
+      if (!profile && invoice.entityId && invoice.entityId !== "system") {
+        try {
+          profile = await getKoperasiById(invoice.entityId);
+        } catch (error) {
+          console.warn("Failed to fetch koperasi profile from invoice.entityId:", error);
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching koperasi profile:", error);
     }
-    if (!profile && invoice.entityId) {
-      profile = await getKoperasiById(invoice.entityId);
-    }
+    
     setKoperasiProfile(profile);
   };
 

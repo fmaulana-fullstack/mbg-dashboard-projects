@@ -6,6 +6,9 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localho
 // Debug settings
 export const DEBUG = import.meta.env.VITE_DEBUG === 'true';
 
+// Import apiClient
+import { api } from './apiClient';
+
 // API configuration loaded
 
 /**
@@ -50,3 +53,31 @@ export async function checkApiConnection(): Promise<{ success: boolean; message:
     };
   }
 }
+
+// SuperAdmin Dashboard Statistics
+export const getSuperAdminStats = async (): Promise<{
+  success: boolean;
+  data?: {
+    totalUsers: number;
+    activeUsers: number;
+    totalEntities: number;
+    activeEntities: number;
+    totalProducts: number;
+    totalOrders: number;
+    entityBreakdown: {
+      koperasi: number;
+      dapur: number;
+      supplier: number;
+      sekolah: number;
+    };
+  };
+  message?: string;
+}> => {
+  try {
+    const response = await api.get('/users/stats/superadmin');
+    return response as any;
+  } catch (error) {
+    console.error('Error fetching SuperAdmin stats:', error);
+    throw error;
+  }
+};
