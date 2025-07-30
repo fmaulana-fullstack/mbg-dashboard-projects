@@ -64,6 +64,7 @@ import { getAllARAPData, updateARAPStatus } from "@/services/arapService";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePrinterSettings } from "@/hooks/usePrinterSettings";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
+import { useGlobalLoading } from "@/contexts/GlobalLoadingContext";
 import { TableSkeleton } from "@/components/ui/loading";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 
@@ -146,6 +147,7 @@ const SalesManagementModule = () => {
   const [selectedItem, setSelectedItem] = useState<SalesOrder | null>(null);
   const { printDocument } = usePrinterSettings();
   const { withModuleLoading } = useModuleLoading("Sales Management");
+  const { withLoading } = useGlobalLoading();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -268,8 +270,9 @@ const SalesManagementModule = () => {
 
   const loadData = async () => {
     try {
-      setLoading(true);
-      setError(null);
+      await withLoading(async () => {
+        setLoading(true);
+        setError(null);
 
       // Load all required data
       const [
@@ -414,6 +417,7 @@ const SalesManagementModule = () => {
       setSalesOrders(combinedSalesOrders);
 
       setLoading(false);
+      }, "Loading Sales Management data...");
     } catch (error) {
       console.error("Error loading data:", error);
       setError("Failed to load data. Please try again.");
@@ -437,7 +441,7 @@ const SalesManagementModule = () => {
 
   const handleDeleteItem = async (item: SalesOrder) => {
     try {
-      await withModuleLoading(async () => {
+      await withLoading(async () => {
         // Mock delete - replace with actual API call
         setSalesOrders((prev) => prev.filter((so) => so._id !== item._id));
         toast({
@@ -457,7 +461,7 @@ const SalesManagementModule = () => {
 
   const handleSubmitForm = async (formData: any) => {
     try {
-      await withModuleLoading(
+      await withLoading(
         async () => {
           const dataToSubmit = {
             ...formData,
@@ -540,7 +544,7 @@ const SalesManagementModule = () => {
 
   const handleConvertPRtoPO = async (pr: any) => {
     try {
-      await withModuleLoading(async () => {
+      await withLoading(async () => {
         // Mock conversion - replace with actual API call
         toast({
           title: "Success",
@@ -622,7 +626,7 @@ const SalesManagementModule = () => {
 
   const handleMarkInvoiceAsPaid = async (invoice: Invoice) => {
     try {
-      await withModuleLoading(async () => {
+      await withLoading(async () => {
         await markInvoiceAsPaid(invoice._id);
         toast({
           title: "Success",
@@ -941,6 +945,13 @@ const SalesManagementModule = () => {
                                   onClick={() => handlePrintItem(item)}
                                 >
                                   <Printer className="mr-1 h-3 w-3" /> Print
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
+                                  onClick={() => handleDeleteItem(item)}
+                                >
+                                  <Trash2 className="mr-1 h-3 w-3" /> Delete
                                 </Button>
                                 {/* Generate PO button for PR from Dapur (Koperasi Akunting) */}
                                 {user?.role === "akunting" &&

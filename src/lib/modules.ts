@@ -1002,7 +1002,7 @@ export const MODULE_ACCESS: Record<string, Record<string, string[]>> = {
     akunting: ["dashboard", "products", "purchase", "inventory", "reports"],
   },
   koperasi: {
-    operasional: ["dashboard", "products", "inventory", "warehouse", "assets", "purchase", "deliveryNote"],
+    operasional: ["dashboard", "products", "inventory", "warehouse", "assets", "purchase", "deliveryNote", "reports"],
     akunting: ["dashboard", "products", "purchase", "salesManagement", "reports", "accountsPayable", "accountsReceivable"],
   },
   supplier: {
