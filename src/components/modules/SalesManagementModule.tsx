@@ -45,6 +45,7 @@ import {
   CreditCard,
   Download,
   Send,
+  Settings,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getProducts } from "@/services/productService";
@@ -53,6 +54,7 @@ import { getDapurs } from "@/services/dapurService";
 import { getKoperasis } from "@/services/koperasiService";
 import { getSuppliers } from "@/services/supplierService";
 import { getPurchaseOrders } from "@/services/purchaseOrderService";
+import { getPurchaseRequests } from "@/services/purchaseRequestService";
 import {
   getSalesOrders,
   generateInvoiceFromSO,
@@ -111,9 +113,11 @@ interface StatusHistory {
 const SalesManagementModule = () => {
   const { user } = useAuth();
   const [salesOrders, setSalesOrders] = useState<SalesOrder[]>([]);
+  const [purchaseRequests, setPurchaseRequests] = useState<any[]>([]);
   const [filteredSalesOrders, setFilteredSalesOrders] = useState<SalesOrder[]>(
     []
   );
+  const [filteredPurchaseRequests, setFilteredPurchaseRequests] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [filteredInvoices, setFilteredInvoices] = useState<Invoice[]>([]);
   const [products, setProducts] = useState<any[]>([]);
@@ -123,7 +127,7 @@ const SalesManagementModule = () => {
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<SalesOrder | null>(null);
-  const [activeTab, setActiveTab] = useState("sales-orders");
+  const [activeTab, setActiveTab] = useState("sales-request");
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [statusItemEditing, setStatusItemEditing] = useState<SalesOrder | null>(
     null
@@ -137,6 +141,7 @@ const SalesManagementModule = () => {
   const [paymentNotes, setPaymentNotes] = useState("");
   const { toast } = useToast();
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<SalesOrder | null>(null);
   const { printDocument } = usePrinterSettings();
@@ -183,39 +188,83 @@ const SalesManagementModule = () => {
   }, [user, salesOrders]);
 
   useEffect(() => {
+    let filtered = salesOrders;
+
+    // Filter berdasarkan user role dan entity
+    if (user && salesOrders.length > 0) {
+      if (user.role === "superadmin") {
+        filtered = salesOrders;
+      } else if (user.entityType === "koperasi" && user.role === "akunting") {
+        // Koperasi akunting melihat SO dari dapur (PO yang telah dikonversi)
+        filtered = salesOrders.filter((so) => {
+          return (
+            so.sourceType === "DAPUR_PO" ||
+            so.targetEntityType === "dapur" ||
+            so.entityType === "dapur"
+          );
+        });
+      } else {
+        // Entitas lain hanya melihat SO milik mereka
+        filtered = salesOrders.filter((so) => {
+          return so.entityId === user.entityId || so.createdBy === user.id;
+        });
+      }
+    }
+
+    // Filter berdasarkan search term
     if (search) {
-      const filtered = filteredSalesOrders.filter(
+      filtered = filtered.filter(
         (so) =>
           so.soNumber.toLowerCase().includes(search.toLowerCase()) ||
           so.targetEntityName.toLowerCase().includes(search.toLowerCase())
       );
-      setFilteredSalesOrders(filtered);
-    } else {
-      if (user && salesOrders.length > 0) {
-        if (user.role === "superadmin") {
-          setFilteredSalesOrders(salesOrders);
-        } else if (user.entityType === "koperasi" && user.role === "akunting") {
-          // Koperasi akunting melihat SO dari dapur (PO yang telah dikonversi)
-          const filtered = salesOrders.filter((so) => {
-            return (
-              so.sourceType === "DAPUR_PO" ||
-              so.targetEntityType === "dapur" ||
-              so.entityType === "dapur"
-            );
-          });
-          setFilteredSalesOrders(filtered);
-        } else {
-          // Entitas lain hanya melihat SO milik mereka
-          const filtered = salesOrders.filter((so) => {
-            return so.entityId === user.entityId || so.createdBy === user.id;
-          });
-          setFilteredSalesOrders(filtered);
-        }
+    }
+
+    // Filter berdasarkan status
+    if (statusFilter !== "all") {
+      filtered = filtered.filter((so) => so.status === statusFilter);
+    }
+
+    setFilteredSalesOrders(filtered);
+  }, [search, statusFilter, salesOrders, user]);
+
+  // Filter Purchase Requests untuk Sales Request tab
+  useEffect(() => {
+    let filtered = purchaseRequests;
+
+    // Filter berdasarkan user role dan entity
+    if (user && purchaseRequests.length > 0) {
+      if (user.role === "superadmin") {
+        filtered = purchaseRequests;
+      } else if (user.entityType === "koperasi" && user.role === "akunting") {
+        // Koperasi akunting melihat PR dari dapur yang terkait
+        filtered = purchaseRequests.filter((pr) => {
+          return pr.entityType === "dapur";
+        });
       } else {
-        setFilteredSalesOrders(salesOrders);
+        // Entitas lain hanya melihat PR milik mereka
+        filtered = purchaseRequests.filter((pr) => {
+          return pr.entityId === user.entityId || pr.createdBy === user.id;
+        });
       }
     }
-  }, [search, salesOrders, user]);
+
+    // Filter berdasarkan search term
+    if (search) {
+      filtered = filtered.filter(
+        (pr) =>
+          pr.prNumber.toLowerCase().includes(search.toLowerCase()) ||
+          pr.entityName.toLowerCase().includes(search.toLowerCase())
+      );
+    }
+
+    // Filter berdasarkan status
+    if (statusFilter !== "all") {
+      filtered = filtered.filter((pr) => pr.status === statusFilter);
+    }
+
+    setFilteredPurchaseRequests(filtered);
+  }, [search, statusFilter, purchaseRequests, user]);
 
   const loadData = async () => {
     try {
@@ -230,6 +279,7 @@ const SalesManagementModule = () => {
         koperasiData,
         suppliersData,
         purchaseOrders,
+        purchaseRequestsData,
         salesOrdersData,
         invoicesData,
       ] = await Promise.all([
@@ -239,6 +289,7 @@ const SalesManagementModule = () => {
         getKoperasis(),
         getSuppliers(),
         getPurchaseOrders(), // Ambil PO dari backend
+        getPurchaseRequests(), // Ambil PR dari backend
         getSalesOrders(), // Ambil SO dari backend
         getInvoices(), // Ambil invoices dari backend
       ]);
@@ -248,6 +299,7 @@ const SalesManagementModule = () => {
       setDapurList(dapurData);
       setKoperasiList(koperasiData);
       setSuppliers(suppliersData);
+      setPurchaseRequests((purchaseRequestsData || []) as any[]);
       setSalesOrders((salesOrdersData || []) as SalesOrder[]);
       setInvoices((invoicesData || []) as Invoice[]);
 
@@ -370,6 +422,10 @@ const SalesManagementModule = () => {
   };
 
   const handleCreateItem = () => {
+    // Jika sedang di tab sales-request, pindah ke tab sales-orders
+    if (activeTab === "sales-request") {
+      setActiveTab("sales-orders");
+    }
     setEditingItem(null);
     setIsFormOpen(true);
   };
@@ -380,8 +436,6 @@ const SalesManagementModule = () => {
   };
 
   const handleDeleteItem = async (item: SalesOrder) => {
-    if (!confirm("Are you sure you want to delete this sales order?")) return;
-
     try {
       await withModuleLoading(async () => {
         // Mock delete - replace with actual API call
@@ -479,6 +533,25 @@ const SalesManagementModule = () => {
       toast({
         title: "Error",
         description: "Failed to print document. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleConvertPRtoPO = async (pr: any) => {
+    try {
+      await withModuleLoading(async () => {
+        // Mock conversion - replace with actual API call
+        toast({
+          title: "Success",
+          description: "Purchase Request converted to Purchase Order successfully.",
+        });
+      }, "Converting PR to PO...");
+    } catch (error) {
+      console.error("Error converting PR to PO:", error);
+      toast({
+        title: "Error",
+        description: "Failed to convert PR to PO. Please try again.",
         variant: "destructive",
       });
     }
@@ -618,6 +691,30 @@ const SalesManagementModule = () => {
     });
   };
 
+  const getStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case "approved":
+      case "completed":
+      case "confirmed":
+        return "default";
+      case "rejected":
+      case "cancelled":
+        return "destructive";
+      case "draft":
+        return "secondary";
+      case "submitted":
+      case "sent_to_koperasi":
+      case "received_by_koperasi":
+        return "outline";
+      case "converted":
+      case "converted_to_invoice":
+      case "converted_to_ap":
+        return "default";
+      default:
+        return "outline";
+    }
+  };
+
   if (error) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -632,119 +729,31 @@ const SalesManagementModule = () => {
   return (
     <ErrorBoundary>
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold flex items-center gap-3">
-              <Truck className="h-8 w-8 text-primary" />
+      {/* Header */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Truck className="h-5 w-5" />
               Sales Management
-            </h1>
-            <p className="text-muted-foreground mt-2">
-              Manage sales orders and customer relationships
-            </p>
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Button onClick={handleCreateItem} variant="outline" size="sm">
+                <Plus className="h-4 w-4 mr-2" />
+                New Sales Order
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="text-sm">
-              {filteredSalesOrders.length} Orders
-            </Badge>
-            <Badge variant="outline" className="text-sm">
-              Active
-            </Badge>
-          </div>
-        </div>
+                </CardHeader>
+      </Card>
 
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Total Orders
-              </CardTitle>
-              <FileText className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {filteredSalesOrders.length}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                +12% from last month
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Total Revenue
-              </CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {formatCurrency(
-                  filteredSalesOrders.reduce((sum, so) => sum + so.total, 0)
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                +8.1% from last month
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Pending Orders
-              </CardTitle>
-              <Clock className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {
-                  filteredSalesOrders.filter(
-                    (so) => so.status === "approved" || so.status === "draft"
-                  ).length
-                }
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Requires attention
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Completed Orders
-              </CardTitle>
-              <CheckCircle className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {
-                  filteredSalesOrders.filter((so) => so.status === "completed")
-                    .length
-                }
-              </div>
-              <p className="text-xs text-muted-foreground">This month</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Main Content */}
-        <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="space-y-4"
-        >
+      {/* Tabs */}
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="space-y-4"
+      >
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger
-              value="sales-orders"
-              className="flex items-center gap-2"
-            >
-              <FileText className="h-4 w-4" />
-              Sales Orders
-            </TabsTrigger>
             <TabsTrigger
               value="sales-request"
               className="flex items-center gap-2"
@@ -752,7 +761,48 @@ const SalesManagementModule = () => {
               <ShoppingCart className="h-4 w-4" />
               Sales Request
             </TabsTrigger>
+            <TabsTrigger
+              value="sales-orders"
+              className="flex items-center gap-2"
+            >
+              <FileText className="h-4 w-4" />
+              Sales Orders
+            </TabsTrigger>
           </TabsList>
+
+          {/* Filters */}
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex gap-4 items-center">
+                <div className="flex-1">
+                  <Input
+                    placeholder="Search..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="max-w-sm"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="Filter by status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Status</SelectItem>
+                      <SelectItem value="draft">Draft</SelectItem>
+                      <SelectItem value="submitted">Submitted</SelectItem>
+                      <SelectItem value="approved">Approved</SelectItem>
+                      <SelectItem value="sent_to_koperasi">Sent to Koperasi</SelectItem>
+                      <SelectItem value="received_by_koperasi">Received by Koperasi</SelectItem>
+                      <SelectItem value="converted_to_invoice">Converted to Invoice</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="cancelled">Cancelled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Sales Orders Tab */}
           <TabsContent value="sales-orders" className="space-y-4">
@@ -767,21 +817,14 @@ const SalesManagementModule = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex justify-between items-center mb-4">
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Search Order Number..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="w-48"
-                    />
-                    <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-                      <DialogTrigger asChild>
-                        <Button onClick={handleCreateItem}>
-                          <Plus className="mr-2 h-4 w-4" />
-                          Create Sales Order
-                        </Button>
-                      </DialogTrigger>
+                <div className="flex justify-end items-center mb-4">
+                  <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                    {/* <DialogTrigger asChild>
+                      <Button onClick={handleCreateItem}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Create Sales Order
+                      </Button>
+                    </DialogTrigger> */}
                       <DialogContent
                         className="max-w-4xl overflow-y-auto"
                         style={{ maxHeight: "80vh" }}
@@ -804,104 +847,114 @@ const SalesManagementModule = () => {
                         />
                       </DialogContent>
                     </Dialog>
-                  </div>
                 </div>
 
                 <div className="rounded-md border">
                   <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead className="bg-muted/50">
-                        <tr>
-                          <th className="p-3 text-left font-medium">
-                            Order Number
-                          </th>
-                          <th className="p-3 text-left font-medium">
-                            Customer
-                          </th>
-                          <th className="p-3 text-left font-medium">
-                            Order Date
-                          </th>
-                          <th className="p-3 text-left font-medium">
-                            Delivery Date
-                          </th>
-                          <th className="p-3 text-left font-medium">
-                            Total Amount
-                          </th>
-                          <th className="p-3 text-left font-medium">Status</th>
-                          <th className="p-3 text-left font-medium">Created</th>
-                          <th className="p-3 text-left font-medium">Actions</th>
+                    <table className="min-w-full border text-sm">
+                      <thead>
+                        <tr className="bg-gray-50">
+                          <th className="px-3 py-2 border text-left">SO Number</th>
+                          <th className="px-3 py-2 border text-left">Customer</th>
+                          <th className="px-3 py-2 border text-left">Order Date</th>
+                          <th className="px-3 py-2 border text-left">Delivery Date</th>
+                          <th className="px-3 py-2 border text-left">Items</th>
+                          <th className="px-3 py-2 border text-left">Total Amount</th>
+                          <th className="px-3 py-2 border text-left">Status</th>
+                          <th className="px-3 py-2 border text-left">Created</th>
+                          <th className="px-3 py-2 border text-left">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {filteredSalesOrders.map((item) => (
-                          <tr key={item._id} className="border-t">
-                            <td className="p-3">
-                              <div className="font-medium">{item.soNumber}</div>
+                          <tr key={item._id} className="hover:bg-gray-50">
+                            <td className="px-3 py-2 border">
+                              <div className="flex items-center gap-2">
+                                <FileText className="h-4 w-4 text-blue-400" />
+                                <div className="font-medium">{item.soNumber}</div>
+                              </div>
                             </td>
-                            <td className="p-3">
-                              <div className="font-medium">
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm">
                                 {item.targetEntityName}
                               </div>
-                              <div className="text-sm text-muted-foreground">
+                              <div className="text-xs text-gray-500">
                                 {item.targetEntityType}
                               </div>
                             </td>
-                            <td className="p-3">
-                              {formatDate(item.orderDate)}
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm">
+                                {formatDate(item.orderDate)}
+                              </div>
                             </td>
-                            <td className="p-3">
-                              {formatDate(item.deliveryDate)}
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm">
+                                {formatDate(item.deliveryDate)}
+                              </div>
                             </td>
-                            <td className="p-3">
-                              <div className="font-medium">
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm">
+                                {item.items?.length || 0} items
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm font-semibold text-blue-600">
                                 {formatCurrency(item.total)}
                               </div>
                             </td>
-                            <td className="p-3">
-                              <Badge className={getStatusColor(item.status)}>
+                            <td className="px-3 py-2 border">
+                              <Badge variant={getStatusBadgeVariant(item.status)}>
                                 {item.status.replace(/_/g, " ")}
                               </Badge>
                             </td>
-                            <td className="p-3">
-                              {formatDate(item.createdAt)}
+                            <td className="px-3 py-2 border">
+                              <div className="text-xs text-gray-500">
+                                {formatDate(item.createdAt)}
+                              </div>
                             </td>
-                            <td className="p-3">
-                              <div className="flex gap-2">
+                            <td className="px-3 py-2 border">
+                              <div className="flex gap-1 flex-wrap">
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   onClick={() => handleViewDetails(item)}
                                 >
-                                  <Eye className="h-4 w-4" />
+                                  <Eye className="mr-1 h-3 w-3" /> View
                                 </Button>
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   onClick={() => handleEditItem(item)}
                                 >
-                                  <Edit className="h-4 w-4" />
+                                  <Edit className="mr-1 h-3 w-3" /> Edit
                                 </Button>
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   onClick={() => handleOpenStatusDialog(item)}
                                 >
-                                  <Calendar className="h-4 w-4" />
+                                  <Settings className="mr-1 h-3 w-3" /> Status
                                 </Button>
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   onClick={() => handlePrintItem(item)}
                                 >
-                                  <Printer className="h-4 w-4" />
+                                  <Printer className="mr-1 h-3 w-3" /> Print
                                 </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleDeleteItem(item)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
+                                {/* Generate PO button for PR from Dapur (Koperasi Akunting) */}
+                                {user?.role === "akunting" &&
+                                  user?.entityType === "koperasi" &&
+                                  item.entityType === "dapur" &&
+                                  item.status === "approved" && (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleConvertPRtoPO(item)}
+                                    >
+                                      <Settings className="mr-1 h-3 w-3" /> Convert to PO
+                                    </Button>
+                                  )}
                               </div>
                             </td>
                           </tr>
@@ -1054,102 +1107,92 @@ const SalesManagementModule = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex justify-between items-center mb-4">
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Search PO Number..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="w-48"
-                    />
-                  </div>
-                </div>
 
                 <div className="rounded-md border">
                   <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead className="bg-muted/50">
-                        <tr>
-                          <th className="p-3 text-left font-medium">
-                            PO Number
-                          </th>
-                          <th className="p-3 text-left font-medium">
-                            From Dapur
-                          </th>
-                          <th className="p-3 text-left font-medium">
-                            Order Date
-                          </th>
-                          <th className="p-3 text-left font-medium">
-                            Delivery Date
-                          </th>
-                          <th className="p-3 text-left font-medium">
-                            Total Amount
-                          </th>
-                          <th className="p-3 text-left font-medium">Status</th>
-                          <th className="p-3 text-left font-medium">Created</th>
-                          <th className="p-3 text-left font-medium">Actions</th>
+                    <table className="min-w-full border text-sm">
+                      <thead>
+                        <tr className="bg-gray-50">
+                          <th className="px-3 py-2 border text-left">PO Number</th>
+                          <th className="px-3 py-2 border text-left">From Dapur</th>
+                          <th className="px-3 py-2 border text-left">Order Date</th>
+                          <th className="px-3 py-2 border text-left">Delivery Date</th>
+                          <th className="px-3 py-2 border text-left">Items</th>
+                          <th className="px-3 py-2 border text-left">Total Amount</th>
+                          <th className="px-3 py-2 border text-left">Status</th>
+                          <th className="px-3 py-2 border text-left">Created</th>
+                          <th className="px-3 py-2 border text-left">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {/* Filter POs from dapur akunting */}
-                        {filteredSalesOrders
-                          .filter((item) => item.sourcePOId) // Only show POs that have been converted to SO
-                          .map((item) => (
-                            <tr key={item._id} className="border-t">
-                              <td className="p-3">
-                                <div className="font-medium">
-                                  {item.sourcePOId}
-                                </div>
-                              </td>
-                              <td className="p-3">
-                                <div className="font-medium">
-                                  {item.targetEntityName}
-                                </div>
-                                <div className="text-sm text-muted-foreground">
-                                  {item.targetEntityType}
-                                </div>
-                              </td>
-                              <td className="p-3">
-                                {formatDate(item.orderDate)}
-                              </td>
-                              <td className="p-3">
-                                {formatDate(item.deliveryDate)}
-                              </td>
-                              <td className="p-3">
-                                <div className="font-medium">
-                                  {formatCurrency(item.total)}
-                                </div>
-                              </td>
-                              <td className="p-3">
-                                <Badge className={getStatusColor(item.status)}>
-                                  {item.status.replace(/_/g, " ")}
-                                </Badge>
-                              </td>
-                              <td className="p-3">
+                        {/* Show Purchase Requests from dapur */}
+                        {filteredPurchaseRequests.map((item) => (
+                          <tr key={item._id} className="hover:bg-gray-50">
+                            <td className="px-3 py-2 border">
+                              <div className="flex items-center gap-2">
+                                <ShoppingCart className="h-4 w-4 text-green-400" />
+                                <div className="font-medium">{item.prNumber}</div>
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm">
+                                {dapurList.find((d) => d._id === item.dapurId)?.name ||
+                                  item.entityName ||
+                                  "Unknown Dapur"}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm">
+                                {formatDate(item.requestDate)}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm">
+                                {formatDate(item.requiredDate)}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm">
+                                {item.items?.length || 0} items
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 border">
+                              <div className="text-sm font-semibold text-blue-600">
+                                {formatCurrency(item.items?.reduce((sum: number, item: any) => sum + (item.buyPrice || 0) * item.quantity, 0) || 0)}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 border">
+                              <Badge variant={getStatusBadgeVariant(item.status)}>
+                                {item.status.replace(/_/g, " ")}
+                              </Badge>
+                            </td>
+                            <td className="px-3 py-2 border">
+                              <div className="text-xs text-gray-500">
                                 {formatDate(item.createdAt)}
-                              </td>
-                              <td className="p-3">
-                                <div className="flex gap-2">
+                              </div>
+                            </td>
+                              <td className="px-3 py-2 border">
+                                <div className="flex gap-1 flex-wrap">
                                   <Button
                                     variant="outline"
                                     size="sm"
                                     onClick={() => handleViewDetails(item)}
                                   >
-                                    <Eye className="h-4 w-4" />
+                                    <Eye className="mr-1 h-3 w-3" /> View
                                   </Button>
                                   <Button
                                     variant="outline"
                                     size="sm"
                                     onClick={() => handlePrintItem(item)}
                                   >
-                                    <Printer className="h-4 w-4" />
+                                    <Printer className="mr-1 h-3 w-3" /> Print
                                   </Button>
                                   <Button
                                     variant="outline"
                                     size="sm"
-                                    onClick={() => handleOpenStatusDialog(item)}
+                                    onClick={() => handleEditItem(item)}
                                   >
-                                    <Edit className="h-4 w-4" />
+                                    <Edit className="mr-1 h-3 w-3" /> Edit
                                   </Button>
                                 </div>
                               </td>

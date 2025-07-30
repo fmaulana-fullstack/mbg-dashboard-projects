@@ -575,6 +575,39 @@ const PurchaseModule = () => {
     }
   };
 
+  const handlePrintGRN = async (grn: any) => {
+    try {
+      await printDocument("goods_receipt", {
+        ...grn,
+        entityName: user?.entityName || "MBG System",
+        supplierName:
+          suppliers.find((s) => s._id === grn.supplierId)?.name ||
+          "Unknown Supplier",
+        warehouseName:
+          warehouses.find((w) => w._id === grn.warehouseId)?.name ||
+          "Unknown Warehouse",
+        poNumber:
+          purchaseOrders.find((po) => po._id === grn.poId)?.poNumber ||
+          "N/A",
+        items:
+          grn.items?.map((item: any) => {
+            const product = products.find((p) => p._id === item.productId);
+            return {
+              ...item,
+              productName: product?.name || "Unknown Product",
+            };
+          }) || [],
+      });
+    } catch (error) {
+      console.error("Error printing goods receipt note:", error);
+      toast({
+        title: "Error",
+        description: "Failed to print goods receipt note. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleViewInvoice = async (po: any) => {
     try {
       // Navigate to invoice module and filter by source PO
@@ -1794,6 +1827,14 @@ const PurchaseModule = () => {
                               onClick={() => handleEditItem(grn, "grn")}
                             >
                               <Edit className="mr-1 h-3 w-3" /> Edit
+                            </Button>
+
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handlePrintGRN(grn)}
+                            >
+                              <Printer className="mr-1 h-3 w-3" /> Print
                             </Button>
 
                             {/* Generate Invoice button for GRN from Dapur (Koperasi Akunting) */}
