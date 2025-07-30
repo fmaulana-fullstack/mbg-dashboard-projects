@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
-import { TableSkeleton } from "@/components/ui/loading";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";

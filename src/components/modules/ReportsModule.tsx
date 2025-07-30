@@ -399,12 +399,7 @@ const ReportsModule = () => {
       setProgress(0);
 
       await withModuleLoading(async () => {
-        console.log("ReportsModule: Starting data load...");
-        console.log("ReportsModule: User context:", {
-          role: user?.role,
-          entityType: user?.entityType,
-          entityId: user?.entityId,
-        });
+
         setProgress(10);
 
         // Load all data in parallel with better error handling
@@ -684,63 +679,9 @@ const ReportsModule = () => {
     applyFilters,
   ]);
 
-  // Generate sample data for demonstration purposes
-  const generateSampleData = () => {
-    // Sample data for Monthly Sales & Purchase
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const sampleSalesData = months.map(month => ({
-      month,
-      total: Math.floor(Math.random() * 50000000) + 10000000, // Random between 10M and 60M
-      orders: Math.floor(Math.random() * 30) + 5, // Random between 5 and 35
-      growth: Math.random() * 20 - 5 // Random between -5% and 15%
-    }));
-    
-    const samplePurchaseData = months.map((month, index) => ({
-      month,
-      total: Math.floor(Math.random() * 40000000) + 5000000, // Random between 5M and 45M
-      pr: Math.floor(Math.random() * 20) + 3, // Random between 3 and 23
-      growth: Math.random() * 18 - 8 // Random between -8% and 10%
-    }));
-    
-    // Financial Performance sample data
-    const sampleFinancialMetrics = {
-      totalRevenue: 350000000,
-      totalExpenses: 240000000,
-      netProfit: 110000000,
-      profitMargin: 31.42,
-      cashFlow: 110000000,
-      inventoryValue: 80000000,
-      salesCount: 245,
-      purchaseCount: 178,
-      arCount: 35,
-      apCount: 28,
-      daysSalesOutstanding: 23.5,
-      currentRatio: 2.1,
-      quickRatio: 1.4,
-      debtToEquityRatio: 0.85,
-      returnOnAssets: 12.5,
-      returnOnEquity: 18.3,
-      inventoryTurnover: 4.2,
-      daysPayableOutstanding: 27.8
-    };
-    
-    // Set the sample data
-    setSalesData(sampleSalesData);
-    setPurchaseData(samplePurchaseData);
-    setFinancialMetrics(sampleFinancialMetrics);
-    
-    console.log("ReportsModule: Generated sample data for demonstration");
-  };
-
   // Load data on component mount
   useEffect(() => {
     loadData();
-    // If no data is loaded or available, generate sample data
-    setTimeout(() => {
-      if (salesData.length === 0 && processedFinancialData.length === 0) {
-        generateSampleData();
-      }
-    }, 2000); // Wait 2 seconds to see if real data loads first
   }, []);
 
   // Helper: Rekap per bulan
@@ -774,13 +715,15 @@ const ReportsModule = () => {
         result[month][k] += Number(item[k]) || 0;
       });
 
-      if (item.items && Array.isArray(item.items)) {
-        if (sumKeys.includes("orders")) {
-          result[month]["orders"] = (result[month]["orders"] || 0) + 1;
-        }
-        if (sumKeys.includes("pr")) {
-          result[month]["pr"] = (result[month]["pr"] || 0) + 1;
-        }
+      // Count orders and PR
+      if (sumKeys.includes("orders")) {
+        result[month]["orders"] = (result[month]["orders"] || 0) + 1;
+      }
+      if (sumKeys.includes("pr")) {
+        result[month]["pr"] = (result[month]["pr"] || 0) + 1;
+      }
+      if (sumKeys.includes("count")) {
+        result[month]["count"] = (result[month]["count"] || 0) + 1;
       }
     });
 
@@ -799,13 +742,30 @@ const ReportsModule = () => {
     const monthlyData = groupByMonth(salesData, "orderDate", [
       "totalAmount",
       "total",
+      "orders",
     ]);
-    const processedData: SalesDataItem[] = monthlyData.map((item: any) => ({
-      month: item.month,
-      total: item.totalAmount || item.total || 0,
-      orders: item.count || 0,
-      growth: 0, // Calculate growth if needed
-    }));
+    
+    // Calculate growth rate for each month
+    const processedData: SalesDataItem[] = monthlyData.map((item: any, index: number) => {
+      const currentTotal = item.totalAmount || item.total || 0;
+      const currentOrders = item.orders || 0;
+      
+      // Calculate growth rate compared to previous month
+      let growth = 0;
+      if (index > 0) {
+        const previousTotal = monthlyData[index - 1].totalAmount || monthlyData[index - 1].total || 0;
+        if (previousTotal > 0) {
+          growth = ((currentTotal - previousTotal) / previousTotal) * 100;
+        }
+      }
+      
+      return {
+        month: item.month,
+        total: currentTotal,
+        orders: currentOrders,
+        growth: Math.round(growth * 100) / 100, // Round to 2 decimal places
+      };
+    });
 
     // Sort by month
     processedData.sort((a, b) => {
@@ -830,13 +790,29 @@ const ReportsModule = () => {
     const monthlyData = groupByMonth(purchaseData, "orderDate", [
       "totalAmount",
       "total",
+      "pr",
     ]);
-    const processedData: PurchaseDataItem[] = monthlyData.map((item: any) => ({
-      month: item.month,
-      total: item.totalAmount || item.total || 0,
-      pr: item.count || 0,
-      growth: 0, // Calculate growth if needed
-    }));
+    // Calculate growth rate for each month
+    const processedData: PurchaseDataItem[] = monthlyData.map((item: any, index: number) => {
+      const currentTotal = item.totalAmount || item.total || 0;
+      const currentPR = item.pr || 0;
+      
+      // Calculate growth rate compared to previous month
+      let growth = 0;
+      if (index > 0) {
+        const previousTotal = monthlyData[index - 1].totalAmount || monthlyData[index - 1].total || 0;
+        if (previousTotal > 0) {
+          growth = ((currentTotal - previousTotal) / previousTotal) * 100;
+        }
+      }
+      
+      return {
+        month: item.month,
+        total: currentTotal,
+        pr: currentPR,
+        growth: Math.round(growth * 100) / 100, // Round to 2 decimal places
+      };
+    });
 
     // Sort by month
     processedData.sort((a, b) => {
@@ -2072,9 +2048,9 @@ const ReportsModule = () => {
                             variant="outline" 
                             size="sm" 
                             className="mt-4"
-                            onClick={generateSampleData}
+                            onClick={refreshData}
                           >
-                            Generate Demo Data
+                            Refresh Data
                           </Button>
                         </div>
                       </div>
@@ -2120,9 +2096,9 @@ const ReportsModule = () => {
                             variant="outline" 
                             size="sm" 
                             className="mt-4"
-                            onClick={generateSampleData}
+                            onClick={refreshData}
                           >
-                            Generate Demo Data
+                            Refresh Data
                           </Button>
                         </div>
                       </div>
@@ -2347,9 +2323,9 @@ const ReportsModule = () => {
                   <Button 
                     variant="outline" 
                     className="mx-auto"
-                    onClick={generateSampleData}
+                    onClick={refreshData}
                   >
-                    Generate Demo Data
+                    Refresh Data
                   </Button>
                 </div>
               )}

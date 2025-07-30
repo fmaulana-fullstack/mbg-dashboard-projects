@@ -284,6 +284,7 @@ const Dashboard = () => {
 
   // Safely get dashboard data with fallback to koperasi
   const userRole = user?.role || "koperasi";
+  
   const currentDashboard =
     dashboardData[userRole as keyof typeof dashboardData] ||
     dashboardData.koperasi;

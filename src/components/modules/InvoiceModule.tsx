@@ -444,39 +444,6 @@ const InvoiceModule = () => {
     }
   };
 
-  const handleTestRegularInvoices = async () => {
-    try {
-      const testData = await testRegularInvoices();
-      toast({
-        title: "Regular Test Result",
-        description: `Regular endpoint test completed. Found ${Array.isArray(testData) ? testData.length : "Not array"} invoices. Check console for details.`,
-      });
-    } catch (error: any) {
-      console.error("🔍 InvoiceModule: Regular test error:", error);
-      toast({
-        title: "Regular Test Error",
-        description: error?.message || "Failed to test regular invoices",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleDebugInvoices = async () => {
-    try {
-      const debugData = await debugInvoices();
-      toast({
-        title: "Debug Result",
-        description: `Debug completed. Check console for invoice structure details.`,
-      });
-    } catch (error: any) {
-      console.error("🔍 InvoiceModule: Debug error:", error);
-      toast({
-        title: "Debug Error",
-        description: error?.message || "Failed to debug invoices",
-        variant: "destructive",
-      });
-    }
-  };
 
   // Helper function to inject product names
   const injectProductNames = (invoice: Invoice) => {
