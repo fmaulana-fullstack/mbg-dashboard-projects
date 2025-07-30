@@ -46,7 +46,7 @@ const LoginForm = () => {
             MBG ERP System
           </CardTitle>
           <CardDescription className="text-lg">
-            Makanan Bergizi Gratis
+            Makan Bergizi Gratis
           </CardDescription>
         </CardHeader>
         <CardContent>
