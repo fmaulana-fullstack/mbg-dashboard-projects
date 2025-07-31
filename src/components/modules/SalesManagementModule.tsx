@@ -62,6 +62,11 @@ import {
   Settings,
   RefreshCw,
 } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { getProducts } from "@/services/productService";
 import { getSekolahs } from "@/services/sekolahService";
@@ -1555,15 +1560,29 @@ const SalesManagementModule = () => {
                               </div>
                             </td>
                             <td className="px-3 py-2 border">
-                              <div className="text-sm">
-                                {item.items?.map((itemDetail: any) => (
-                                  <div key={itemDetail.productId}>
-                                    {formatCurrency(
-                                      parseFloat(itemDetail.unitPrice) || 0
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
+                              {item.items?.length === 1 ? (
+                                <div className="text-sm">
+                                  {formatCurrency(
+                                    parseFloat(item.items[0].unitPrice) || 0
+                                  )}
+                                </div>
+                              ) : item.items?.length > 1 ? (
+                                <div
+                                  className="text-sm cursor-help"
+                                  title={item.items
+                                    .map(
+                                      (i) =>
+                                        `${i.productName || "Product"}: ${formatCurrency(parseFloat(i.unitPrice) || 0)}`
+                                    )
+                                    .join("\n")}
+                                >
+                                  <span className="underline decoration-dotted">
+                                    Multiple prices
+                                  </span>
+                                </div>
+                              ) : (
+                                <div className="text-sm text-gray-400">-</div>
+                              )}
                             </td>
                             <td className="px-3 py-2 border">
                               <div className="text-sm font-semibold text-blue-600">
@@ -1678,16 +1697,6 @@ const SalesManagementModule = () => {
             </DialogHeader>
             {selectedItem && (
               <div className="space-y-6">
-                {/* Debug info */}
-                <div className="bg-yellow-50 p-4 rounded-md border">
-                  <h4 className="font-semibold text-yellow-800 mb-2">
-                    Debug Info:
-                  </h4>
-                  <pre className="text-xs text-yellow-700 overflow-auto">
-                    {JSON.stringify(selectedItem, null, 2)}
-                  </pre>
-                </div>
-
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label className="text-sm font-medium">Order Number</Label>
@@ -1717,7 +1726,7 @@ const SalesManagementModule = () => {
                       {selectedItem.status?.replace(/_/g, " ") || "N/A"}
                     </Badge>
                   </div>
-                  <div>
+                  {/* <div>
                     <Label className="text-sm font-medium">Total Amount</Label>
                     <p className="text-sm font-medium">
                       {formatCurrency(
@@ -1731,7 +1740,7 @@ const SalesManagementModule = () => {
                           )
                       )}
                     </p>
-                  </div>
+                  </div> */}
                 </div>
 
                 <div>
@@ -1901,12 +1910,16 @@ const SalesOrderForm = ({
   });
 
   const calculateTotals = () => {
-    const subtotal = formData.items.reduce(
-      (sum: number, item: any) => sum + item.totalPrice,
-      0
-    );
+    const subtotal = formData.items.reduce((sum: number, item: any) => {
+      const quantity = Number(item.quantity) || 0;
+      const unitPrice = Number(item.unitPrice) || 0;
+      const itemTotal = quantity * unitPrice;
+      return sum + itemTotal;
+    }, 0);
+
     const taxPercent = parseFloat(formData.taxPercent) || 0;
     const tax = subtotal * (taxPercent / 100);
+
     return {
       subtotal,
       tax,
@@ -1936,7 +1949,7 @@ const SalesOrderForm = ({
           productId: "",
           productName: "",
           quantity: 0,
-          unit: "",
+          unit: "pcs",
           unitPrice: 0,
           totalPrice: 0,
           deliveredQuantity: 0,
@@ -1967,8 +1980,9 @@ const SalesOrderForm = ({
             }
           }
           if (field === "quantity" || field === "unitPrice") {
-            updatedItem.totalPrice =
-              updatedItem.quantity * updatedItem.unitPrice;
+            const quantity = Number(updatedItem.quantity) || 0;
+            const unitPrice = Number(updatedItem.unitPrice) || 0;
+            updatedItem.totalPrice = quantity * unitPrice;
           }
           return updatedItem;
         }
@@ -2183,11 +2197,22 @@ const SalesOrderForm = ({
           <Input
             type="number"
             value={formData.taxPercent}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, taxPercent: e.target.value }))
-            }
             min="0"
             max="100"
+            step="0.1"
+            onChange={(e) => {
+              const value = parseFloat(e.target.value);
+              if (isNaN(value) || value < 0) {
+                setFormData((prev) => ({ ...prev, taxPercent: "0" }));
+              } else if (value > 100) {
+                setFormData((prev) => ({ ...prev, taxPercent: "100" }));
+              } else {
+                setFormData((prev) => ({
+                  ...prev,
+                  taxPercent: e.target.value,
+                }));
+              }
+            }}
           />
         </div>
 
