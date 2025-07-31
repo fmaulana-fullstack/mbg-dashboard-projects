@@ -1,30 +1,41 @@
-import React, { useState, useEffect } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import {
   Plus,
   Edit,
@@ -33,42 +44,46 @@ import {
   ChefHat,
   School,
   Users,
-} from "lucide-react";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/table";
-import { useToast } from "@/hooks/use-toast";
-import { Koperasi, Dapur, Supplier, Sekolah } from "@/lib/entities";
+  Truck,
+  Search,
+  RefreshCw,
+  MoreVertical,
+  Eye,
+  Filter,
+  Grid3X3,
+  List,
+  MapPin,
+  Phone,
+  Mail,
+  UserCheck,
+} from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Koperasi, Dapur, Supplier, Sekolah } from '@/lib/entities';
 import {
   getKoperasis,
   createKoperasi,
   updateKoperasi,
   deleteKoperasi,
-} from "@/services/koperasiService";
+} from '@/services/koperasiService';
 import {
   getDapurs,
   createDapur,
   updateDapur,
   deleteDapur,
-} from "@/services/dapurService";
+} from '@/services/dapurService';
 import {
   getSuppliers,
   createSupplier,
   updateSupplier,
   deleteSupplier,
-} from "@/services/supplierService";
+} from '@/services/supplierService';
 import {
   getSekolahs,
   createSekolah,
   updateSekolah,
   deleteSekolah,
-} from "@/services/sekolahService";
-import { useModuleLoading } from "@/hooks/useNavigationLoading";
+} from '@/services/sekolahService';
+import { useModuleLoading } from '@/hooks/useNavigationLoading';
 
 const EntityManagement = () => {
   const [koperasiList, setKoperasiList] = useState<Koperasi[]>([]);
@@ -77,35 +92,38 @@ const EntityManagement = () => {
   const [sekolahList, setSekolahList] = useState<Sekolah[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState("koperasi");
+  const [activeTab, setActiveTab] = useState('koperasi');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const { toast } = useToast();
-  const { withModuleLoading } = useModuleLoading("Entity Management");
+  const { withModuleLoading } = useModuleLoading('Entity Management');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadData();
-    }, [activeTab]);
+  }, [activeTab]);
 
   const loadData = async () => {
     try {
       setLoading(true);
       await withModuleLoading(async () => {
-        const [koperasiData, dapurData, supplierData, sekolahData] = await Promise.all([
-          getKoperasis(),
-          getDapurs(),
-          getSuppliers(),
-          getSekolahs(),
-        ]);
+        const [koperasiData, dapurData, supplierData, sekolahData] =
+          await Promise.all([
+            getKoperasis(),
+            getDapurs(),
+            getSuppliers(),
+            getSekolahs(),
+          ]);
         setKoperasiList(koperasiData);
         setDapurList(dapurData);
         setSupplierList(supplierData as Supplier[]);
         setSekolahList(sekolahData);
-      }, "Loading entity data...");
+      }, 'Loading entity data...');
     } catch (err) {
       toast({
-        title: "Error",
-        description: "Failed to load entity data",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to load entity data',
+        variant: 'destructive',
       });
     } finally {
       setLoading(false);
@@ -118,310 +136,503 @@ const EntityManagement = () => {
   };
 
   const handleEditItem = (item: any) => {
-    // Always use the latest koperasi object from koperasiList (by _id)
-    const latest = koperasiList.find(k => k._id === item._id) || item;
-    setEditingItem({
-      ...latest,
-      bankAccount: latest.bankAccount || "",
-      accountName: latest.accountName || "",
-      bankName: latest.bankName || "",
-    });
+    if (activeTab === 'koperasi') {
+      const latest = koperasiList.find((k) => k._id === item._id) || item;
+      setEditingItem({
+        ...latest,
+        bankAccount: latest.bankAccount || '',
+        accountName: latest.accountName || '',
+        bankName: latest.bankName || '',
+      });
+    } else {
+      setEditingItem(item);
+    }
     setIsFormOpen(true);
   };
 
   const handleDeleteItem = async (id: string) => {
-    if (activeTab === "koperasi") await deleteKoperasi(id);
-    else if (activeTab === "dapur") await deleteDapur(id);
-    else if (activeTab === "supplier") await deleteSupplier(id);
-    else if (activeTab === "sekolah") await deleteSekolah(id);
-    loadData();
-    toast({
-      title: "Success",
-      description: "Entity deleted successfully.",
-    });
+    try {
+      if (activeTab === 'koperasi') await deleteKoperasi(id);
+      else if (activeTab === 'dapur') await deleteDapur(id);
+      else if (activeTab === 'supplier') await deleteSupplier(id);
+      else if (activeTab === 'sekolah') await deleteSekolah(id);
+
+      loadData();
+      toast({
+        title: 'Success',
+        description: 'Entity deleted successfully.',
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to delete entity.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleSubmitForm = async (formData: any) => {
-    if (activeTab === "koperasi") {
-      let updatedId = editingItem ? editingItem._id : undefined;
-      if (editingItem) {
-        await updateKoperasi(editingItem._id, formData);
-        toast({
-          title: "Success",
-          description: "Entity updated successfully.",
-        });
-        // Reload koperasi data and set editingItem to latest updated koperasi
-        await loadData();
-        const latest = koperasiList.find(k => k._id === editingItem._id);
-        if (latest) setEditingItem(latest);
-      } else {
-        const created = await createKoperasi(formData);
-        toast({
-          title: "Success",
-          description: "Entity created successfully.",
-        });
-        // Reload koperasi data and set editingItem to latest created koperasi
-        await loadData();
-        const latest = koperasiList.find(k => k._id === created._id);
-        if (latest) setEditingItem(latest);
+    try {
+      if (activeTab === 'koperasi') {
+        if (editingItem) {
+          await updateKoperasi(editingItem._id, formData);
+        } else {
+          await createKoperasi(formData);
+        }
+      } else if (activeTab === 'dapur') {
+        if (editingItem) {
+          await updateDapur(editingItem._id, formData);
+        } else {
+          await createDapur(formData);
+        }
+      } else if (activeTab === 'supplier') {
+        if (editingItem) {
+          await updateSupplier(editingItem._id, formData);
+        } else {
+          await createSupplier(formData);
+        }
+      } else if (activeTab === 'sekolah') {
+        if (editingItem) {
+          await updateSekolah(editingItem._id, formData);
+        } else {
+          await createSekolah(formData);
+        }
       }
+
+      loadData();
       setIsFormOpen(false);
       setEditingItem(null);
-      return;
-    } else if (activeTab === "dapur") {
-      let updatedId = editingItem ? editingItem._id : undefined;
-      if (editingItem) {
-        await updateDapur(editingItem._id, formData);
-        toast({
-          title: "Success",
-          description: "Entity updated successfully.",
-        });
-        // Reload dapur data and set editingItem to latest updated dapur
-        await loadData();
-        const latest = dapurList.find(d => d._id === editingItem._id);
-        if (latest) setEditingItem(latest);
-      } else {
-        const created = await createDapur(formData);
-        toast({
-          title: "Success",
-          description: "Entity created successfully.",
-        });
-        // Reload dapur data and set editingItem to latest created dapur
-        await loadData();
-        const latest = dapurList.find(d => d._id === created._id);
-        if (latest) setEditingItem(latest);
-      }
-      setIsFormOpen(false);
-      setEditingItem(null);
-      return;
-    } else if (activeTab === "supplier") {
-      if (editingItem) {
-        await updateSupplier(editingItem._id, formData);
-        toast({
-          title: "Success",
-          description: "Entity updated successfully.",
-        });
-      } else {
-        await createSupplier(formData);
-        toast({
-          title: "Success",
-          description: "Entity created successfully.",
-        });
-      }
-    } else if (activeTab === "sekolah") {
-      let updatedId = editingItem ? editingItem._id : undefined;
-      if (editingItem) {
-        await updateSekolah(editingItem._id, formData);
-        toast({
-          title: "Success",
-          description: "Entity updated successfully.",
-        });
-        // Reload sekolah data and set editingItem to latest updated sekolah
-        await loadData();
-        const latest = sekolahList.find(s => s._id === editingItem._id);
-        if (latest) setEditingItem(latest);
-      } else {
-        const created = await createSekolah(formData);
-        toast({
-          title: "Success",
-          description: "Entity created successfully.",
-        });
-        // Reload sekolah data and set editingItem to latest created sekolah
-        await loadData();
-        const latest = sekolahList.find(s => s._id === created._id);
-        if (latest) setEditingItem(latest);
-      }
-      setIsFormOpen(false);
-      setEditingItem(null);
-      return;
+      toast({
+        title: 'Success',
+        description: `Entity ${editingItem ? 'updated' : 'created'} successfully.`,
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: `Failed to ${editingItem ? 'update' : 'create'} entity.`,
+        variant: 'destructive',
+      });
     }
-    loadData();
-    setIsFormOpen(false);
-    setEditingItem(null);
   };
 
   const getParentName = (item: Dapur | Sekolah, type: string) => {
-    if (type === "dapur") {
+    if (type === 'dapur') {
       const dapur = item as Dapur;
       return (
-        koperasiList.find((k) => k._id === dapur.koperasiId)?.name || "Unknown"
+        koperasiList.find((k) => k._id === dapur.koperasiId)?.name || 'Unknown'
       );
-    } else if (type === "sekolah") {
+    } else if (type === 'sekolah') {
       const sekolah = item as Sekolah;
       return (
-        dapurList.find((d) => d._id === sekolah.dapurId)?.name || "Unknown"
+        dapurList.find((d) => d._id === sekolah.dapurId)?.name || 'Unknown'
       );
     }
-    return "N/A";
+    return 'N/A';
   };
 
+  const getEntityIcon = (type: string) => {
+    switch (type) {
+      case 'koperasi':
+        return Building;
+      case 'dapur':
+        return ChefHat;
+      case 'supplier':
+        return Truck;
+      case 'sekolah':
+        return School;
+      default:
+        return Building;
+    }
+  };
+
+  const getEntityColor = (type: string) => {
+    switch (type) {
+      case 'koperasi':
+        return 'bg-blue-50 border-blue-200 text-blue-800';
+      case 'dapur':
+        return 'bg-green-50 border-green-200 text-green-800';
+      case 'supplier':
+        return 'bg-purple-50 border-purple-200 text-purple-800';
+      case 'sekolah':
+        return 'bg-orange-50 border-orange-200 text-orange-800';
+      default:
+        return 'bg-gray-50 border-gray-200 text-gray-800';
+    }
+  };
+
+  const getCurrentData = () => {
+    switch (activeTab) {
+      case 'koperasi':
+        return koperasiList;
+      case 'dapur':
+        return dapurList;
+      case 'supplier':
+        return supplierList.filter((s) => s.isActive !== false);
+      case 'sekolah':
+        return sekolahList;
+      default:
+        return [];
+    }
+  };
+
+  const filteredData = getCurrentData().filter((item) => {
+    const searchLower = searchTerm.toLowerCase();
+    return (
+      item.name?.toLowerCase().includes(searchLower) ||
+      item.code?.toLowerCase().includes(searchLower) ||
+      item.address?.toLowerCase().includes(searchLower)
+    );
+  });
+
+  const renderEntityCard = (entity: any) => {
+    const Icon = getEntityIcon(activeTab);
+
+    return (
+      <Card
+        key={entity._id}
+        className='group hover:shadow-lg transition-all duration-200 hover:scale-105'
+      >
+        <CardHeader className='pb-3'>
+          <div className='flex items-start justify-between'>
+            <div className='flex items-center gap-3'>
+              <div className={`p-2 rounded-lg ${getEntityColor(activeTab)}`}>
+                <Icon className='h-5 w-5' />
+              </div>
+              <div>
+                <CardTitle className='text-lg'>{entity.name}</CardTitle>
+                <Badge variant='outline' className='mt-1'>
+                  {entity.code}
+                </Badge>
+              </div>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  className='opacity-0 group-hover:opacity-100 transition-opacity'
+                >
+                  <MoreVertical className='h-4 w-4' />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align='end'>
+                <DropdownMenuItem onClick={() => handleEditItem(entity)}>
+                  <Edit className='mr-2 h-4 w-4' />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => handleDeleteItem(entity._id!)}
+                  className='text-red-600'
+                >
+                  <Trash2 className='mr-2 h-4 w-4' />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </CardHeader>
+        <CardContent className='pt-0'>
+          <div className='space-y-3'>
+            <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+              <MapPin className='h-4 w-4' />
+              <span className='truncate'>{entity.address}</span>
+            </div>
+            <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+              <Phone className='h-4 w-4' />
+              <span>{entity.phone}</span>
+            </div>
+            <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+              <Mail className='h-4 w-4' />
+              <span className='truncate'>{entity.email}</span>
+            </div>
+
+            {/* Entity-specific info */}
+            {activeTab === 'koperasi' && entity.director && (
+              <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+                <UserCheck className='h-4 w-4' />
+                <span>Director: {entity.director}</span>
+              </div>
+            )}
+            {activeTab === 'dapur' && (
+              <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+                <Building className='h-4 w-4' />
+                <span>Koperasi: {getParentName(entity, 'dapur')}</span>
+              </div>
+            )}
+            {activeTab === 'supplier' && entity.contactPerson && (
+              <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+                <Users className='h-4 w-4' />
+                <span>Contact: {entity.contactPerson}</span>
+              </div>
+            )}
+            {activeTab === 'sekolah' && (
+              <div className='space-y-1'>
+                <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+                  <ChefHat className='h-4 w-4' />
+                  <span>Dapur: {getParentName(entity, 'sekolah')}</span>
+                </div>
+                {entity.principalName && (
+                  <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+                    <UserCheck className='h-4 w-4' />
+                    <span>Principal: {entity.principalName}</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
+  const renderTableView = () => (
+    <Card>
+      <CardContent className='p-0'>
+        <div className='overflow-x-auto'>
+          <table className='w-full'>
+            <thead className='bg-muted/50'>
+              <tr>
+                <th className='text-left p-4 font-medium'>Entity</th>
+                <th className='text-left p-4 font-medium'>Contact</th>
+                <th className='text-left p-4 font-medium'>Address</th>
+                {activeTab !== 'koperasi' && (
+                  <th className='text-left p-4 font-medium'>Parent</th>
+                )}
+                <th className='text-left p-4 font-medium'>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading
+                ? Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i} className='border-b'>
+                      <td className='p-4'>
+                        <div className='flex items-center gap-3'>
+                          <div className='h-10 w-10 bg-gray-200 rounded-lg animate-pulse' />
+                          <div>
+                            <div className='h-4 w-24 bg-gray-200 rounded animate-pulse mb-2' />
+                            <div className='h-3 w-16 bg-gray-200 rounded animate-pulse' />
+                          </div>
+                        </div>
+                      </td>
+                      <td className='p-4'>
+                        <div className='h-4 w-32 bg-gray-200 rounded animate-pulse mb-1' />
+                        <div className='h-3 w-24 bg-gray-200 rounded animate-pulse' />
+                      </td>
+                      <td className='p-4'>
+                        <div className='h-4 w-40 bg-gray-200 rounded animate-pulse' />
+                      </td>
+                      {activeTab !== 'koperasi' && (
+                        <td className='p-4'>
+                          <div className='h-4 w-20 bg-gray-200 rounded animate-pulse' />
+                        </td>
+                      )}
+                      <td className='p-4'>
+                        <div className='flex gap-2'>
+                          <div className='h-8 w-16 bg-gray-200 rounded animate-pulse' />
+                          <div className='h-8 w-16 bg-gray-200 rounded animate-pulse' />
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                : filteredData.map((entity) => {
+                    const Icon = getEntityIcon(activeTab);
+                    return (
+                      <tr
+                        key={entity._id}
+                        className='border-b hover:bg-muted/30 transition-colors'
+                      >
+                        <td className='p-4'>
+                          <div className='flex items-center gap-3'>
+                            <div
+                              className={`p-2 rounded-lg ${getEntityColor(activeTab)}`}
+                            >
+                              <Icon className='h-4 w-4' />
+                            </div>
+                            <div>
+                              <div className='font-medium'>{entity.name}</div>
+                              <Badge variant='outline' className='text-xs'>
+                                {entity.code}
+                              </Badge>
+                            </div>
+                          </div>
+                        </td>
+                        <td className='p-4'>
+                          <div className='text-sm'>
+                            <div>{entity.phone}</div>
+                            <div className='text-muted-foreground'>
+                              {entity.email}
+                            </div>
+                          </div>
+                        </td>
+                        <td className='p-4'>
+                          <div className='text-sm text-muted-foreground max-w-xs truncate'>
+                            {entity.address}
+                          </div>
+                        </td>
+                        {activeTab !== 'koperasi' && (
+                          <td className='p-4'>
+                            <div className='text-sm text-muted-foreground'>
+                              {activeTab === 'dapur' || activeTab === 'sekolah'
+                                ? getParentName(
+                                    entity as Dapur | Sekolah,
+                                    activeTab
+                                  )
+                                : 'N/A'}
+                            </div>
+                          </td>
+                        )}
+                        <td className='p-4'>
+                          <div className='flex gap-2'>
+                            <Button
+                              variant='outline'
+                              size='sm'
+                              onClick={() => handleEditItem(entity)}
+                            >
+                              <Edit className='h-3 w-3 mr-1' />
+                              Edit
+                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button variant='destructive' size='sm'>
+                                  <Trash2 className='h-3 w-3 mr-1' />
+                                  Delete
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>
+                                    Delete Entity
+                                  </AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Are you sure you want to delete "
+                                    {entity.name}"? This action cannot be
+                                    undone.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() =>
+                                      handleDeleteItem(entity._id!)
+                                    }
+                                    className='bg-red-600 hover:bg-red-700'
+                                  >
+                                    Delete
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold">Entity Management</h2>
-        <p className="text-muted-foreground">
-          Manage organizational entities: Koperasi, Dapur, Suppliers, and
-          Schools
-        </p>
+    <div className='space-y-6'>
+      {/* Header */}
+      <div className='flex items-center justify-between'>
+        <div>
+          <h1 className='text-3xl font-bold tracking-tight'>
+            Entity Management
+          </h1>
+          <p className='text-muted-foreground'>
+            Manage organizational entities: Koperasi, Dapur, Suppliers, and
+            Schools
+          </p>
+        </div>
+        <Button onClick={loadData} variant='outline' size='sm'>
+          <RefreshCw className='mr-2 h-4 w-4' />
+          Refresh
+        </Button>
       </div>
 
+      {/* Tabs */}
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
-        className="space-y-4"
+        className='space-y-6'
       >
-        <TabsList>
-          <TabsTrigger value="koperasi">Koperasi</TabsTrigger>
-          <TabsTrigger value="dapur">Dapur Management</TabsTrigger>
-          <TabsTrigger value="supplier">Suppliers</TabsTrigger>
-          <TabsTrigger value="sekolah">Sekolah Management</TabsTrigger>
-        </TabsList>
+        <div className='flex items-center justify-between'>
+          <TabsList className='grid w-full max-w-md grid-cols-4'>
+            <TabsTrigger value='koperasi' className='flex items-center gap-2'>
+              <Building className='h-4 w-4' />
+              Koperasi
+            </TabsTrigger>
+            <TabsTrigger value='dapur' className='flex items-center gap-2'>
+              <ChefHat className='h-4 w-4' />
+              Dapur
+            </TabsTrigger>
+            <TabsTrigger value='supplier' className='flex items-center gap-2'>
+              <Truck className='h-4 w-4' />
+              Suppliers
+            </TabsTrigger>
+            <TabsTrigger value='sekolah' className='flex items-center gap-2'>
+              <School className='h-4 w-4' />
+              Schools
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
-        <TabsContent value="koperasi" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-xl font-semibold">Koperasi</h3>
-            <Dialog
-              open={isFormOpen && activeTab === "koperasi"}
-              onOpenChange={setIsFormOpen}
-            >
-              <DialogTrigger asChild>
-                <Button onClick={handleCreateItem}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Koperasi
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-lg overflow-y-auto max-h-[80vh]">
-                <DialogHeader>
-                  <DialogTitle>
-                    {editingItem ? "Edit" : "Create"} Koperasi
-                  </DialogTitle>
-                </DialogHeader>
+        {/* Controls */}
+        <div className='flex items-center justify-between gap-4'>
+          <div className='flex items-center gap-4 flex-1'>
+            <div className='relative max-w-sm'>
+              <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4' />
+              <Input
+                placeholder={`Search ${activeTab}...`}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className='pl-10'
+              />
+            </div>
+            <div className='flex items-center gap-2'>
+              <Button
+                variant={viewMode === 'grid' ? 'default' : 'outline'}
+                size='sm'
+                onClick={() => setViewMode('grid')}
+              >
+                <Grid3X3 className='h-4 w-4' />
+              </Button>
+              <Button
+                variant={viewMode === 'table' ? 'default' : 'outline'}
+                size='sm'
+                onClick={() => setViewMode('table')}
+              >
+                <List className='h-4 w-4' />
+              </Button>
+            </div>
+          </div>
+
+          <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={handleCreateItem}>
+                <Plus className='mr-2 h-4 w-4' />
+                Add {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
+              </Button>
+            </DialogTrigger>
+            <DialogContent className='max-w-2xl max-h-[90vh] overflow-y-auto'>
+              <DialogHeader>
+                <DialogTitle>
+                  {editingItem ? 'Edit' : 'Create'}{' '}
+                  {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
+                </DialogTitle>
+              </DialogHeader>
+              {activeTab === 'koperasi' && (
                 <KoperasiForm
                   item={editingItem}
                   koperasiList={koperasiList}
                   onSubmit={handleSubmitForm}
                   onClose={() => setIsFormOpen(false)}
                 />
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          <Card>
-            <CardContent className="pt-6">
-              <div className="overflow-x-auto">
-                <table className="min-w-full border text-sm">
-                  <thead>
-                    <tr className="bg-gray-50">
-                      <th className="px-3 py-2 border text-left">Code</th>
-                      <th className="px-3 py-2 border text-left">Name</th>
-                      <th className="px-3 py-2 border text-left">Address</th>
-                      <th className="px-3 py-2 border text-left">Director</th>
-                      <th className="px-3 py-2 border text-left">Phone</th>
-                      <th className="px-3 py-2 border text-left">Email</th>
-                      <th className="px-3 py-2 border text-left">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {loading ? (
-                      [1, 2, 3, 4, 5].map((i) => (
-                        <tr key={i} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-32 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="flex gap-2">
-                              <div className="h-8 w-16 bg-gray-200 rounded animate-pulse"></div>
-                              <div className="h-8 w-20 bg-gray-200 rounded animate-pulse"></div>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      koperasiList.map((koperasi) => (
-                        <tr key={koperasi._id} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 border">
-                            <div className="flex items-center gap-2">
-                              {/* <Building className="h-4 w-4 text-primary" /> */}
-                              <Badge variant="secondary">{koperasi.code}</Badge>
-                            </div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="font-medium">{koperasi.name}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{koperasi.address}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{koperasi.director}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{koperasi.phone}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{koperasi.email}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="flex gap-2">
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => handleEditItem(koperasi)}
-                              >
-                                <Edit className="mr-1 h-3 w-3" /> Edit
-                              </Button>
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => handleDeleteItem(koperasi._id!)}
-                              >
-                                <Trash2 className="mr-1 h-3 w-3" /> Delete
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="dapur" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-xl font-semibold">Dapur Management</h3>
-            <Dialog
-              open={isFormOpen && activeTab === "dapur"}
-              onOpenChange={setIsFormOpen}
-            >
-              <DialogTrigger asChild>
-                <Button onClick={handleCreateItem}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Dapur
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>
-                    {editingItem ? "Edit" : "Create"} Dapur
-                  </DialogTitle>
-                </DialogHeader>
+              )}
+              {activeTab === 'dapur' && (
                 <DapurForm
                   item={editingItem}
                   koperasiList={koperasiList}
@@ -429,261 +640,16 @@ const EntityManagement = () => {
                   onSubmit={handleSubmitForm}
                   onClose={() => setIsFormOpen(false)}
                 />
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          <Card>
-            <CardContent className="pt-6">
-              <div className="overflow-x-auto">
-                <table className="min-w-full border text-sm">
-                  <thead>
-                    <tr className="bg-gray-50">
-                      <th className="px-3 py-2 border text-left">Code</th>
-                      <th className="px-3 py-2 border text-left">Name</th>
-                      <th className="px-3 py-2 border text-left">Address</th>
-                      <th className="px-3 py-2 border text-left">Phone</th>
-                      <th className="px-3 py-2 border text-left">Email</th>
-                      <th className="px-3 py-2 border text-left">Koperasi</th>
-                      <th className="px-3 py-2 border text-left">Capacity</th>
-                      <th className="px-3 py-2 border text-left">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {loading ? (
-                      [1, 2, 3, 4, 5].map((i) => (
-                        <tr key={i} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-32 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="flex gap-2">
-                              <div className="h-8 w-16 bg-gray-200 rounded animate-pulse"></div>
-                              <div className="h-8 w-20 bg-gray-200 rounded animate-pulse"></div>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      dapurList.map((dapur) => (
-                        <tr key={dapur._id} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 border">
-                            <div className="flex items-center gap-2">
-                              {/* <ChefHat className="h-4 w-4 text-primary" /> */}
-                              <Badge variant="secondary">{dapur.code}</Badge>
-                            </div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="font-medium">{dapur.name}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{dapur.address}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{dapur.phone}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{dapur.email}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{getParentName(dapur, "dapur")}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{dapur.capacity} meals/day</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="flex gap-2">
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => handleEditItem(dapur)}
-                              >
-                                <Edit className="mr-1 h-3 w-3" /> Edit
-                              </Button>
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => handleDeleteItem(dapur._id!)}
-                              >
-                                <Trash2 className="mr-1 h-3 w-3" /> Delete
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="supplier" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-xl font-semibold">Suppliers</h3>
-            <Dialog
-              open={isFormOpen && activeTab === "supplier"}
-              onOpenChange={setIsFormOpen}
-            >
-              <DialogTrigger asChild>
-                <Button onClick={handleCreateItem}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Supplier
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>
-                    {editingItem ? "Edit" : "Create"} Supplier
-                  </DialogTitle>
-                </DialogHeader>
+              )}
+              {activeTab === 'supplier' && (
                 <SupplierForm
                   item={editingItem}
                   supplierList={supplierList}
                   onSubmit={handleSubmitForm}
                   onClose={() => setIsFormOpen(false)}
                 />
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          <Card>
-            <CardContent className="pt-6">
-              <div className="overflow-x-auto">
-                <table className="min-w-full border text-sm">
-                  <thead>
-                    <tr className="bg-gray-50">
-                      <th className="px-3 py-2 border text-left">Code</th>
-                      <th className="px-3 py-2 border text-left">Name</th>
-                      <th className="px-3 py-2 border text-left">Address</th>
-                      <th className="px-3 py-2 border text-left">Phone</th>
-                      <th className="px-3 py-2 border text-left">Email</th>
-                      <th className="px-3 py-2 border text-left">Contact Person</th>
-                      <th className="px-3 py-2 border text-left">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {loading ? (
-                      [1, 2, 3, 4, 5].map((i) => (
-                        <tr key={i} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-32 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="flex gap-2">
-                              <div className="h-8 w-16 bg-gray-200 rounded animate-pulse"></div>
-                              <div className="h-8 w-20 bg-gray-200 rounded animate-pulse"></div>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      supplierList
-                        .filter((supplier) => supplier.isActive !== false)
-                        .map((supplier) => (
-                          <tr key={supplier._id} className="hover:bg-gray-50">
-                            <td className="px-3 py-2 border">
-                              <div className="flex items-center gap-2">
-                                {/* <Users className="h-4 w-4 text-primary" /> */}
-                                <Badge variant="secondary">{supplier.code}</Badge>
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 border">
-                              <div className="font-medium">{supplier.name}</div>
-                            </td>
-                            <td className="px-3 py-2 border">
-                              <div className="text-sm">{supplier.address}</div>
-                            </td>
-                            <td className="px-3 py-2 border">
-                              <div className="text-sm">{supplier.phone}</div>
-                            </td>
-                            <td className="px-3 py-2 border">
-                              <div className="text-sm">{supplier.email}</div>
-                            </td>
-                            <td className="px-3 py-2 border">
-                              <div className="text-sm">{supplier.contactPerson}</div>
-                            </td>
-                            <td className="px-3 py-2 border">
-                              <div className="flex gap-2">
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  onClick={() => handleEditItem(supplier)}
-                                >
-                                  <Edit className="mr-1 h-3 w-3" /> Edit
-                                </Button>
-                                <Button
-                                  variant="destructive"
-                                  size="sm"
-                                  onClick={() => handleDeleteItem(supplier._id!)}
-                                >
-                                  <Trash2 className="mr-1 h-3 w-3" /> Delete
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="sekolah" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-xl font-semibold">Sekolah Management</h3>
-            <Dialog
-              open={isFormOpen && activeTab === "sekolah"}
-              onOpenChange={setIsFormOpen}
-            >
-              <DialogTrigger asChild>
-                <Button onClick={handleCreateItem}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Sekolah
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>
-                    {editingItem ? "Edit" : "Create"} Sekolah
-                  </DialogTitle>
-                </DialogHeader>
+              )}
+              {activeTab === 'sekolah' && (
                 <SekolahForm
                   item={editingItem}
                   dapurList={dapurList}
@@ -691,146 +657,84 @@ const EntityManagement = () => {
                   onSubmit={handleSubmitForm}
                   onClose={() => setIsFormOpen(false)}
                 />
-              </DialogContent>
-            </Dialog>
-          </div>
+              )}
+            </DialogContent>
+          </Dialog>
+        </div>
 
-          <Card>
-            <CardContent className="pt-6">
-              <div className="overflow-x-auto">
-                <table className="min-w-full border text-sm">
-                  <thead>
-                    <tr className="bg-gray-50">
-                      <th className="px-3 py-2 border text-left">Code</th>
-                      <th className="px-3 py-2 border text-left">Name</th>
-                      <th className="px-3 py-2 border text-left">Address</th>
-                      <th className="px-3 py-2 border text-left">Phone</th>
-                      <th className="px-3 py-2 border text-left">Email</th>
-                      <th className="px-3 py-2 border text-left">Dapur</th>
-                      <th className="px-3 py-2 border text-left">Principal</th>
-                      <th className="px-3 py-2 border text-left">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {loading ? (
-                      [1, 2, 3, 4, 5].map((i) => (
-                        <tr key={i} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-32 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="flex gap-2">
-                              <div className="h-8 w-16 bg-gray-200 rounded animate-pulse"></div>
-                              <div className="h-8 w-20 bg-gray-200 rounded animate-pulse"></div>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      sekolahList.map((sekolah) => (
-                        <tr key={sekolah._id} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 border">
-                            <div className="flex items-center gap-2">
-                              {/* <School className="h-4 w-4 text-primary" /> */}
-                              <Badge variant="secondary">{sekolah.code}</Badge>
-                            </div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="font-medium">{sekolah.name}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{sekolah.address}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{sekolah.phone}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{sekolah.email}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{getParentName(sekolah, "sekolah")}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">{sekolah.principalName}</div>
-                          </td>
-                          <td className="px-3 py-2 border">
-                            <div className="flex gap-2">
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => handleEditItem(sekolah)}
-                              >
-                                <Edit className="mr-1 h-3 w-3" /> Edit
-                              </Button>
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => handleDeleteItem(sekolah._id!)}
-                              >
-                                <Trash2 className="mr-1 h-3 w-3" /> Delete
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
+        {/* Content */}
+        <TabsContent value={activeTab} className='space-y-6'>
+          {viewMode === 'grid' ? (
+            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
+              {loading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <Card key={i} className='animate-pulse'>
+                    <CardHeader>
+                      <div className='flex items-center gap-3'>
+                        <div className='h-10 w-10 bg-gray-200 rounded-lg' />
+                        <div>
+                          <div className='h-5 w-32 bg-gray-200 rounded mb-2' />
+                          <div className='h-4 w-16 bg-gray-200 rounded' />
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className='space-y-3'>
+                        <div className='h-4 w-full bg-gray-200 rounded' />
+                        <div className='h-4 w-3/4 bg-gray-200 rounded' />
+                        <div className='h-4 w-1/2 bg-gray-200 rounded' />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              ) : filteredData.length > 0 ? (
+                filteredData.map(renderEntityCard)
+              ) : (
+                <div className='col-span-full text-center py-12'>
+                  <div className='text-muted-foreground'>
+                    {searchTerm
+                      ? `No ${activeTab} found matching "${searchTerm}"`
+                      : `No ${activeTab} found`}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            renderTableView()
+          )}
         </TabsContent>
       </Tabs>
     </div>
   );
 };
 
-// Form Components
+// Form Components (keeping the original form components with cleaned imports)
 const KoperasiForm = ({ item, koperasiList = [], onSubmit, onClose }: any) => {
   const [formData, setFormData] = useState({
-    code: item?.code || "",
-    name: item?.name || "",
-    address: item?.address || "",
-    phone: item?.phone || "",
-    email: item?.email || "",
-    director: item?.director || "",
-    description: item?.description || "",
-    bankAccount: item?.bankAccount || "",
-    accountName: item?.accountName || "",
-    bankName: item?.bankName || "",
+    code: item?.code || '',
+    name: item?.name || '',
+    address: item?.address || '',
+    phone: item?.phone || '',
+    email: item?.email || '',
+    director: item?.director || '',
+    description: item?.description || '',
+    bankAccount: item?.bankAccount || '',
+    accountName: item?.accountName || '',
+    bankName: item?.bankName || '',
   });
 
-  // Ensure formData always syncs with item prop (for edit & after update)
   React.useEffect(() => {
     setFormData({
-      code: item?.code || "",
-      name: item?.name || "",
-      address: item?.address || "",
-      phone: item?.phone || "",
-      email: item?.email || "",
-      director: item?.director || "",
-      description: item?.description || "",
-      bankAccount: item?.bankAccount || "",
-      accountName: item?.accountName || "",
-      bankName: item?.bankName || "",
+      code: item?.code || '',
+      name: item?.name || '',
+      address: item?.address || '',
+      phone: item?.phone || '',
+      email: item?.email || '',
+      director: item?.director || '',
+      description: item?.description || '',
+      bankAccount: item?.bankAccount || '',
+      accountName: item?.accountName || '',
+      bankName: item?.bankName || '',
     });
   }, [item]);
 
@@ -838,10 +742,10 @@ const KoperasiForm = ({ item, koperasiList = [], onSubmit, onClose }: any) => {
     const lastCode = koperasiList
       .map((k: any) => k.code)
       .filter(Boolean)
-      .map((code: string) => parseInt(code.replace("KPR", ""), 10))
+      .map((code: string) => parseInt(code.replace('KPR', ''), 10))
       .filter((num: number) => !isNaN(num));
     const nextNum = (lastCode.length ? Math.max(...lastCode) : 0) + 1;
-    return `KPR${String(nextNum).padStart(3, "0")}`;
+    return `KPR${String(nextNum).padStart(3, '0')}`;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -850,63 +754,148 @@ const KoperasiForm = ({ item, koperasiList = [], onSubmit, onClose }: any) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className='space-y-6'>
       <div>
-        <div className="text-lg font-semibold mb-2">Informasi Koperasi</div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <h3 className='text-lg font-semibold mb-4'>Informasi Koperasi</h3>
+        <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
           <div>
             <Label>Code *</Label>
-            <div className="flex gap-2">
-              <Input value={formData.code} onChange={e => setFormData((prev) => ({ ...prev, code: e.target.value }))} required />
-              <Button type="button" onClick={() => setFormData((prev) => ({ ...prev, code: generateKoperasiCode() }))}>Auto</Button>
+            <div className='flex gap-2'>
+              <Input
+                value={formData.code}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, code: e.target.value }))
+                }
+                required
+              />
+              <Button
+                type='button'
+                onClick={() =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    code: generateKoperasiCode(),
+                  }))
+                }
+              >
+                Auto
+              </Button>
             </div>
           </div>
           <div>
             <Label>Name *</Label>
-            <Input value={formData.name} onChange={e => setFormData((prev) => ({ ...prev, name: e.target.value }))} required />
+            <Input
+              value={formData.name}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, name: e.target.value }))
+              }
+              required
+            />
           </div>
-          <div className="md:col-span-2">
+          <div className='md:col-span-2'>
             <Label>Address *</Label>
-            <Input value={formData.address} onChange={e => setFormData((prev) => ({ ...prev, address: e.target.value }))} required />
+            <Input
+              value={formData.address}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, address: e.target.value }))
+              }
+              required
+            />
           </div>
           <div>
             <Label>Phone *</Label>
-            <Input value={formData.phone} onChange={e => setFormData((prev) => ({ ...prev, phone: e.target.value }))} required />
+            <Input
+              value={formData.phone}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, phone: e.target.value }))
+              }
+              required
+            />
           </div>
           <div>
             <Label>Email *</Label>
-            <Input type="email" value={formData.email} onChange={e => setFormData((prev) => ({ ...prev, email: e.target.value }))} required />
+            <Input
+              type='email'
+              value={formData.email}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, email: e.target.value }))
+              }
+              required
+            />
           </div>
-          <div className="md:col-span-2">
+          <div className='md:col-span-2'>
             <Label>Director *</Label>
-            <Input value={formData.director} onChange={e => setFormData((prev) => ({ ...prev, director: e.target.value }))} required />
+            <Input
+              value={formData.director}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, director: e.target.value }))
+              }
+              required
+            />
           </div>
-          <div className="md:col-span-2">
+          <div className='md:col-span-2'>
             <Label>Description</Label>
-            <Input value={formData.description} onChange={e => setFormData((prev) => ({ ...prev, description: e.target.value }))} />
+            <Input
+              value={formData.description}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  description: e.target.value,
+                }))
+              }
+            />
           </div>
         </div>
       </div>
       <div>
-        <div className="text-lg font-semibold mt-6 mb-2">Info Rekening</div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <h3 className='text-lg font-semibold mb-4'>Info Rekening</h3>
+        <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
           <div>
             <Label>Bank Account</Label>
-            <Input value={formData.bankAccount} onChange={e => setFormData((prev) => ({ ...prev, bankAccount: e.target.value }))} />
+            <Input
+              value={formData.bankAccount}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  bankAccount: e.target.value,
+                }))
+              }
+            />
           </div>
           <div>
             <Label>Account Name</Label>
-            <Input value={formData.accountName} onChange={e => setFormData((prev) => ({ ...prev, accountName: e.target.value }))} />
+            <Input
+              value={formData.accountName}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  accountName: e.target.value,
+                }))
+              }
+            />
           </div>
-          <div className="md:col-span-2">
+          <div className='md:col-span-2'>
             <Label>Bank Name</Label>
-            <Input value={formData.bankName} onChange={e => setFormData((prev) => ({ ...prev, bankName: e.target.value }))} />
+            <Input
+              value={formData.bankName}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, bankName: e.target.value }))
+              }
+            />
           </div>
         </div>
       </div>
-      <div className="flex space-x-2 pt-2">
-        <Button type="submit" className="flex-1">{item ? "Update" : "Create"} Koperasi</Button>
-        <Button type="button" variant="outline" onClick={onClose} className="flex-1">Cancel</Button>
+      <div className='flex space-x-2 pt-2'>
+        <Button type='submit' className='flex-1'>
+          {item ? 'Update' : 'Create'} Koperasi
+        </Button>
+        <Button
+          type='button'
+          variant='outline'
+          onClick={onClose}
+          className='flex-1'
+        >
+          Cancel
+        </Button>
       </div>
     </form>
   );
@@ -920,24 +909,24 @@ const DapurForm = ({
   onClose,
 }: any) => {
   const [formData, setFormData] = useState({
-    code: item?.code || "",
-    name: item?.name || "",
-    address: item?.address || "",
-    phone: item?.phone || "",
-    email: item?.email || "",
-    koperasiId: item?.koperasiId || "",
+    code: item?.code || '',
+    name: item?.name || '',
+    address: item?.address || '',
+    phone: item?.phone || '',
+    email: item?.email || '',
+    koperasiId: item?.koperasiId || '',
     capacity: item?.capacity || 1000,
-    operationalHours: item?.operationalHours || "06:00-18:00",
+    operationalHours: item?.operationalHours || '06:00-18:00',
   });
 
   const generateDapurCode = () => {
     const lastCode = dapurList
       .map((d: any) => d.code)
       .filter(Boolean)
-      .map((code: string) => parseInt(code.replace("DPR", ""), 10))
+      .map((code: string) => parseInt(code.replace('DPR', ''), 10))
       .filter((num: number) => !isNaN(num));
     const nextNum = (lastCode.length ? Math.max(...lastCode) : 0) + 1;
-    return `DPR${String(nextNum).padStart(3, "0")}`;
+    return `DPR${String(nextNum).padStart(3, '0')}`;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -946,11 +935,11 @@ const DapurForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+    <form onSubmit={handleSubmit} className='space-y-4'>
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Code *</Label>
-          <div className="flex gap-2">
+          <div className='flex gap-2'>
             <Input
               value={formData.code}
               onChange={(e) =>
@@ -959,7 +948,7 @@ const DapurForm = ({
               required
             />
             <Button
-              type="button"
+              type='button'
               onClick={() =>
                 setFormData((prev) => ({ ...prev, code: generateDapurCode() }))
               }
@@ -989,7 +978,7 @@ const DapurForm = ({
           }
         >
           <SelectTrigger>
-            <SelectValue placeholder="Select Koperasi" />
+            <SelectValue placeholder='Select Koperasi' />
           </SelectTrigger>
           <SelectContent>
             {koperasiList.map((koperasi: any) => (
@@ -1012,7 +1001,7 @@ const DapurForm = ({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Phone *</Label>
           <Input
@@ -1026,7 +1015,7 @@ const DapurForm = ({
         <div>
           <Label>Email *</Label>
           <Input
-            type="email"
+            type='email'
             value={formData.email}
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, email: e.target.value }))
@@ -1036,11 +1025,11 @@ const DapurForm = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Capacity (meals/day) *</Label>
           <Input
-            type="number"
+            type='number'
             value={formData.capacity}
             onChange={(e) =>
               setFormData((prev) => ({
@@ -1061,20 +1050,20 @@ const DapurForm = ({
                 operationalHours: e.target.value,
               }))
             }
-            placeholder="e.g., 06:00-18:00"
+            placeholder='e.g., 06:00-18:00'
           />
         </div>
       </div>
 
-      <div className="flex space-x-2">
-        <Button type="submit" className="flex-1">
-          {item ? "Update" : "Create"} Dapur
+      <div className='flex space-x-2'>
+        <Button type='submit' className='flex-1'>
+          {item ? 'Update' : 'Create'} Dapur
         </Button>
         <Button
-          type="button"
-          variant="outline"
+          type='button'
+          variant='outline'
           onClick={onClose}
-          className="flex-1"
+          className='flex-1'
         >
           Cancel
         </Button>
@@ -1085,13 +1074,13 @@ const DapurForm = ({
 
 const SupplierForm = ({ item, supplierList = [], onSubmit, onClose }: any) => {
   const [formData, setFormData] = useState({
-    code: item?.code || "",
-    name: item?.name || "",
-    address: item?.address || "",
-    phone: item?.phone || "",
-    email: item?.email || "",
-    contactPerson: item?.contactPerson || "",
-    paymentTerms: item?.paymentTerms || "NET 30",
+    code: item?.code || '',
+    name: item?.name || '',
+    address: item?.address || '',
+    phone: item?.phone || '',
+    email: item?.email || '',
+    contactPerson: item?.contactPerson || '',
+    paymentTerms: item?.paymentTerms || 'NET 30',
     isVerified: item?.isVerified || false,
   });
 
@@ -1099,10 +1088,10 @@ const SupplierForm = ({ item, supplierList = [], onSubmit, onClose }: any) => {
     const lastCode = supplierList
       .map((s: any) => s.code)
       .filter(Boolean)
-      .map((code: string) => parseInt(code.replace("SUP", ""), 10))
+      .map((code: string) => parseInt(code.replace('SUP', ''), 10))
       .filter((num: number) => !isNaN(num));
     const nextNum = (lastCode.length ? Math.max(...lastCode) : 0) + 1;
-    return `SUP${String(nextNum).padStart(3, "0")}`;
+    return `SUP${String(nextNum).padStart(3, '0')}`;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -1111,11 +1100,11 @@ const SupplierForm = ({ item, supplierList = [], onSubmit, onClose }: any) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+    <form onSubmit={handleSubmit} className='space-y-4'>
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Code *</Label>
-          <div className="flex gap-2">
+          <div className='flex gap-2'>
             <Input
               value={formData.code}
               onChange={(e) =>
@@ -1124,7 +1113,7 @@ const SupplierForm = ({ item, supplierList = [], onSubmit, onClose }: any) => {
               required
             />
             <Button
-              type="button"
+              type='button'
               onClick={() =>
                 setFormData((prev) => ({
                   ...prev,
@@ -1159,7 +1148,7 @@ const SupplierForm = ({ item, supplierList = [], onSubmit, onClose }: any) => {
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Phone *</Label>
           <Input
@@ -1173,7 +1162,7 @@ const SupplierForm = ({ item, supplierList = [], onSubmit, onClose }: any) => {
         <div>
           <Label>Email *</Label>
           <Input
-            type="email"
+            type='email'
             value={formData.email}
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, email: e.target.value }))
@@ -1183,7 +1172,7 @@ const SupplierForm = ({ item, supplierList = [], onSubmit, onClose }: any) => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Contact Person *</Label>
           <Input
@@ -1208,15 +1197,15 @@ const SupplierForm = ({ item, supplierList = [], onSubmit, onClose }: any) => {
         </div>
       </div>
 
-      <div className="flex space-x-2">
-        <Button type="submit" className="flex-1">
-          {item ? "Update" : "Create"} Supplier
+      <div className='flex space-x-2'>
+        <Button type='submit' className='flex-1'>
+          {item ? 'Update' : 'Create'} Supplier
         </Button>
         <Button
-          type="button"
-          variant="outline"
+          type='button'
+          variant='outline'
           onClick={onClose}
-          className="flex-1"
+          className='flex-1'
         >
           Cancel
         </Button>
@@ -1233,16 +1222,16 @@ const SekolahForm = ({
   onClose,
 }: any) => {
   const [formData, setFormData] = useState({
-    code: item?.code || "",
-    name: item?.name || "",
-    address: item?.address || "",
-    phone: item?.phone || "",
-    email: item?.email || "",
-    principalName: item?.principalName || "",
+    code: item?.code || '',
+    name: item?.name || '',
+    address: item?.address || '',
+    phone: item?.phone || '',
+    email: item?.email || '',
+    principalName: item?.principalName || '',
     studentCount: item?.studentCount || 100,
-    dapurId: item?.dapurId || "",
+    dapurId: item?.dapurId || '',
     deliverySchedule: item?.deliverySchedule || [
-      { day: "Monday", time: "10:00" },
+      { day: 'Monday', time: '10:00' },
     ],
   });
 
@@ -1250,10 +1239,10 @@ const SekolahForm = ({
     const lastCode = sekolahList
       .map((s: any) => s.code)
       .filter(Boolean)
-      .map((code: string) => parseInt(code.replace("SKL", ""), 10))
+      .map((code: string) => parseInt(code.replace('SKL', ''), 10))
       .filter((num: number) => !isNaN(num));
     const nextNum = (lastCode.length ? Math.max(...lastCode) : 0) + 1;
-    return `SKL${String(nextNum).padStart(3, "0")}`;
+    return `SKL${String(nextNum).padStart(3, '0')}`;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -1262,11 +1251,11 @@ const SekolahForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+    <form onSubmit={handleSubmit} className='space-y-4'>
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Code *</Label>
-          <div className="flex gap-2">
+          <div className='flex gap-2'>
             <Input
               value={formData.code}
               onChange={(e) =>
@@ -1275,7 +1264,7 @@ const SekolahForm = ({
               required
             />
             <Button
-              type="button"
+              type='button'
               onClick={() =>
                 setFormData((prev) => ({
                   ...prev,
@@ -1308,7 +1297,7 @@ const SekolahForm = ({
           }
         >
           <SelectTrigger>
-            <SelectValue placeholder="Select Dapur" />
+            <SelectValue placeholder='Select Dapur' />
           </SelectTrigger>
           <SelectContent>
             {dapurList.map((dapur: any) => (
@@ -1331,7 +1320,7 @@ const SekolahForm = ({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Phone *</Label>
           <Input
@@ -1345,7 +1334,7 @@ const SekolahForm = ({
         <div>
           <Label>Email *</Label>
           <Input
-            type="email"
+            type='email'
             value={formData.email}
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, email: e.target.value }))
@@ -1355,7 +1344,7 @@ const SekolahForm = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Principal Name *</Label>
           <Input
@@ -1372,7 +1361,7 @@ const SekolahForm = ({
         <div>
           <Label>Student Count *</Label>
           <Input
-            type="number"
+            type='number'
             value={formData.studentCount}
             onChange={(e) =>
               setFormData((prev) => ({
@@ -1385,15 +1374,15 @@ const SekolahForm = ({
         </div>
       </div>
 
-      <div className="flex space-x-2">
-        <Button type="submit" className="flex-1">
-          {item ? "Update" : "Create"} Sekolah
+      <div className='flex space-x-2'>
+        <Button type='submit' className='flex-1'>
+          {item ? 'Update' : 'Create'} Sekolah
         </Button>
         <Button
-          type="button"
-          variant="outline"
+          type='button'
+          variant='outline'
           onClick={onClose}
-          className="flex-1"
+          className='flex-1'
         >
           Cancel
         </Button>
