@@ -58,7 +58,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
 import { TableSkeleton } from "@/components/ui/loading";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
-import { generateFinancialMetrics, generateMonthlySalesData } from "@/utils/seeders/financialSeeder";
+import {
+  generateFinancialMetrics,
+  generateMonthlySalesData,
+} from "@/utils/seeders/financialSeeder";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -228,7 +231,7 @@ const ReportsModule = () => {
     );
 
     // Filter sales orders
-    let filteredSales = salesOrders.filter((so) => so.isActive !== false);
+    let filteredSales = salesOrders;
     filteredSales = filterDataByDate(filteredSales, "createdAt");
     filteredSales = filterDataByEntity(filteredSales, "entityType");
     setFilteredSalesOrders(filteredSales);
@@ -399,7 +402,12 @@ const ReportsModule = () => {
       setProgress(0);
 
       await withModuleLoading(async () => {
-
+        console.log("ReportsModule: Starting data load...");
+        console.log("ReportsModule: User context:", {
+          role: user?.role,
+          entityType: user?.entityType,
+          entityId: user?.entityId,
+        });
         setProgress(10);
 
         // Load all data in parallel with better error handling
@@ -679,9 +687,76 @@ const ReportsModule = () => {
     applyFilters,
   ]);
 
+  // Generate sample data for demonstration purposes
+  const generateSampleData = () => {
+    // Sample data for Monthly Sales & Purchase
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    const sampleSalesData = months.map((month) => ({
+      month,
+      total: Math.floor(Math.random() * 50000000) + 10000000, // Random between 10M and 60M
+      orders: Math.floor(Math.random() * 30) + 5, // Random between 5 and 35
+      growth: Math.random() * 20 - 5, // Random between -5% and 15%
+    }));
+
+    const samplePurchaseData = months.map((month, index) => ({
+      month,
+      total: Math.floor(Math.random() * 40000000) + 5000000, // Random between 5M and 45M
+      pr: Math.floor(Math.random() * 20) + 3, // Random between 3 and 23
+      growth: Math.random() * 18 - 8, // Random between -8% and 10%
+    }));
+
+    // Financial Performance sample data
+    const sampleFinancialMetrics = {
+      totalRevenue: 350000000,
+      totalExpenses: 240000000,
+      netProfit: 110000000,
+      profitMargin: 31.42,
+      cashFlow: 110000000,
+      inventoryValue: 80000000,
+      salesCount: 245,
+      purchaseCount: 178,
+      arCount: 35,
+      apCount: 28,
+      daysSalesOutstanding: 23.5,
+      currentRatio: 2.1,
+      quickRatio: 1.4,
+      debtToEquityRatio: 0.85,
+      returnOnAssets: 12.5,
+      returnOnEquity: 18.3,
+      inventoryTurnover: 4.2,
+      daysPayableOutstanding: 27.8,
+    };
+
+    // Set the sample data
+    setSalesData(sampleSalesData);
+    setPurchaseData(samplePurchaseData);
+    setFinancialMetrics(sampleFinancialMetrics);
+
+    console.log("ReportsModule: Generated sample data for demonstration");
+  };
+
   // Load data on component mount
   useEffect(() => {
     loadData();
+    // If no data is loaded or available, generate sample data
+    setTimeout(() => {
+      if (salesData.length === 0 && processedFinancialData.length === 0) {
+        generateSampleData();
+      }
+    }, 2000); // Wait 2 seconds to see if real data loads first
   }, []);
 
   // Helper: Rekap per bulan
@@ -715,15 +790,13 @@ const ReportsModule = () => {
         result[month][k] += Number(item[k]) || 0;
       });
 
-      // Count orders and PR
-      if (sumKeys.includes("orders")) {
-        result[month]["orders"] = (result[month]["orders"] || 0) + 1;
-      }
-      if (sumKeys.includes("pr")) {
-        result[month]["pr"] = (result[month]["pr"] || 0) + 1;
-      }
-      if (sumKeys.includes("count")) {
-        result[month]["count"] = (result[month]["count"] || 0) + 1;
+      if (item.items && Array.isArray(item.items)) {
+        if (sumKeys.includes("orders")) {
+          result[month]["orders"] = (result[month]["orders"] || 0) + 1;
+        }
+        if (sumKeys.includes("pr")) {
+          result[month]["pr"] = (result[month]["pr"] || 0) + 1;
+        }
       }
     });
 
@@ -742,30 +815,13 @@ const ReportsModule = () => {
     const monthlyData = groupByMonth(salesData, "orderDate", [
       "totalAmount",
       "total",
-      "orders",
     ]);
-    
-    // Calculate growth rate for each month
-    const processedData: SalesDataItem[] = monthlyData.map((item: any, index: number) => {
-      const currentTotal = item.totalAmount || item.total || 0;
-      const currentOrders = item.orders || 0;
-      
-      // Calculate growth rate compared to previous month
-      let growth = 0;
-      if (index > 0) {
-        const previousTotal = monthlyData[index - 1].totalAmount || monthlyData[index - 1].total || 0;
-        if (previousTotal > 0) {
-          growth = ((currentTotal - previousTotal) / previousTotal) * 100;
-        }
-      }
-      
-      return {
-        month: item.month,
-        total: currentTotal,
-        orders: currentOrders,
-        growth: Math.round(growth * 100) / 100, // Round to 2 decimal places
-      };
-    });
+    const processedData: SalesDataItem[] = monthlyData.map((item: any) => ({
+      month: item.month,
+      total: item.totalAmount || item.total || 0,
+      orders: item.count || 0,
+      growth: 0, // Calculate growth if needed
+    }));
 
     // Sort by month
     processedData.sort((a, b) => {
@@ -790,29 +846,13 @@ const ReportsModule = () => {
     const monthlyData = groupByMonth(purchaseData, "orderDate", [
       "totalAmount",
       "total",
-      "pr",
     ]);
-    // Calculate growth rate for each month
-    const processedData: PurchaseDataItem[] = monthlyData.map((item: any, index: number) => {
-      const currentTotal = item.totalAmount || item.total || 0;
-      const currentPR = item.pr || 0;
-      
-      // Calculate growth rate compared to previous month
-      let growth = 0;
-      if (index > 0) {
-        const previousTotal = monthlyData[index - 1].totalAmount || monthlyData[index - 1].total || 0;
-        if (previousTotal > 0) {
-          growth = ((currentTotal - previousTotal) / previousTotal) * 100;
-        }
-      }
-      
-      return {
-        month: item.month,
-        total: currentTotal,
-        pr: currentPR,
-        growth: Math.round(growth * 100) / 100, // Round to 2 decimal places
-      };
-    });
+    const processedData: PurchaseDataItem[] = monthlyData.map((item: any) => ({
+      month: item.month,
+      total: item.totalAmount || item.total || 0,
+      pr: item.count || 0,
+      growth: 0, // Calculate growth if needed
+    }));
 
     // Sort by month
     processedData.sort((a, b) => {
@@ -1278,33 +1318,40 @@ const ReportsModule = () => {
   // );
 
   // Financial performance data with better data validation
-  const processedFinancialData = financialMetrics ? [
-    {
-      name: "Revenue",
-      value: Math.max(0, financialMetrics?.totalRevenue || 0),
-      color: "#3b82f6",
-    },
-    {
-      name: "Expenses",
-      value: Math.max(0, financialMetrics?.totalExpenses || 0),
-      color: "#ef4444",
-    },
-    {
-      name: "Profit",
-      value: Math.max(0, financialMetrics?.netProfit || 0),
-      color: "#10b981",
-    },
-  ].filter((item) => item.value > 0) : []; // Only show non-zero values and ensure array exists
+  const processedFinancialData = financialMetrics
+    ? [
+        {
+          name: "Revenue",
+          value: Math.max(0, financialMetrics?.totalRevenue || 0),
+          color: "#3b82f6",
+        },
+        {
+          name: "Expenses",
+          value: Math.max(0, financialMetrics?.totalExpenses || 0),
+          color: "#ef4444",
+        },
+        {
+          name: "Profit",
+          value: Math.max(0, financialMetrics?.netProfit || 0),
+          color: "#10b981",
+        },
+      ].filter((item) => item.value > 0)
+    : []; // Only show non-zero values and ensure array exists
 
   // Enhanced chart data with better formatting
-  const processedChartData = salesData.length > 0 ? 
-    salesData.map((s, i) => ({
-      month: s.month,
-      sales: Math.max(0, s.total),
-      purchase: Math.max(0, (purchaseData[i] && purchaseData[i].total) || 0),
-      orders: Math.max(0, s.orders),
-      pr: Math.max(0, (purchaseData[i] && purchaseData[i].pr) || 0),
-    })) : [];
+  const processedChartData =
+    salesData.length > 0
+      ? salesData.map((s, i) => ({
+          month: s.month,
+          sales: Math.max(0, s.total),
+          purchase: Math.max(
+            0,
+            (purchaseData[i] && purchaseData[i].total) || 0
+          ),
+          orders: Math.max(0, s.orders),
+          pr: Math.max(0, (purchaseData[i] && purchaseData[i].pr) || 0),
+        }))
+      : [];
 
   // Top performing products with better data processing
   const topProducts = products
@@ -1736,8 +1783,6 @@ const ReportsModule = () => {
   // RENDER
   // ============================================================================
 
-  
-
   if (error) {
     return (
       <Card className="text-center py-8">
@@ -1772,7 +1817,27 @@ const ReportsModule = () => {
               )}
             </div>
             <div className="flex gap-2">
-              {/* Excel and Refresh buttons removed as requested */}
+              <Button
+                variant="outline"
+                onClick={exportToExcel}
+                disabled={exporting}
+                size="sm"
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Excel
+              </Button>
+              <Button
+                variant="outline"
+                title="Refresh Data"
+                onClick={refreshData}
+                disabled={loading || refreshing}
+                size="sm"
+              >
+                <RefreshCw
+                  className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+                />
+                {refreshing ? "Refreshing..." : "Refresh"}
+              </Button>
             </div>
           </div>
         </CardHeader>
@@ -1829,7 +1894,23 @@ const ReportsModule = () => {
                 <Download className="mr-2 h-4 w-4" />
                 PDF
               </Button>
-              {/* Excel and Refresh buttons removed as requested */}
+              <Button
+                variant="outline"
+                title="Export Excel"
+                onClick={exportToExcel}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Excel
+              </Button>
+              <Button
+                variant="outline"
+                title="Refresh Data"
+                onClick={refreshData}
+                disabled={loading || refreshing}
+              >
+                <RefreshCw className="mr-2 h-4 w-4" />
+                {refreshing ? "Refreshing..." : "Refresh"}
+              </Button>
             </div>
 
             <TabsContent value="summary">
@@ -2008,13 +2089,13 @@ const ReportsModule = () => {
                         <div className="text-center">
                           <BarChart className="mx-auto h-12 w-12 mb-4" />
                           <p>No data available for chart</p>
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
+                          <Button
+                            variant="outline"
+                            size="sm"
                             className="mt-4"
-                            onClick={refreshData}
+                            onClick={generateSampleData}
                           >
-                            Refresh Data
+                            Generate Demo Data
                           </Button>
                         </div>
                       </div>
@@ -2056,13 +2137,13 @@ const ReportsModule = () => {
                         <div className="text-center">
                           <DollarSign className="mx-auto h-12 w-12 mb-4" />
                           <p>No financial data available</p>
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
+                          <Button
+                            variant="outline"
+                            size="sm"
                             className="mt-4"
-                            onClick={refreshData}
+                            onClick={generateSampleData}
                           >
-                            Refresh Data
+                            Generate Demo Data
                           </Button>
                         </div>
                       </div>
@@ -2284,12 +2365,12 @@ const ReportsModule = () => {
                   <p className="text-muted-foreground mb-4">
                     Financial metrics will appear here once data is loaded.
                   </p>
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     className="mx-auto"
-                    onClick={refreshData}
+                    onClick={generateSampleData}
                   >
-                    Refresh Data
+                    Generate Demo Data
                   </Button>
                 </div>
               )}

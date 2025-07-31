@@ -550,9 +550,6 @@ const PurchaseModule = () => {
 
   const handlePrintPO = async (po: any) => {
     try {
-      // Change PO status to "confirmed" when printing
-      await updatePurchaseOrder(po._id, { status: "confirmed" });
-      
       await printDocument("purchase_order", {
         ...po,
         entityName: user?.entityName || "MBG System",
@@ -568,13 +565,10 @@ const PurchaseModule = () => {
             };
           }) || [],
       });
-      
-      // Reload data to reflect status change
-      await loadData();
-      
+
       toast({
         title: "Success",
-        description: "Purchase order printed and status updated to confirmed.",
+        description: "Purchase order printed successfully.",
       });
     } catch (error) {
       console.error("Error printing purchase order:", error);
@@ -598,8 +592,7 @@ const PurchaseModule = () => {
           warehouses.find((w) => w._id === grn.warehouseId)?.name ||
           "Unknown Warehouse",
         poNumber:
-          purchaseOrders.find((po) => po._id === grn.poId)?.poNumber ||
-          "N/A",
+          purchaseOrders.find((po) => po._id === grn.poId)?.poNumber || "N/A",
         items:
           grn.items?.map((item: any) => {
             const product = products.find((p) => p._id === item.productId);
@@ -1727,7 +1720,7 @@ const PurchaseModule = () => {
         {/* Goods Receipt Notes Table - Role-based */}
         <TabsContent value="grn" className="space-y-4">
           {/* GRN Header with Create Buttons */}
-       
+
           <Card>
             <CardContent className="pt-6">
               <div className="overflow-x-auto">
@@ -2442,17 +2435,23 @@ const PurchaseRequestForm = ({
                     }
                     disabled={
                       item && // Only disable when editing existing PR (item prop)
-                      ((user?.role === "akunting" && user?.entityType === "koperasi") ||
-                       (user?.role === "ahligizi" && user?.entityType === "dapur"))
+                      ((user?.role === "akunting" &&
+                        user?.entityType === "koperasi") ||
+                        (user?.role === "ahligizi" &&
+                          user?.entityType === "dapur"))
                     }
                   >
-                    <SelectTrigger className={
-                      item && // Only apply muted styling when editing existing PR (item prop)
-                      ((user?.role === "akunting" && user?.entityType === "koperasi") ||
-                       (user?.role === "ahligizi" && user?.entityType === "dapur"))
-                        ? "bg-muted"
-                        : ""
-                    }>
+                    <SelectTrigger
+                      className={
+                        item && // Only apply muted styling when editing existing PR (item prop)
+                        ((user?.role === "akunting" &&
+                          user?.entityType === "koperasi") ||
+                          (user?.role === "ahligizi" &&
+                            user?.entityType === "dapur"))
+                          ? "bg-muted"
+                          : ""
+                      }
+                    >
                       <SelectValue placeholder="Select product" />
                     </SelectTrigger>
                     <SelectContent>
@@ -2483,13 +2482,17 @@ const PurchaseRequestForm = ({
                     onChange={(e) => updateItem(index, "unit", e.target.value)}
                     disabled={
                       item && // If editing existing PR (item prop)
-                      ((user?.role === "akunting" && user?.entityType === "koperasi") ||
-                       (user?.role === "ahligizi" && user?.entityType === "dapur"))
+                      ((user?.role === "akunting" &&
+                        user?.entityType === "koperasi") ||
+                        (user?.role === "ahligizi" &&
+                          user?.entityType === "dapur"))
                     }
                     className={
                       item && // If editing existing PR (item prop)
-                      ((user?.role === "akunting" && user?.entityType === "koperasi") ||
-                       (user?.role === "ahligizi" && user?.entityType === "dapur"))
+                      ((user?.role === "akunting" &&
+                        user?.entityType === "koperasi") ||
+                        (user?.role === "ahligizi" &&
+                          user?.entityType === "dapur"))
                         ? "bg-muted"
                         : ""
                     }
@@ -2497,39 +2500,36 @@ const PurchaseRequestForm = ({
                 </div>
 
                 {/* Ahli gizi dapur dan koperasi akunting melihat Buy Price dan Total */}
-                {((user?.role === "ahligizi" && user?.entityType === "dapur") ||
-                  (user?.role === "akunting" &&
-                    user?.entityType === "koperasi")) && (
-                  <>
-                    <div>
-                      <Label>Buy Price</Label>
-                      <Input
-                        type="number"
-                        value={formItem.buyPrice || 0}
-                        onChange={(e) =>
-                          updateItem(
-                            index,
-                            "buyPrice",
-                            parseFloat(e.target.value) || 0
-                          )
-                        }
-                        placeholder="0"
-                      />
-                    </div>
-                    <div>
-                      <Label>Total</Label>
-                      <Input
-                        type="number"
-                        value={(
-                          (formItem.quantity || 0) * (formItem.buyPrice || 0)
-                        ).toFixed(2)}
-                        readOnly
-                        className="bg-muted"
-                        placeholder="0"
-                      />
-                    </div>
-                  </>
-                )}
+                {/* Buy Price and Total fields for all users - disabled but visible */}
+                <div>
+                  <Label>Buy Price</Label>
+                  <Input
+                    type="number"
+                    value={formItem.buyPrice || 0}
+                    onChange={(e) =>
+                      updateItem(
+                        index,
+                        "buyPrice",
+                        parseFloat(e.target.value) || 0
+                      )
+                    }
+                    placeholder="0"
+                    disabled
+                    className="bg-muted"
+                  />
+                </div>
+                <div>
+                  <Label>Total</Label>
+                  <Input
+                    type="number"
+                    value={(
+                      (formItem.quantity || 0) * (formItem.buyPrice || 0)
+                    ).toFixed(2)}
+                    readOnly
+                    className="bg-muted"
+                    placeholder="0"
+                  />
+                </div>
 
                 <div>
                   <Label>Notes</Label>
@@ -2575,7 +2575,10 @@ const PurchaseRequestForm = ({
                 Rp{" "}
                 {formData.items
                   .reduce((total: number, formItem: any) => {
-                    return total + (formItem.quantity || 0) * (formItem.buyPrice || 0);
+                    return (
+                      total +
+                      (formItem.quantity || 0) * (formItem.buyPrice || 0)
+                    );
                   }, 0)
                   .toLocaleString()}
               </div>
@@ -2583,7 +2586,10 @@ const PurchaseRequestForm = ({
             <div>
               <Label className="text-sm text-gray-600">Total Items</Label>
               <div className="text-xl font-bold text-blue-600">
-                {formData.items.filter((formItem: any) => formItem.productId).length}{" "}
+                {
+                  formData.items.filter((formItem: any) => formItem.productId)
+                    .length
+                }{" "}
                 items
               </div>
             </div>
@@ -2593,7 +2599,10 @@ const PurchaseRequestForm = ({
                 Rp{" "}
                 {formData.items
                   .reduce((total: number, formItem: any) => {
-                    return total + (formItem.quantity || 0) * (formItem.buyPrice || 0);
+                    return (
+                      total +
+                      (formItem.quantity || 0) * (formItem.buyPrice || 0)
+                    );
                   }, 0)
                   .toLocaleString()}
               </div>
@@ -2947,20 +2956,6 @@ const PurchaseOrderForm = ({
         createdFromPRId: item.createdFromPRId || "",
         taxPercent: item.taxPercent ? item.taxPercent.toString() : "",
       });
-
-      console.log(
-        "PurchaseOrderForm: Edit PO - Processed items with supplier data:",
-        {
-          originalItems: item.items,
-          processedItems: processedItems,
-          products: products.map((p: any) => ({
-            id: p._id,
-            name: p.name,
-            supplierIds: p.supplierIds,
-            supplierNames: p.supplierNames,
-          })),
-        }
-      );
     }
   }, [item, products]);
 
@@ -3298,10 +3293,12 @@ const PurchaseOrderForm = ({
       <div>
         <div className="flex justify-between items-center mb-4">
           <Label>Items</Label>
-          <Button type="button" onClick={addItem} size="sm">
-            <Plus className="mr-2 h-4 w-4" />
-            Add Item
-          </Button>
+          {!item && (
+            <Button type="button" onClick={addItem} size="sm">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Item
+            </Button>
+          )}
         </div>
 
         <div className="space-y-3">
@@ -3327,7 +3324,9 @@ const PurchaseOrderForm = ({
             );
 
             // Try multiple ways to find the product
-            let product = products.find((p: any) => p._id === formItem.productId);
+            let product = products.find(
+              (p: any) => p._id === formItem.productId
+            );
 
             // If not found, try with string conversion
             if (!product && formItem.productId) {
@@ -3366,7 +3365,10 @@ const PurchaseOrderForm = ({
                   return true;
                 }
                 // Check if product has a code field
-                if (p.code && p.code.toString() === formItem.productId.toString()) {
+                if (
+                  p.code &&
+                  p.code.toString() === formItem.productId.toString()
+                ) {
                   return true;
                 }
                 return false;
@@ -3514,22 +3516,24 @@ const PurchaseOrderForm = ({
                   </>
                 )}
 
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => removeItem(index)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                {!item && (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => removeItem(index)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
               </div>
             );
           })}
         </div>
       </div>
 
-      {!isDapurUser ? (
-        // Full summary for non-dapur users
+      {!isDapurUser || item ? (
+        // Full summary for non-dapur users OR when editing existing PO
         <div className="space-y-4">
           {/* Supplier Summary */}
           <div className="p-4 border rounded-lg bg-blue-50">
@@ -3719,8 +3723,12 @@ const GoodsReceiptForm = ({
     poId: item?.poId || "",
     receiptDate: item?.receiptDate
       ? new Date(item.receiptDate).toISOString().split("T")[0]
-      : "",
+      : new Date().toISOString().split("T")[0],
     warehouseId: item?.warehouseId || "",
+    supplierId: item?.supplierId || "",
+    supplierName: item?.supplierName || "",
+    dapurId: item?.dapurId || "",
+    dapurName: item?.dapurName || "",
     items: item?.items || [
       {
         productId: "",
@@ -3753,9 +3761,28 @@ const GoodsReceiptForm = ({
   const handlePOChange = (poId: string) => {
     const po = purchaseOrders.find((p) => p._id === poId);
     if (po) {
+      // Find supplier details
+      const supplier = suppliers.find((s) => s._id === po.supplierId);
+      // Find dapur details
+      const dapur = dapurs.find(
+        (d) => d._id === po.dapurId || d._id === po.entityId
+      );
+
+      console.log("GoodsReceiptForm: PO details found:", {
+        poNumber: po.poNumber,
+        supplierId: po.supplierId,
+        supplierFound: !!supplier,
+        dapurId: po.dapurId || po.entityId,
+        dapurFound: !!dapur,
+      });
+
       setFormData((prev) => ({
         ...prev,
         poId,
+        supplierId: po.supplierId || "",
+        supplierName: supplier?.name || po.supplierName || "",
+        dapurId: po.dapurId || po.entityId || "",
+        dapurName: dapur?.name || po.entityName || "",
         items: po.items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
@@ -3770,12 +3797,30 @@ const GoodsReceiptForm = ({
 
   useEffect(() => {
     if (item) {
+      // Find supplier and dapur details if we have a PO
+      let supplier = null;
+      let dapur = null;
+
+      if (item.poId) {
+        const po = purchaseOrders.find((p) => p._id === item.poId);
+        if (po) {
+          supplier = suppliers.find((s) => s._id === po.supplierId);
+          dapur = dapurs.find(
+            (d) => d._id === po.dapurId || d._id === po.entityId
+          );
+        }
+      }
+
       setFormData({
         poId: item.poId || "",
         receiptDate: item.receiptDate
           ? new Date(item.receiptDate).toISOString().split("T")[0]
-          : "",
+          : new Date().toISOString().split("T")[0],
         warehouseId: item.warehouseId || "",
+        supplierId: item.supplierId || supplier?.id || "",
+        supplierName: item.supplierName || supplier?.name || "",
+        dapurId: item.dapurId || dapur?.id || "",
+        dapurName: item.dapurName || dapur?.name || "",
         status: item.status || "draft",
         items: item.items || [
           {
@@ -3790,7 +3835,7 @@ const GoodsReceiptForm = ({
         notes: item.notes || "",
       });
     }
-  }, [item]);
+  }, [item, purchaseOrders, suppliers, dapurs]);
 
   useEffect(() => {
     if (!formData.warehouseId && warehouses && warehouses.length === 1) {
@@ -3902,9 +3947,7 @@ const GoodsReceiptForm = ({
     })
     .filter((po) => {
       // Filter berdasarkan status yang sudah dibayar - hanya confirmed
-      const allowedStatuses = [
-        "confirmed",
-      ];
+      const allowedStatuses = ["confirmed"];
       const allowed = allowedStatuses.includes(po.status);
       console.log(
         "GoodsReceiptForm: Status check - PO:",
@@ -3926,6 +3969,7 @@ const GoodsReceiptForm = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-2 gap-4">
+        {/* Purchase Order Selection */}
         <div>
           <Label>Purchase Order *</Label>
           <Select value={formData.poId} onValueChange={handlePOChange}>
@@ -4024,6 +4068,27 @@ const GoodsReceiptForm = ({
             </div>
           )}
         </div>
+        {/* Supplier Info */}
+        <div>
+          <Label>Supplier</Label>
+          <div className="mt-2 p-3 bg-gray-50 rounded-md">
+            <div className="text-sm">
+              {formData.supplierName || "Select a Purchase Order"}
+            </div>
+          </div>
+        </div>
+
+        {/* Dapur Info */}
+        <div>
+          <Label>Dapur</Label>
+          <div className="mt-2 p-3 bg-gray-50 rounded-md">
+            <div className="text-sm">
+              {formData.dapurName || "Select a Purchase Order"}
+            </div>
+          </div>
+        </div>
+
+        {/* Receipt Date */}
         <div>
           <Label>Receipt Date *</Label>
           <Input
