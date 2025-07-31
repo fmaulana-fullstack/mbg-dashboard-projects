@@ -58,6 +58,7 @@ import { getPurchaseRequests } from "@/services/purchaseRequestService";
 import {
   getSalesOrders,
   generateInvoiceFromSO,
+  deleteSalesOrder,
 } from "@/services/salesOrderService";
 import { getInvoices, markInvoiceAsPaid } from "@/services/invoiceService";
 import { getAllARAPData, updateARAPStatus } from "@/services/arapService";
@@ -610,7 +611,10 @@ const SalesManagementModule = () => {
   const handleDeleteItem = async (item: SalesOrder) => {
     try {
       await withLoading(async () => {
-        // Mock delete - replace with actual API call
+        // Call actual API to delete from backend
+        await deleteSalesOrder(item._id);
+        
+        // Update local state
         setSalesOrders((prev) => prev.filter((so) => so._id !== item._id));
         toast({
           title: "Success",
@@ -726,7 +730,8 @@ const SalesManagementModule = () => {
     try {
       await printDocument("sales_order", {
         ...item,
-        entityName: user?.entityName || "MBG System",
+        entityName: "SPPG Wangon", // Fixed entity name for printing
+        customerName: item.targetEntityName || item.entityName || "N/A",
       });
     } catch (error) {
       console.error("Error printing document:", error);
@@ -1409,7 +1414,11 @@ const SalesManagementModule = () => {
                             </td>
                             <td className="px-3 py-2 border">
                               <div className="text-sm font-semibold text-blue-600">
-                                {formatCurrency(item.items?.reduce((sum: number, item: any) => sum + (item.buyPrice || 0) * item.quantity, 0) || 0)}
+                                {formatCurrency(item.items?.reduce((sum: number, item: any) => {
+                                  const buyPrice = parseFloat(item.buyPrice) || 0;
+                                  const quantity = parseFloat(item.quantity) || 0;
+                                  return sum + (buyPrice * quantity);
+                                }, 0) || 0)}
                               </div>
                             </td>
                             <td className="px-3 py-2 border">
@@ -1549,20 +1558,23 @@ const SalesManagementModule = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {selectedItem.items.map((item, index) => (
-                          <tr key={index} className="border-t">
-                            <td className="p-2 text-sm">{item.productName}</td>
-                            <td className="p-2 text-sm">
-                              {item.quantity} {item.unit}
-                            </td>
-                            <td className="p-2 text-sm">
-                              {formatCurrency(item.unitPrice)}
-                            </td>
-                            <td className="p-2 text-sm">
-                              {formatCurrency(item.totalPrice)}
-                            </td>
-                          </tr>
-                        ))}
+                        {selectedItem.items.map((item, index) => {
+                          const product = products.find(p => p._id === item.productId);
+                          return (
+                            <tr key={index} className="border-t">
+                              <td className="p-2 text-sm">{product?.name || item.productName || 'Unknown Product'}</td>
+                              <td className="p-2 text-sm">
+                                {item.quantity} {item.unit}
+                              </td>
+                              <td className="p-2 text-sm">
+                                {formatCurrency(item.unitPrice)}
+                              </td>
+                              <td className="p-2 text-sm">
+                                {formatCurrency(item.totalPrice)}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -1691,12 +1703,6 @@ const SalesOrderForm = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate supplier selection only for Sales Orders, not Purchase Requests
-    if (!item?.soNumber?.startsWith('PR-') && !formData.supplierId) {
-      alert("Supplier harus dipilih untuk sales order");
-      return;
-    }
-    
     const { subtotal, tax, total } = calculateTotals();
     onSubmit({
       ...formData,
@@ -1817,29 +1823,7 @@ const SalesOrderForm = ({
           </Select>
         </div>
 
-        {/* Supplier Selection - Only show for Sales Orders, not Purchase Requests */}
-        {!item?.soNumber?.startsWith('PR-') && (
-          <div>
-            <Label htmlFor="supplierId">Supplier *</Label>
-            <Select
-              value={formData.supplierId}
-              onValueChange={(value) => {
-                setFormData((prev) => ({ ...prev, supplierId: value }));
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Pilih supplier" />
-              </SelectTrigger>
-              <SelectContent>
-                {suppliers.map((supplier: any) => (
-                  <SelectItem key={supplier._id} value={supplier._id}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+        {/* Supplier Selection removed as requested */}
 
         <div>
           <Label htmlFor="orderDate">Order Date</Label>
@@ -1916,7 +1900,7 @@ const SalesOrderForm = ({
               <div>
                 <Label>Quantity</Label>
                 <Input
-                  type="number"
+                  type="text"
                   value={item.quantity}
                   onChange={(e) =>
                     updateItem(
@@ -1925,7 +1909,6 @@ const SalesOrderForm = ({
                       parseFloat(e.target.value) || 0
                     )
                   }
-                  min="0"
                 />
               </div>
 

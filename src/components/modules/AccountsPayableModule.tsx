@@ -15,7 +15,6 @@ import {
   Calendar,
   FileText,
   Edit,
-  CornerDownLeft,
   Trash2,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -72,7 +71,7 @@ const AccountsPayableModule = () => {
   const [selectedAP, setSelectedAP] = useState<APItem | null>(null);
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
-  const [returnDialogOpen, setReturnDialogOpen] = useState(false);
+  // Return dialog state removed as requested
   const [deletingAPId, setDeletingAPId] = useState<string | null>(null);
   const [updateStatus, setUpdateStatus] = useState<
     'unpaid' | 'partial' | 'paid'
@@ -375,10 +374,7 @@ const AccountsPayableModule = () => {
     setDetailDialogOpen(true);
   };
 
-  const openReturnDialog = (ap: APItem) => {
-    setSelectedAP(ap);
-    setReturnDialogOpen(true);
-  };
+  // openReturnDialog function removed as requested
 
   const handleDelete = async (ap: APItem) => {
     try {

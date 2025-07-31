@@ -300,8 +300,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkAuthState
   };
 
-  if (!rehydrated) return null; // Atau tampilkan spinner jika ingin
-
   return (
     <AuthContext.Provider value={contextValue}>
       {children}

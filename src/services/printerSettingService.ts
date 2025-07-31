@@ -1211,7 +1211,7 @@ class PrinterSettingService {
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 13px;">
             <div style="display: flex; justify-content: space-between; padding: 6px 0;">
               <span style="font-weight: bold; color: #333; min-width: 100px;">Customer:</span>
-              <span style="color: #555; word-break: break-word;">${data.customerName || data.entityName || 'N/A'}</span>
+              <span style="color: #555; word-break: break-word;">${data.customerName || data.targetEntityName || data.entityName || 'N/A'}</span>
             </div>
             <div style="display: flex; justify-content: space-between; padding: 6px 0;">
               <span style="font-weight: bold; color: #333; min-width: 100px;">Order Date:</span>

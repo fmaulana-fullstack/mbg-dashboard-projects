@@ -1772,27 +1772,7 @@ const ReportsModule = () => {
               )}
             </div>
             <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={exportToExcel}
-                disabled={exporting}
-                size="sm"
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Excel
-              </Button>
-              <Button
-                variant="outline"
-                title="Refresh Data"
-                onClick={refreshData}
-                disabled={loading || refreshing}
-                size="sm"
-              >
-                <RefreshCw
-                  className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-                />
-                {refreshing ? "Refreshing..." : "Refresh"}
-              </Button>
+              {/* Excel and Refresh buttons removed as requested */}
             </div>
           </div>
         </CardHeader>
@@ -1849,23 +1829,7 @@ const ReportsModule = () => {
                 <Download className="mr-2 h-4 w-4" />
                 PDF
               </Button>
-              <Button
-                variant="outline"
-                title="Export Excel"
-                onClick={exportToExcel}
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Excel
-              </Button>
-              <Button
-                variant="outline"
-                title="Refresh Data"
-                onClick={refreshData}
-                disabled={loading || refreshing}
-              >
-                <RefreshCw className="mr-2 h-4 w-4" />
-                {refreshing ? "Refreshing..." : "Refresh"}
-              </Button>
+              {/* Excel and Refresh buttons removed as requested */}
             </div>
 
             <TabsContent value="summary">

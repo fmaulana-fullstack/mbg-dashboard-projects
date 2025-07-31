@@ -550,6 +550,9 @@ const PurchaseModule = () => {
 
   const handlePrintPO = async (po: any) => {
     try {
+      // Change PO status to "confirmed" when printing
+      await updatePurchaseOrder(po._id, { status: "confirmed" });
+      
       await printDocument("purchase_order", {
         ...po,
         entityName: user?.entityName || "MBG System",
@@ -564,6 +567,14 @@ const PurchaseModule = () => {
               productName: product?.name || "Unknown Product",
             };
           }) || [],
+      });
+      
+      // Reload data to reflect status change
+      await loadData();
+      
+      toast({
+        title: "Success",
+        description: "Purchase order printed and status updated to confirmed.",
       });
     } catch (error) {
       console.error("Error printing purchase order:", error);
@@ -1721,13 +1732,6 @@ const PurchaseModule = () => {
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-xl font-semibold">Goods Receipt Notes</h3>
                 <div className="flex gap-2">
-                  {/* Create GRN button for Dapur Akunting */}
-                  {user?.role === "akunting" &&
-                    user?.entityType === "dapur" && (
-                      <Button onClick={handleCreateGRN}>
-                        Create GRN (Dapur)
-                      </Button>
-                    )}
                   {/* Create GRN for Supplier button for Koperasi Akunting */}
                   {user?.role === "akunting" &&
                     user?.entityType === "koperasi" && (
@@ -2434,7 +2438,7 @@ const PurchaseRequestForm = ({
         </div>
 
         <div className="space-y-3">
-          {formData.items.map((item: any, index: number) => {
+          {formData.items.map((formItem: any, index: number) => {
             return (
               <div
                 key={index}
@@ -2448,12 +2452,23 @@ const PurchaseRequestForm = ({
                 <div>
                   <Label>Product</Label>
                   <Select
-                    value={item.productId || ""}
+                    value={formItem.productId || ""}
                     onValueChange={(value) =>
                       updateItem(index, "productId", value)
                     }
+                    disabled={
+                      item && // Only disable when editing existing PR (item prop)
+                      ((user?.role === "akunting" && user?.entityType === "koperasi") ||
+                       (user?.role === "ahligizi" && user?.entityType === "dapur"))
+                    }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className={
+                      item && // Only apply muted styling when editing existing PR (item prop)
+                      ((user?.role === "akunting" && user?.entityType === "koperasi") ||
+                       (user?.role === "ahligizi" && user?.entityType === "dapur"))
+                        ? "bg-muted"
+                        : ""
+                    }>
                       <SelectValue placeholder="Select product" />
                     </SelectTrigger>
                     <SelectContent>
@@ -2470,7 +2485,7 @@ const PurchaseRequestForm = ({
                   <Label>Quantity</Label>
                   <Input
                     type="number"
-                    value={item.quantity}
+                    value={formItem.quantity}
                     onChange={(e) =>
                       updateItem(index, "quantity", parseFloat(e.target.value))
                     }
@@ -2480,8 +2495,20 @@ const PurchaseRequestForm = ({
                 <div>
                   <Label>Unit</Label>
                   <Input
-                    value={item.unit}
+                    value={formItem.unit}
                     onChange={(e) => updateItem(index, "unit", e.target.value)}
+                    disabled={
+                      item && // If editing existing PR (item prop)
+                      ((user?.role === "akunting" && user?.entityType === "koperasi") ||
+                       (user?.role === "ahligizi" && user?.entityType === "dapur"))
+                    }
+                    className={
+                      item && // If editing existing PR (item prop)
+                      ((user?.role === "akunting" && user?.entityType === "koperasi") ||
+                       (user?.role === "ahligizi" && user?.entityType === "dapur"))
+                        ? "bg-muted"
+                        : ""
+                    }
                   />
                 </div>
 
@@ -2494,7 +2521,7 @@ const PurchaseRequestForm = ({
                       <Label>Buy Price</Label>
                       <Input
                         type="number"
-                        value={item.buyPrice || 0}
+                        value={formItem.buyPrice || 0}
                         onChange={(e) =>
                           updateItem(
                             index,
@@ -2510,7 +2537,7 @@ const PurchaseRequestForm = ({
                       <Input
                         type="number"
                         value={(
-                          (item.quantity || 0) * (item.buyPrice || 0)
+                          (formItem.quantity || 0) * (formItem.buyPrice || 0)
                         ).toFixed(2)}
                         readOnly
                         className="bg-muted"
@@ -2523,7 +2550,7 @@ const PurchaseRequestForm = ({
                 <div>
                   <Label>Notes</Label>
                   <Input
-                    value={item.notes}
+                    value={formItem.notes}
                     onChange={(e) => updateItem(index, "notes", e.target.value)}
                   />
                 </div>
@@ -2563,8 +2590,8 @@ const PurchaseRequestForm = ({
               <div className="text-lg font-semibold text-green-600">
                 Rp{" "}
                 {formData.items
-                  .reduce((total: number, item: any) => {
-                    return total + (item.quantity || 0) * (item.buyPrice || 0);
+                  .reduce((total: number, formItem: any) => {
+                    return total + (formItem.quantity || 0) * (formItem.buyPrice || 0);
                   }, 0)
                   .toLocaleString()}
               </div>
@@ -2572,7 +2599,7 @@ const PurchaseRequestForm = ({
             <div>
               <Label className="text-sm text-gray-600">Total Items</Label>
               <div className="text-xl font-bold text-blue-600">
-                {formData.items.filter((item: any) => item.productId).length}{" "}
+                {formData.items.filter((formItem: any) => formItem.productId).length}{" "}
                 items
               </div>
             </div>
@@ -2581,8 +2608,8 @@ const PurchaseRequestForm = ({
               <div className="text-xl font-bold text-green-600">
                 Rp{" "}
                 {formData.items
-                  .reduce((total: number, item: any) => {
-                    return total + (item.quantity || 0) * (item.buyPrice || 0);
+                  .reduce((total: number, formItem: any) => {
+                    return total + (formItem.quantity || 0) * (formItem.buyPrice || 0);
                   }, 0)
                   .toLocaleString()}
               </div>
@@ -2966,7 +2993,7 @@ const PurchaseOrderForm = ({
 
   const calculateTotals = () => {
     const subtotal = formData.items.reduce(
-      (sum, item) => sum + (item.totalPrice || 0),
+      (sum, formItem) => sum + (formItem.totalPrice || 0),
       0
     );
     const taxPercent = parseFloat(formData.taxPercent) || 0;
@@ -2990,12 +3017,12 @@ const PurchaseOrderForm = ({
         return;
       }
       for (let i = 0; i < formData.items.length; i++) {
-        const item = formData.items[i];
+        const formItem = formData.items[i];
         if (
-          !item.productId ||
-          !item.unit ||
-          !item.quantity ||
-          item.quantity <= 0
+          !formItem.productId ||
+          !formItem.unit ||
+          !formItem.quantity ||
+          formItem.quantity <= 0
         ) {
           toast({
             title: "Error",
@@ -3085,12 +3112,12 @@ const PurchaseOrderForm = ({
         return;
       }
       for (let i = 0; i < formData.items.length; i++) {
-        const item = formData.items[i];
+        const formItem = formData.items[i];
         if (
-          !item.productId ||
-          !item.unit ||
-          !item.quantity ||
-          item.quantity <= 0
+          !formItem.productId ||
+          !formItem.unit ||
+          !formItem.quantity ||
+          formItem.quantity <= 0
         ) {
           toast({
             title: "Error",
@@ -3143,9 +3170,9 @@ const PurchaseOrderForm = ({
   const updateItem = (index: number, field: string, value: any) => {
     setFormData((prev) => ({
       ...prev,
-      items: prev.items.map((item, i) => {
+      items: prev.items.map((formItem, i) => {
         if (i === index) {
-          const updatedItem = { ...item, [field]: value };
+          const updatedItem = { ...formItem, [field]: value };
 
           // Auto-fill unit and supplier when product is selected
           if (field === "productId" && value) {
@@ -3294,12 +3321,12 @@ const PurchaseOrderForm = ({
         </div>
 
         <div className="space-y-3">
-          {formData.items.map((item: any, index: number) => {
+          {formData.items.map((formItem: any, index: number) => {
             // Enhanced debugging untuk product lookup
             console.log(`PurchaseOrderForm: Item ${index} - Product ID:`, {
-              itemProductId: item.productId,
-              itemProductIdType: typeof item.productId,
-              itemProductIdLength: item.productId?.length,
+              itemProductId: formItem.productId,
+              itemProductIdType: typeof formItem.productId,
+              itemProductIdLength: formItem.productId?.length,
             });
 
             console.log(
@@ -3316,46 +3343,46 @@ const PurchaseOrderForm = ({
             );
 
             // Try multiple ways to find the product
-            let product = products.find((p: any) => p._id === item.productId);
+            let product = products.find((p: any) => p._id === formItem.productId);
 
             // If not found, try with string conversion
-            if (!product && item.productId) {
+            if (!product && formItem.productId) {
               product = products.find(
-                (p: any) => String(p._id) === String(item.productId)
+                (p: any) => String(p._id) === String(formItem.productId)
               );
             }
 
             // If still not found, try with ObjectId comparison
-            if (!product && item.productId) {
+            if (!product && formItem.productId) {
               product = products.find(
-                (p: any) => p._id?.toString() === item.productId?.toString()
+                (p: any) => p._id?.toString() === formItem.productId?.toString()
               );
             }
 
             // If still not found, try with numeric ID comparison (for legacy data)
-            if (!product && item.productId) {
+            if (!product && formItem.productId) {
               product = products.find((p: any) => {
                 // Check if product has a numeric ID field
-                if (p.id && p.id.toString() === item.productId.toString()) {
+                if (p.id && p.id.toString() === formItem.productId.toString()) {
                   return true;
                 }
                 // Check if product has a numeric _id field
                 if (
                   p._id &&
                   typeof p._id === "number" &&
-                  p._id.toString() === item.productId.toString()
+                  p._id.toString() === formItem.productId.toString()
                 ) {
                   return true;
                 }
                 // Check if product has a productId field
                 if (
                   p.productId &&
-                  p.productId.toString() === item.productId.toString()
+                  p.productId.toString() === formItem.productId.toString()
                 ) {
                   return true;
                 }
                 // Check if product has a code field
-                if (p.code && p.code.toString() === item.productId.toString()) {
+                if (p.code && p.code.toString() === formItem.productId.toString()) {
                   return true;
                 }
                 return false;
@@ -3363,22 +3390,22 @@ const PurchaseOrderForm = ({
             }
 
             // If still not found, try to find by name (fallback)
-            if (!product && item.productName) {
+            if (!product && formItem.productName) {
               product = products.find(
                 (p: any) =>
                   p.name &&
-                  p.name.toLowerCase() === item.productName.toLowerCase()
+                  p.name.toLowerCase() === formItem.productName.toLowerCase()
               );
             }
 
             console.log(
               `PurchaseOrderForm: Item ${index} - Product lookup result:`,
               {
-                productId: item.productId,
+                productId: formItem.productId,
                 productFound: !!product,
                 productName: product?.name,
                 productIdMatched: product?._id,
-                itemProductName: item.productName,
+                itemProductName: formItem.productName,
               }
             );
 
@@ -3396,12 +3423,13 @@ const PurchaseOrderForm = ({
                 <div>
                   <Label>Product *</Label>
                   <Select
-                    value={item.productId || ""}
+                    value={formItem.productId || ""}
                     onValueChange={(value) =>
                       updateItem(index, "productId", value)
                     }
+                    disabled={!!item} // Disable when editing existing PO (item prop)
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className={item ? "bg-muted" : ""}>
                       <SelectValue placeholder="Select product" />
                     </SelectTrigger>
                     <SelectContent>
@@ -3418,7 +3446,7 @@ const PurchaseOrderForm = ({
                   <Label>Quantity</Label>
                   <Input
                     type="number"
-                    value={item.quantity}
+                    value={formItem.quantity}
                     onChange={(e) =>
                       updateItem(index, "quantity", parseFloat(e.target.value))
                     }
@@ -3428,8 +3456,10 @@ const PurchaseOrderForm = ({
                 <div>
                   <Label>Unit</Label>
                   <Input
-                    value={item.unit}
+                    value={formItem.unit}
                     onChange={(e) => updateItem(index, "unit", e.target.value)}
+                    disabled={!!item} // Disable when editing existing PO (item prop)
+                    className={item ? "bg-muted" : ""}
                   />
                 </div>
 
@@ -3438,9 +3468,8 @@ const PurchaseOrderForm = ({
                     <div>
                       <Label>Unit Price</Label>
                       <Input
-                        type="number"
-                        step="0.01"
-                        value={item.unitPrice}
+                        type="string"
+                        value={formItem.unitPrice}
                         onChange={(e) =>
                           updateItem(
                             index,
@@ -3455,8 +3484,8 @@ const PurchaseOrderForm = ({
                       <Label>Total Price</Label>
                       <Input
                         value={
-                          item.totalPrice
-                            ? `Rp ${item.totalPrice.toLocaleString()}`
+                          formItem.totalPrice
+                            ? `Rp ${formItem.totalPrice.toLocaleString()}`
                             : "Rp 0"
                         }
                         readOnly
@@ -3474,7 +3503,7 @@ const PurchaseOrderForm = ({
                       <Input
                         type="number"
                         step="0.01"
-                        value={item.unitPrice || 0}
+                        value={formItem.unitPrice || 0}
                         onChange={(e) =>
                           updateItem(
                             index,
@@ -3491,7 +3520,7 @@ const PurchaseOrderForm = ({
                       <Input
                         type="number"
                         value={(
-                          (item.quantity || 0) * (item.unitPrice || 0)
+                          (formItem.quantity || 0) * (formItem.unitPrice || 0)
                         ).toFixed(2)}
                         readOnly
                         className="bg-muted"
@@ -3888,13 +3917,9 @@ const GoodsReceiptForm = ({
       return false;
     })
     .filter((po) => {
-      // Filter berdasarkan status yang bisa di-GRN - lebih longgar
+      // Filter berdasarkan status yang sudah dibayar - hanya confirmed
       const allowedStatuses = [
-        "approved",
         "confirmed",
-        "sent_to_koperasi",
-        "received_by_koperasi",
-        "draft",
       ];
       const allowed = allowedStatuses.includes(po.status);
       console.log(

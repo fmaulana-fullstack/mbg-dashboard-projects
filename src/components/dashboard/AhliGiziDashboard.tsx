@@ -55,6 +55,7 @@ import {
   ChefHat as ChefHatIcon2,
   FileText,
   Calculator as CalculatorIcon,
+  Settings,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -938,13 +939,13 @@ const AhliGiziDashboard: React.FC = () => {
 
             <Card
               className="cursor-pointer hover:shadow-md transition-shadow"
-              onClick={() => handleQuickAction("/printer-settings")}
+              onClick={() => handleQuickAction("/dashboard")}
             >
               <CardContent className="p-6 text-center">
-                <Printer className="h-8 w-8 mx-auto mb-2 text-gray-600" />
-                <h3 className="font-semibold">Print Settings</h3>
+                                  <Settings className="h-8 w-8 mx-auto mb-2 text-gray-600" />
+                <h3 className="font-semibold">Settings</h3>
                 <p className="text-sm text-muted-foreground">
-                  Configure printing
+                  System configuration
                 </p>
               </CardContent>
             </Card>
