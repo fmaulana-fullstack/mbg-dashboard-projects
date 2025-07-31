@@ -1,29 +1,29 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog';
 import {
   Table,
   TableHeader,
@@ -31,23 +31,23 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from "@/components/ui/table";
-import { Plus, Edit, Trash2, User, Users, RefreshCw } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+} from '@/components/ui/table';
+import { Plus, Edit, Trash2, User, Users, RefreshCw } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 import {
   User as UserType,
   getUsers,
   createUser,
   updateUser,
   deleteUser,
-} from "@/services/userService";
-import { Koperasi, Dapur, Supplier, Sekolah } from "@/lib/entities";
-import { getKoperasis } from "@/services/koperasiService";
-import { getDapurs } from "@/services/dapurService";
-import { getSuppliers } from "@/services/supplierService";
-import { getSekolahs } from "@/services/sekolahService";
-import { useModuleLoading } from "@/hooks/useNavigationLoading";
-import { ProgressLoading } from "@/components/ui/loading";
+} from '@/services/userService';
+import { Koperasi, Dapur, Supplier, Sekolah } from '@/lib/entities';
+import { getKoperasis } from '@/services/koperasiService';
+import { getDapurs } from '@/services/dapurService';
+import { getSuppliers } from '@/services/supplierService';
+import { getSekolahs } from '@/services/sekolahService';
+import { useModuleLoading } from '@/hooks/useNavigationLoading';
+import { ProgressLoading } from '@/components/ui/loading';
 
 // Define proper types for form data and component props
 interface UserFormData {
@@ -74,9 +74,9 @@ interface UserFormProps {
 const UserManagement = () => {
   const [users, setUsers] = useState<UserType[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<UserType[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
-  const [entityTypeFilter, setEntityTypeFilter] = useState("");
+  const [searchTerm, setSearchTerm] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [entityTypeFilter, setEntityTypeFilter] = useState('');
   const [koperasiList, setKoperasiList] = useState<Koperasi[]>([]);
   const [dapurList, setDapurList] = useState<Dapur[]>([]);
   const [supplierList, setSupplierList] = useState<Supplier[]>([]);
@@ -86,7 +86,7 @@ const UserManagement = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const { withModuleLoading } = useModuleLoading("User Management");
+  const { withModuleLoading } = useModuleLoading('User Management');
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -108,12 +108,12 @@ const UserManagement = () => {
     }
 
     // Apply role filter
-    if (roleFilter && roleFilter !== "all") {
+    if (roleFilter && roleFilter !== 'all') {
       result = result.filter((user) => user.role === roleFilter);
     }
 
     // Apply entity type filter
-    if (entityTypeFilter && entityTypeFilter !== "all") {
+    if (entityTypeFilter && entityTypeFilter !== 'all') {
       result = result.filter((user) => user.entityType === entityTypeFilter);
     }
 
@@ -143,14 +143,14 @@ const UserManagement = () => {
         setSupplierList(supplierData);
         setSekolahList(sekolahData);
         setProgress(100);
-      }, "Loading user data...");
+      }, 'Loading user data...');
     } catch (err) {
       setProgress(0);
-      console.error("UserManagement: Error loading data:", err);
+      console.error('UserManagement: Error loading data:', err);
       const errorMessage =
         err instanceof Error
           ? err.message
-          : "Failed to load data. Please try again.";
+          : 'Failed to load data. Please try again.';
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -174,21 +174,21 @@ const UserManagement = () => {
       if (success) {
         await loadData();
         toast({
-          title: "Success",
-          description: "User deleted successfully.",
+          title: 'Success',
+          description: 'User deleted successfully.',
         });
       } else {
         toast({
-          title: "Error",
-          description: "Failed to delete user.",
-          variant: "destructive",
+          title: 'Error',
+          description: 'Failed to delete user.',
+          variant: 'destructive',
         });
       }
     } catch (error) {
       toast({
-        title: "Error",
-        description: "Failed to delete user.",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to delete user.',
+        variant: 'destructive',
       });
     }
   };
@@ -199,14 +199,14 @@ const UserManagement = () => {
         const result = await updateUser(editingUser._id!, formData);
         if (result) {
           toast({
-            title: "Success",
-            description: "User updated successfully.",
+            title: 'Success',
+            description: 'User updated successfully.',
           });
         } else {
           toast({
-            title: "Error",
-            description: "Failed to update user.",
-            variant: "destructive",
+            title: 'Error',
+            description: 'Failed to update user.',
+            variant: 'destructive',
           });
           return;
         }
@@ -214,14 +214,14 @@ const UserManagement = () => {
         const result = await createUser(formData);
         if (result) {
           toast({
-            title: "Success",
-            description: "User created successfully.",
+            title: 'Success',
+            description: 'User created successfully.',
           });
         } else {
           toast({
-            title: "Error",
-            description: "Failed to create user.",
-            variant: "destructive",
+            title: 'Error',
+            description: 'Failed to create user.',
+            variant: 'destructive',
           });
           return;
         }
@@ -231,121 +231,121 @@ const UserManagement = () => {
       setEditingUser(null);
     } catch (error) {
       toast({
-        title: "Error",
-        description: "Failed to save user.",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to save user.',
+        variant: 'destructive',
       });
     }
   };
 
   const getEntityName = (user: UserType) => {
-    if (user.entityType === "superadmin") return "System";
+    if (user.entityType === 'superadmin') return 'System';
     switch (user.entityType) {
-      case "koperasi":
+      case 'koperasi':
         return (
           koperasiList.find((k) => k._id === user.entityId)?.name ||
           user.entityName ||
-          "Unknown"
+          'Unknown'
         );
-      case "dapur":
+      case 'dapur':
         return (
           dapurList.find((d) => d._id === user.entityId)?.name ||
           user.entityName ||
-          "Unknown"
+          'Unknown'
         );
-      case "supplier":
+      case 'supplier':
         return (
           supplierList.find((s) => s._id === user.entityId)?.name ||
           user.entityName ||
-          "Unknown"
+          'Unknown'
         );
-      case "sekolah":
+      case 'sekolah':
         return (
           sekolahList.find((s) => s._id === user.entityId)?.name ||
           user.entityName ||
-          "Unknown"
+          'Unknown'
         );
       default:
-        return user.entityName || user.entityType || "Unknown";
+        return user.entityName || user.entityType || 'Unknown';
     }
   };
 
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
-      case "superadmin":
-        return "default";
-      case "admin":
-        return "secondary";
-      case "manager":
-        return "outline";
-      case "staff":
-        return "destructive";
-      case "chef":
-        return "default";
-      case "teacher":
-        return "secondary";
-      case "ahligizi":
-        return "outline";
-      case "akunting":
-        return "destructive";
+      case 'superadmin':
+        return 'default';
+      case 'admin':
+        return 'secondary';
+      case 'manager':
+        return 'outline';
+      case 'staff':
+        return 'destructive';
+      case 'chef':
+        return 'default';
+      case 'teacher':
+        return 'secondary';
+      case 'ahligizi':
+        return 'outline';
+      case 'akunting':
+        return 'destructive';
       default:
-        return "secondary";
+        return 'secondary';
     }
   };
 
   const getRoleDisplayName = (role: string) => {
     switch (role) {
-      case "superadmin":
-        return "Super Admin";
-      case "admin":
-        return "Admin";
-      case "manager":
-        return "Manager";
-      case "staff":
-        return "Staff";
-      case "chef":
-        return "Chef";
-      case "teacher":
-        return "Guru";
-      case "ahligizi":
-        return "Ahli Gizi";
-      case "akunting":
-        return "Akunting";
+      case 'superadmin':
+        return 'Super Admin';
+      case 'admin':
+        return 'Admin';
+      case 'manager':
+        return 'Manager';
+      case 'staff':
+        return 'Staff';
+      case 'chef':
+        return 'Chef';
+      case 'teacher':
+        return 'Guru';
+      case 'ahligizi':
+        return 'Ahli Gizi';
+      case 'akunting':
+        return 'Akunting';
       default:
         return role;
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className='space-y-6'>
+      <div className='flex justify-between items-center'>
         <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
-            <Users className="h-6 w-6 text-primary" />
+          <h2 className='text-2xl font-bold flex items-center gap-2'>
+            <Users className='h-6 w-6 text-primary' />
             User Management
           </h2>
-          <p className="text-muted-foreground">
+          <p className='text-muted-foreground'>
             Manage system users and their access permissions
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={loadData} disabled={loading}>
+        <div className='flex gap-2'>
+          <Button variant='outline' onClick={loadData} disabled={loading}>
             <RefreshCw
-              className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
+              className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`}
             />
             Refresh
           </Button>
           <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
             <DialogTrigger asChild>
               <Button onClick={handleCreateUser}>
-                <Plus className="mr-2 h-4 w-4" />
+                <Plus className='mr-2 h-4 w-4' />
                 Add User
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className='max-w-2xl'>
               <DialogHeader>
                 <DialogTitle>
-                  {editingUser ? "Edit" : "Create"} User
+                  {editingUser ? 'Edit' : 'Create'} User
                 </DialogTitle>
               </DialogHeader>
               <UserForm
@@ -362,47 +362,47 @@ const UserManagement = () => {
         </div>
       </div>
 
-      <div className="flex gap-4 items-end mb-4">
-        <div className="flex-1">
+      <div className='flex gap-4 items-end mb-4'>
+        <div className='flex-1'>
           <Label>Search</Label>
           <Input
-            placeholder="Search by username or email..."
+            placeholder='Search by username or email...'
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="max-w-sm"
+            className='max-w-sm'
           />
         </div>
-        <div className="w-48">
+        <div className='w-48'>
           <Label>Filter by Role</Label>
           <Select value={roleFilter} onValueChange={setRoleFilter}>
             <SelectTrigger>
-              <SelectValue placeholder="All Roles" />
+              <SelectValue placeholder='All Roles' />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Roles</SelectItem>
-              <SelectItem value="superadmin">Super Admin</SelectItem>
-              <SelectItem value="admin">Admin</SelectItem>
-              <SelectItem value="manager">Manager</SelectItem>
-              <SelectItem value="staff">Staff</SelectItem>
-              <SelectItem value="chef">Chef</SelectItem>
-              <SelectItem value="teacher">Guru</SelectItem>
-              <SelectItem value="ahligizi">Ahli Gizi</SelectItem>
-              <SelectItem value="akunting">Akunting</SelectItem>
+              <SelectItem value='all'>All Roles</SelectItem>
+              <SelectItem value='superadmin'>Super Admin</SelectItem>
+              <SelectItem value='admin'>Admin</SelectItem>
+              <SelectItem value='manager'>Manager</SelectItem>
+              <SelectItem value='staff'>Staff</SelectItem>
+              <SelectItem value='chef'>Chef</SelectItem>
+              <SelectItem value='teacher'>Guru</SelectItem>
+              <SelectItem value='ahligizi'>Ahli Gizi</SelectItem>
+              <SelectItem value='akunting'>Akunting</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <div className="w-48">
+        <div className='w-48'>
           <Label>Filter by Entity</Label>
           <Select value={entityTypeFilter} onValueChange={setEntityTypeFilter}>
             <SelectTrigger>
-              <SelectValue placeholder="All Entities" />
+              <SelectValue placeholder='All Entities' />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Entities</SelectItem>
-              <SelectItem value="koperasi">Koperasi</SelectItem>
-              <SelectItem value="dapur">Dapur</SelectItem>
-              <SelectItem value="supplier">Supplier</SelectItem>
-              <SelectItem value="sekolah">Sekolah</SelectItem>
+              <SelectItem value='all'>All Entities</SelectItem>
+              <SelectItem value='koperasi'>Koperasi</SelectItem>
+              <SelectItem value='dapur'>Dapur</SelectItem>
+              <SelectItem value='supplier'>Supplier</SelectItem>
+              <SelectItem value='sekolah'>Sekolah</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -411,62 +411,61 @@ const UserManagement = () => {
       {loading && (
         <ProgressLoading
           progress={progress}
-          message="Loading users..."
-          className="mb-4"
+          message='Loading users...'
+          className='mb-4'
         />
       )}
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-red-600 text-sm">{error}</p>
+        <div className='p-4 bg-red-50 border border-red-200 rounded-md'>
+          <p className='text-red-600 text-sm'>{error}</p>
         </div>
       )}
 
       {loading ? (
         <Card>
-          <CardContent className="pt-6">
-            <div className="overflow-x-auto">
-              <table className="min-w-full border text-sm">
+          <CardContent className='pt-6'>
+            <div className='overflow-x-auto'>
+              <table className='min-w-full border text-sm'>
                 <thead>
-                  <tr className="bg-gray-50">
-                    <th className="px-3 py-2 border text-left">Name</th>
-                    <th className="px-3 py-2 border text-left">Username</th>
-                    <th className="px-3 py-2 border text-left">Email</th>
-                    <th className="px-3 py-2 border text-left">Role</th>
-                    <th className="px-3 py-2 border text-left">Entity</th>
-                    <th className="px-3 py-2 border text-left">Status</th>
-                    <th className="px-3 py-2 border text-left">Created</th>
-                    <th className="px-3 py-2 border text-left">Actions</th>
+                  <tr className='bg-gray-50'>
+                    <th className='px-3 py-2 border text-left'>Name</th>
+                    <th className='px-3 py-2 border text-left'>Username</th>
+                    <th className='px-3 py-2 border text-left'>Email</th>
+                    <th className='px-3 py-2 border text-left'>Role</th>
+                    <th className='px-3 py-2 border text-left'>Entity</th>
+                    <th className='px-3 py-2 border text-left'>Created</th>
+                    <th className='px-3 py-2 border text-left'>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {[1, 2, 3, 4, 5].map((i) => (
-                    <tr key={i} className="hover:bg-gray-50">
-                      <td className="px-3 py-2 border">
-                        <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
+                    <tr key={i} className='hover:bg-gray-50'>
+                      <td className='px-3 py-2 border'>
+                        <div className='h-4 w-24 bg-gray-200 rounded animate-pulse'></div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
+                      <td className='px-3 py-2 border'>
+                        <div className='h-4 w-20 bg-gray-200 rounded animate-pulse'></div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="h-4 w-32 bg-gray-200 rounded animate-pulse"></div>
+                      <td className='px-3 py-2 border'>
+                        <div className='h-4 w-32 bg-gray-200 rounded animate-pulse'></div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="h-6 w-16 bg-gray-200 rounded animate-pulse"></div>
+                      <td className='px-3 py-2 border'>
+                        <div className='h-6 w-16 bg-gray-200 rounded animate-pulse'></div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
+                      <td className='px-3 py-2 border'>
+                        <div className='h-4 w-20 bg-gray-200 rounded animate-pulse'></div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="h-6 w-12 bg-gray-200 rounded animate-pulse"></div>
+                      <td className='px-3 py-2 border'>
+                        <div className='h-6 w-12 bg-gray-200 rounded animate-pulse'></div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
+                      <td className='px-3 py-2 border'>
+                        <div className='h-4 w-20 bg-gray-200 rounded animate-pulse'></div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="flex gap-2">
-                          <div className="h-8 w-16 bg-gray-200 rounded animate-pulse"></div>
-                          <div className="h-8 w-20 bg-gray-200 rounded animate-pulse"></div>
+                      <td className='px-3 py-2 border'>
+                        <div className='flex gap-2'>
+                          <div className='h-8 w-16 bg-gray-200 rounded animate-pulse'></div>
+                          <div className='h-8 w-20 bg-gray-200 rounded animate-pulse'></div>
                         </div>
                       </td>
                     </tr>
@@ -477,81 +476,74 @@ const UserManagement = () => {
           </CardContent>
         </Card>
       ) : users.length === 0 || filteredUsers.length === 0 ? (
-        <Card className="text-center py-8 p-3">
+        <Card className='text-center py-8 p-3'>
           <CardContent>
-            <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No users found</h3>
-            <p className="text-muted-foreground mb-4">
+            <Users className='mx-auto h-12 w-12 text-muted-foreground mb-4' />
+            <h3 className='text-lg font-semibold mb-2'>No users found</h3>
+            <p className='text-muted-foreground mb-4'>
               Get started by creating your first user account.
             </p>
             <Button onClick={handleCreateUser}>
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className='mr-2 h-4 w-4' />
               Create First User
             </Button>
           </CardContent>
         </Card>
       ) : (
         <Card>
-          <CardContent className="pt-6">
-            <div className="overflow-x-auto">
-              <table className="min-w-full border text-sm">
+          <CardContent className='pt-6'>
+            <div className='overflow-x-auto'>
+              <table className='min-w-full border text-sm'>
                 <thead>
-                  <tr className="bg-gray-50">
-                    <th className="px-3 py-2 border text-left">Username</th>
-                    <th className="px-3 py-2 border text-left">Email</th>
-                    <th className="px-3 py-2 border text-left">Role</th>
-                    <th className="px-3 py-2 border text-left">Entity</th>
-                    <th className="px-3 py-2 border text-left">Status</th>
-                    <th className="px-3 py-2 border text-left">Created</th>
-                    <th className="px-3 py-2 border text-left">Actions</th>
+                  <tr className='bg-gray-50'>
+                    <th className='px-3 py-2 border text-left'>Username</th>
+                    <th className='px-3 py-2 border text-left'>Email</th>
+                    <th className='px-3 py-2 border text-left'>Role</th>
+                    <th className='px-3 py-2 border text-left'>Entity</th>
+                    <th className='px-3 py-2 border text-left'>Created</th>
+                    <th className='px-3 py-2 border text-left'>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredUsers.map((user) => (
-                    <tr key={user._id} className="hover:bg-gray-50">
-                      <td className="px-3 py-2 border">
-                        <div className="text-sm">{user.username}</div>
+                    <tr key={user._id} className='hover:bg-gray-50'>
+                      <td className='px-3 py-2 border'>
+                        <div className='text-sm'>{user.username}</div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="text-sm">{user.email}</div>
+                      <td className='px-3 py-2 border'>
+                        <div className='text-sm'>{user.email}</div>
                       </td>
-                      <td className="px-3 py-2 border">
+                      <td className='px-3 py-2 border'>
                         <Badge variant={getRoleBadgeColor(user.role)}>
                           {getRoleDisplayName(user.role)}
                         </Badge>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="text-sm">{getEntityName(user)}</div>
+                      <td className='px-3 py-2 border'>
+                        <div className='text-sm'>{getEntityName(user)}</div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <Badge
-                          variant={user.isActive ? "default" : "secondary"}
-                        >
-                          {user.isActive ? "Active" : "Inactive"}
-                        </Badge>
-                      </td>
-                      <td className="px-3 py-2 border">
-                        <div className="text-xs text-gray-500">
+
+                      <td className='px-3 py-2 border'>
+                        <div className='text-xs text-gray-500'>
                           {user.createdAt
                             ? new Date(user.createdAt).toLocaleDateString()
-                            : "N/A"}
+                            : 'N/A'}
                         </div>
                       </td>
-                      <td className="px-3 py-2 border">
-                        <div className="flex gap-2">
+                      <td className='px-3 py-2 border'>
+                        <div className='flex gap-2'>
                           <Button
-                            variant="secondary"
-                            size="sm"
+                            variant='secondary'
+                            size='sm'
                             onClick={() => handleEditUser(user)}
                           >
-                            <Edit className="mr-1 h-3 w-3" /> Edit
+                            <Edit className='mr-1 h-3 w-3' /> Edit
                           </Button>
                           <Button
-                            variant="destructive"
-                            size="sm"
+                            variant='destructive'
+                            size='sm'
                             onClick={() => handleDeleteUser(user._id!)}
                           >
-                            <Trash2 className="mr-1 h-3 w-3" /> Delete
+                            <Trash2 className='mr-1 h-3 w-3' /> Delete
                           </Button>
                         </div>
                       </td>
@@ -577,13 +569,13 @@ const UserForm = ({
   onClose,
 }: UserFormProps) => {
   const [formData, setFormData] = useState<UserFormData>({
-    username: user?.username || "",
-    email: user?.email || "",
-    password: "", // Always empty for security
-    name: user?.name || "",
-    entityType: user?.entityType || "",
-    entityId: user?.entityId || "",
-    role: user?.role || "",
+    username: user?.username || '',
+    email: user?.email || '',
+    password: '', // Always empty for security
+    name: user?.name || '',
+    entityType: user?.entityType || '',
+    entityId: user?.entityId || '',
+    role: user?.role || '',
   });
 
   const [availableEntities, setAvailableEntities] = useState<
@@ -593,32 +585,32 @@ const UserForm = ({
   // Define roles based on entity type
   const getRolesByEntityType = (entityType: string) => {
     switch (entityType) {
-      case "koperasi":
+      case 'koperasi':
         return [
-          { value: "admin", label: "Admin Koperasi" },
-          { value: "manager", label: "Manager" },
-          { value: "staff", label: "Staff" },
-          { value: "ahligizi", label: "Ahli Gizi" },
-          { value: "akunting", label: "Akunting" },
+          { value: 'admin', label: 'Admin Koperasi' },
+          { value: 'manager', label: 'Manager' },
+          { value: 'staff', label: 'Staff' },
+          { value: 'ahligizi', label: 'Ahli Gizi' },
+          { value: 'akunting', label: 'Akunting' },
         ];
-      case "dapur":
+      case 'dapur':
         return [
-          { value: "manager", label: "Manager Dapur" },
-          { value: "chef", label: "Chef" },
-          { value: "staff", label: "Staff Dapur" },
-          { value: "ahligizi", label: "Ahli Gizi" },
+          { value: 'manager', label: 'Manager Dapur' },
+          { value: 'chef', label: 'Chef' },
+          { value: 'staff', label: 'Staff Dapur' },
+          { value: 'ahligizi', label: 'Ahli Gizi' },
         ];
-      case "supplier":
+      case 'supplier':
         return [
-          { value: "admin", label: "Admin Supplier" },
-          { value: "manager", label: "Manager" },
-          { value: "staff", label: "Staff" },
+          { value: 'admin', label: 'Admin Supplier' },
+          { value: 'manager', label: 'Manager' },
+          { value: 'staff', label: 'Staff' },
         ];
-      case "sekolah":
+      case 'sekolah':
         return [
-          { value: "admin", label: "Admin Sekolah" },
-          { value: "teacher", label: "Guru" },
-          { value: "staff", label: "Staff" },
+          { value: 'admin', label: 'Admin Sekolah' },
+          { value: 'teacher', label: 'Guru' },
+          { value: 'staff', label: 'Staff' },
         ];
       default:
         return [];
@@ -628,38 +620,38 @@ const UserForm = ({
   // Mapping role per entity type sesuai enum backend
   const filteredRoleOptions = () => {
     switch (formData.entityType) {
-      case "koperasi":
+      case 'koperasi':
         return [
-          { value: "operasional", label: "Operasional" },
-          { value: "akunting", label: "Akunting" },
+          { value: 'operasional', label: 'Operasional' },
+          { value: 'akunting', label: 'Akunting' },
         ];
-      case "dapur":
+      case 'dapur':
         return [
-          { value: "ahligizi", label: "Ahli Gizi" },
-          { value: "akunting", label: "Akunting" },
+          { value: 'ahligizi', label: 'Ahli Gizi' },
+          { value: 'akunting', label: 'Akunting' },
         ];
-      case "supplier":
+      case 'supplier':
         return [
-          { value: "admin", label: "Admin Supplier" },
-          { value: "manager", label: "Manager" },
-          { value: "staff", label: "Staff" },
+          { value: 'admin', label: 'Admin Supplier' },
+          { value: 'manager', label: 'Manager' },
+          { value: 'staff', label: 'Staff' },
         ];
-      case "sekolah":
+      case 'sekolah':
         return [
-          { value: "admin", label: "Admin Sekolah" },
-          { value: "teacher", label: "Guru" },
-          { value: "staff", label: "Staff" },
+          { value: 'admin', label: 'Admin Sekolah' },
+          { value: 'teacher', label: 'Guru' },
+          { value: 'staff', label: 'Staff' },
         ];
       default:
         return [
-          { value: "superadmin", label: "Super Admin" },
-          { value: "admin", label: "Admin" },
-          { value: "manager", label: "Manager" },
-          { value: "staff", label: "Staff" },
-          { value: "chef", label: "Chef" },
-          { value: "teacher", label: "Guru" },
-          { value: "ahligizi", label: "Ahli Gizi" },
-          { value: "akunting", label: "Akunting" },
+          { value: 'superadmin', label: 'Super Admin' },
+          { value: 'admin', label: 'Admin' },
+          { value: 'manager', label: 'Manager' },
+          { value: 'staff', label: 'Staff' },
+          { value: 'chef', label: 'Chef' },
+          { value: 'teacher', label: 'Guru' },
+          { value: 'ahligizi', label: 'Ahli Gizi' },
+          { value: 'akunting', label: 'Akunting' },
         ];
     }
   };
@@ -667,16 +659,16 @@ const UserForm = ({
   useEffect(() => {
     // Update available entities based on selected entity type
     switch (formData.entityType) {
-      case "koperasi":
+      case 'koperasi':
         setAvailableEntities(koperasiList);
         break;
-      case "dapur":
+      case 'dapur':
         setAvailableEntities(dapurList);
         break;
-      case "supplier":
+      case 'supplier':
         setAvailableEntities(supplierList);
         break;
-      case "sekolah":
+      case 'sekolah':
         setAvailableEntities(sekolahList);
         break;
       default:
@@ -688,12 +680,12 @@ const UserForm = ({
     e.preventDefault();
 
     if (!user && !formData.password) {
-      alert("Password is required for new users");
+      alert('Password is required for new users');
       return;
     }
 
     if (!formData.username) {
-      alert("Username is required");
+      alert('Username is required');
       return;
     }
 
@@ -703,20 +695,20 @@ const UserForm = ({
     );
 
     // Validate entity is selected for non-superadmin users
-    if (formData.entityType !== "superadmin" && !selectedEntity) {
-      alert("Please select an associated entity");
+    if (formData.entityType !== 'superadmin' && !selectedEntity) {
+      alert('Please select an associated entity');
       return;
     }
 
     // Validate role is selected
     if (!formData.role) {
-      alert("Please select a role");
+      alert('Please select a role');
       return;
     }
 
     const submitData = {
       ...formData,
-      entityName: selectedEntity?.name || "System", // Add entityName from selected entity
+      entityName: selectedEntity?.name || 'System', // Add entityName from selected entity
     };
 
     // Remove password if it's empty (for updates)
@@ -728,8 +720,8 @@ const UserForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+    <form onSubmit={handleSubmit} className='space-y-4'>
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Username *</Label>
           <Input
@@ -743,7 +735,7 @@ const UserForm = ({
         <div>
           <Label>Email *</Label>
           <Input
-            type="email"
+            type='email'
             value={formData.email}
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, email: e.target.value }))
@@ -753,7 +745,7 @@ const UserForm = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Full Name *</Label>
           <Input
@@ -765,16 +757,16 @@ const UserForm = ({
           />
         </div>
         <div>
-          <Label>Password {!user && "*"}</Label>
+          <Label>Password {!user && '*'}</Label>
           <Input
-            type="password"
+            type='password'
             value={formData.password}
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, password: e.target.value }))
             }
             required={!user}
             placeholder={
-              user ? "Leave empty to keep current" : "Enter password"
+              user ? 'Leave empty to keep current' : 'Enter password'
             }
           />
         </div>
@@ -788,18 +780,18 @@ const UserForm = ({
             setFormData((prev) => ({
               ...prev,
               entityType: value,
-              entityId: "",
+              entityId: '',
             }))
           }
         >
           <SelectTrigger>
-            <SelectValue placeholder="Select entity type" />
+            <SelectValue placeholder='Select entity type' />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="koperasi">Koperasi</SelectItem>
-            <SelectItem value="dapur">Dapur</SelectItem>
-            <SelectItem value="supplier">Supplier</SelectItem>
-            <SelectItem value="sekolah">Sekolah</SelectItem>
+            <SelectItem value='koperasi'>Koperasi</SelectItem>
+            <SelectItem value='dapur'>Dapur</SelectItem>
+            <SelectItem value='supplier'>Supplier</SelectItem>
+            <SelectItem value='sekolah'>Sekolah</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -814,30 +806,30 @@ const UserForm = ({
             }
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select specific entity" />
+              <SelectValue placeholder='Select specific entity' />
             </SelectTrigger>
             <SelectContent>
               {(() => {
                 switch (formData.entityType) {
-                  case "koperasi":
+                  case 'koperasi':
                     return koperasiList.map((entity) => (
                       <SelectItem key={entity._id} value={entity._id}>
                         {entity.name} ({entity.code})
                       </SelectItem>
                     ));
-                  case "dapur":
+                  case 'dapur':
                     return dapurList.map((entity) => (
                       <SelectItem key={entity._id} value={entity._id}>
                         {entity.name} ({entity.code})
                       </SelectItem>
                     ));
-                  case "supplier":
+                  case 'supplier':
                     return supplierList.map((entity) => (
                       <SelectItem key={entity._id} value={entity._id}>
                         {entity.name} ({entity.code})
                       </SelectItem>
                     ));
-                  case "sekolah":
+                  case 'sekolah':
                     return sekolahList.map((entity) => (
                       <SelectItem key={entity._id} value={entity._id}>
                         {entity.name} ({entity.code})
@@ -861,7 +853,7 @@ const UserForm = ({
           }
         >
           <SelectTrigger>
-            <SelectValue placeholder="Select role" />
+            <SelectValue placeholder='Select role' />
           </SelectTrigger>
           <SelectContent>
             {filteredRoleOptions().map((role) => (
@@ -873,15 +865,15 @@ const UserForm = ({
         </Select>
       </div>
 
-      <div className="flex space-x-2">
-        <Button type="submit" className="flex-1">
-          {user ? "Update" : "Create"} User
+      <div className='flex space-x-2'>
+        <Button type='submit' className='flex-1'>
+          {user ? 'Update' : 'Create'} User
         </Button>
         <Button
-          type="button"
-          variant="outline"
+          type='button'
+          variant='outline'
           onClick={onClose}
-          className="flex-1"
+          className='flex-1'
         >
           Cancel
         </Button>
