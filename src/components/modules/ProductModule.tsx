@@ -66,7 +66,6 @@ const ProductModuleContent = () => {
     sellingPrice: "",
     minimumStock: "",
     supplierIds: [] as string[],
-    isActive: true,
   });
 
   // New category and unit input state
@@ -233,7 +232,6 @@ const ProductModuleContent = () => {
             ? product.minimumStock.toString()
             : "",
         supplierIds: [],
-        isActive: Boolean(product.isActive),
       });
 
       // Reset new category and unit input state when editing
@@ -290,7 +288,6 @@ const ProductModuleContent = () => {
       sellingPrice: "",
       minimumStock: "",
       supplierIds: [],
-      isActive: true,
     });
     setEditingProduct(null);
     setShowNewCategoryInput(false);
@@ -592,6 +589,7 @@ const ProductModuleContent = () => {
                   <th className="px-3 py-2 border text-left">Product Name</th>
                   <th className="px-3 py-2 border text-left">Category</th>
                   <th className="px-3 py-2 border text-left">Unit</th>
+                  {/* Buy Price selalu ditampilkan untuk semua role, termasuk ahli gizi */}
                   <th className="px-3 py-2 border text-left">Buy Price</th>
                   {/* Ahli gizi dapur tidak melihat Sell Price */}
                   {!(user?.role === "ahligizi" && user?.entityType === "dapur") && (
@@ -599,7 +597,6 @@ const ProductModuleContent = () => {
                   )}
                   <th className="px-3 py-2 border text-left">Min Stock</th>
                   {/* <th className="px-3 py-2 border text-left">Koperasi</th> */}
-                  <th className="px-3 py-2 border text-left">Status</th>
                   <th className="px-3 py-2 border text-left">Created</th>
                   <th className="px-3 py-2 border text-left">Actions</th>
                 </tr>
@@ -627,6 +624,7 @@ const ProductModuleContent = () => {
                       <td className="px-3 py-2 border">
                         <div className="text-sm">{product.unit || "N/A"}</div>
                       </td>
+                      {/* Buy Price selalu ditampilkan untuk semua role, termasuk ahli gizi */}
                       <td className="px-3 py-2 border">
                         <div className="font-semibold text-green-600">
                           Rp{" "}
@@ -664,13 +662,6 @@ const ProductModuleContent = () => {
                           )}
                         </div>
                       </td> */}
-                      <td className="px-3 py-2 border">
-                        <Badge
-                          variant={product.isActive ? "default" : "secondary"}
-                        >
-                          {product.isActive ? "Active" : "Inactive"}
-                        </Badge>
-                      </td>
                       <td className="px-3 py-2 border">
                         <div className="text-xs text-gray-500">
                           {product.createdAt
@@ -1016,17 +1007,7 @@ const ProductModuleContent = () => {
                 </div>
               )}
 
-              <div className="md:col-span-2 flex items-center space-x-2">
-                <Switch
-                  id="isActive"
-                  checked={formData.isActive}
-                  onCheckedChange={(checked) =>
-                    setFormData({ ...formData, isActive: checked })
-                  }
-                  disabled={loading}
-                />
-                <Label htmlFor="isActive">Active</Label>
-              </div>
+
             </div>
 
             <DialogFooter>

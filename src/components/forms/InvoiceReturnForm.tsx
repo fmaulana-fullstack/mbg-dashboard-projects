@@ -276,7 +276,7 @@ export default function InvoiceReturnForm({
                   <FormItem>
                     <FormLabel>Nomor Invoice</FormLabel>
                     <FormControl>
-                      <Input {...field} readOnly={!!invoice} />
+                      <Input {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -292,7 +292,7 @@ export default function InvoiceReturnForm({
                       {type === "supplier" ? "Supplier" : "Customer"}
                     </FormLabel>
                     <FormControl>
-                      <Input {...field} readOnly={!!invoice} />
+                      <Input {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -363,7 +363,7 @@ export default function InvoiceReturnForm({
                         <FormItem>
                           <FormLabel>Nama Produk</FormLabel>
                           <FormControl>
-                            <Input {...field} readOnly={!!invoice} />
+                            <Input {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -400,7 +400,7 @@ export default function InvoiceReturnForm({
                         <FormItem>
                           <FormLabel>Unit</FormLabel>
                           <FormControl>
-                            <Input {...field} readOnly={!!invoice} />
+                            <Input {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

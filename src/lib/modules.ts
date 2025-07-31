@@ -1074,8 +1074,8 @@ export function getModulesForEntityRole(
   }
   // Cek apakah ada mapping khusus untuk entityType + role
   const allowedModuleIds = MODULE_ACCESS[entityType]?.[role] || [];
-  // Dashboard & Printer Settings harus selalu tampil
-  const alwaysVisible = ["dashboard", "printerSettings"];
+  // Dashboard harus selalu tampil
+  const alwaysVisible = ["dashboard"];
   // Invoice hanya untuk role tertentu (bukan ahligizi)
   const invoiceVisible = role !== "ahligizi" ? ["invoice"] : [];
   // Gabungkan dan hilangkan duplikat
@@ -1091,7 +1091,7 @@ export function getModulesForEntityRole(
           alwaysVisible.includes(module.id))
     );
   }
-  // Gunakan mapping khusus jika ada, dan pastikan dashboard, invoice & printerSettings selalu tampil
+  // Gunakan mapping khusus jika ada, dan pastikan dashboard & invoice selalu tampil
   return Object.values(MODULES).filter(
     (module) => module.isActive && finalModuleIds.includes(module.id)
   );
@@ -1115,7 +1115,6 @@ export function getModulesForRoleFallback(role: string): ModuleConfig[] {
       "accountsPayable",
       "accountsReceivable",
       "invoice",
-      "printerSettings",
       "assets",
       "manufacturing",
       "settings",
@@ -1132,7 +1131,6 @@ export function getModulesForRoleFallback(role: string): ModuleConfig[] {
       "accountsPayable",
       "accountsReceivable",
       "deliveryNote",
-      "printerSettings",
     ],
     akunting: [
       "dashboard",
@@ -1147,7 +1145,6 @@ export function getModulesForRoleFallback(role: string): ModuleConfig[] {
       "accountsReceivable",
       "invoice",
       "deliveryNote",
-      "printerSettings",
       "assets",
       "manufacturing",
     ],
@@ -1163,7 +1160,6 @@ export function getModulesForRoleFallback(role: string): ModuleConfig[] {
       "accountsPayable",
       "accountsReceivable",
       "deliveryNote",
-      "printerSettings",
     ],
     dapur: [
       "dashboard",
@@ -1174,9 +1170,8 @@ export function getModulesForRoleFallback(role: string): ModuleConfig[] {
       "manufacturing",
       "reports",
       "deliveryNote",
-      "printerSettings",
     ],
-    ahligizi: ["dashboard", "products", "purchase", "manufacturing", "printerSettings"],
+    ahligizi: ["dashboard", "products", "purchase", "manufacturing"],
     supplier: [
       "dashboard",
       "products",
@@ -1184,7 +1179,6 @@ export function getModulesForRoleFallback(role: string): ModuleConfig[] {
       "sales",
       "salesManagement",
       "deliveryNote",
-      "printerSettings",
     ],
   };
 

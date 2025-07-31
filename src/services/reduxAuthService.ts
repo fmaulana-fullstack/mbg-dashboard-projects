@@ -1,6 +1,6 @@
 import { store } from '@/store';
 import { loginSuccess, logout as logoutAction, setError, updateUser } from '@/store/authSlice';
-import { API_BASE_URL } from './api';
+import { API_BASE_URL } from '@/lib/config';
 
 export interface User {
   id: string;

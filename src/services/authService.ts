@@ -1,4 +1,4 @@
-import { API_BASE_URL } from './api';
+import { API_BASE_URL } from '@/lib/config';
 import { AUTH_CONSTANTS, getAuthToken, setAuthToken, removeAuthToken } from '@/utils/auth';
 import { saveAuthData, clearAuthData, checkStorageAvailability } from '@/utils/sessionManager';
 import { api } from './apiClient';

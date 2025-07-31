@@ -1,6 +1,6 @@
 import { store } from '@/store';
 import { logout } from '@/store/authSlice';
-import { API_BASE_URL } from './api';
+import { API_BASE_URL } from '@/lib/config';
 
 /**
  * Generic API request function with authentication and error handling

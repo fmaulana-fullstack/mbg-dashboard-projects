@@ -62,7 +62,7 @@ const DeliveryNoteModule = lazy(() => import("@/components/modules/DeliveryNoteM
 const ManufacturingModule = lazy(() => import("@/components/modules/ManufacturingModule"));
 const AhliGiziModule = lazy(() => import("@/components/modules/AhliGiziModule"));
 const DapurModule = lazy(() => import("@/components/modules/DapurModule"));
-const PrinterSettingsPage = lazy(() => import("./pages/printer-settings"));
+// const PrinterSettingsPage = lazy(() => import("./pages/printer-settings"));
 const FinancialDashboardPage = lazy(() => import("./pages/FinancialDashboard"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -290,14 +290,15 @@ const AuthenticatedRoutes = () => {
             </ComponentWrapper>
           }
         />
-        <Route
+        {/* Printer Settings route removed */}
+        {/* <Route
           path="/printer-settings"
           element={
             <ComponentWrapper>
               <PrinterSettingsPage />
             </ComponentWrapper>
           }
-        />
+        /> */}
 
         {/* Catch all route */}
         <Route
