@@ -614,15 +614,7 @@ const AccountsReceivableModule = () => {
                             </Button>
                           </div>
                           <div className='flex gap-1'>
-                            <Button
-                              size='sm'
-                              variant='outline'
-                              className='text-orange-600 hover:text-orange-700 flex-1'
-                              onClick={() => openReturnDialog(ar)}
-                            >
-                              <CornerDownLeft className='h-3 w-3 mr-1' /> Credit
-                              Note
-                            </Button>
+                       
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button

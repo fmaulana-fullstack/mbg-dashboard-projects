@@ -45,8 +45,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
-import InvoiceReturnForm from '../forms/InvoiceReturnForm';
-import { useAuth } from '@/contexts/AuthContext';
 import { useModuleLoading } from '@/hooks/useNavigationLoading';
 import { TableSkeleton } from '@/components/ui/loading';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
@@ -604,14 +602,6 @@ const AccountsPayableModule = () => {
                             </Button>
                           </div>
                           <div className='flex gap-1'>
-                            <Button
-                              size='sm'
-                              variant='outline'
-                              className='text-orange-600 hover:text-orange-700 flex-1'
-                              onClick={() => openReturnDialog(ap)}
-                            >
-                              <CornerDownLeft className='h-3 w-3 mr-1' /> Retur
-                            </Button>
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button
@@ -864,14 +854,6 @@ const AccountsPayableModule = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Supplier Return (FK rev) Form */}
-      <InvoiceReturnForm
-        open={returnDialogOpen}
-        onOpenChange={setReturnDialogOpen}
-        type='supplier'
-        invoice={selectedAP}
-        onSuccess={loadAPData}
-      />
     </div>
   );
 };

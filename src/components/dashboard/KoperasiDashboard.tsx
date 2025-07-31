@@ -22,6 +22,7 @@ import {
   ChartBar,
   PieChart as PieChartIcon,
   Settings,
+  FileText,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -462,8 +463,8 @@ const KoperasiDashboard: React.FC = () => {
               <TabsTrigger value='dapurs'>Dapurs</TabsTrigger>
             </>
           )}
-          <TabsTrigger value='activities'>Activities</TabsTrigger>
           <TabsTrigger value='quickactions'>Quick Actions</TabsTrigger>
+          <TabsTrigger value='activities'>Activities</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab - Only for non-akunting koperasi users */}
@@ -890,13 +891,13 @@ const KoperasiDashboard: React.FC = () => {
 
             <Card
               className='cursor-pointer hover:shadow-md transition-shadow'
-              onClick={() => handleQuickAction('/dashboard')}
+              onClick={() => handleQuickAction('/invoice')}
             >
               <CardContent className='p-6 text-center'>
-                <Settings className='h-8 w-8 mx-auto mb-2 text-gray-600' />
-                <h3 className='font-semibold'>Settings</h3>
+                <FileText className='h-8 w-8 mx-auto mb-2 text-gray-600' />
+                <h3 className='font-semibold'>Invoice</h3>
                 <p className='text-sm text-muted-foreground'>
-                  System configuration
+                  Manage invoices
                 </p>
               </CardContent>
             </Card>

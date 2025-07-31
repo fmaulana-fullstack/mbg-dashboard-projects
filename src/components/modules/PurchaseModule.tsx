@@ -1727,23 +1727,7 @@ const PurchaseModule = () => {
         {/* Goods Receipt Notes Table - Role-based */}
         <TabsContent value="grn" className="space-y-4">
           {/* GRN Header with Create Buttons */}
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-semibold">Goods Receipt Notes</h3>
-                <div className="flex gap-2">
-                  {/* Create GRN for Supplier button for Koperasi Akunting */}
-                  {user?.role === "akunting" &&
-                    user?.entityType === "koperasi" && (
-                      <Button onClick={handleCreateGRN}>
-                        Create GRN (Supplier)
-                      </Button>
-                    )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
+       
           <Card>
             <CardContent className="pt-6">
               <div className="overflow-x-auto">

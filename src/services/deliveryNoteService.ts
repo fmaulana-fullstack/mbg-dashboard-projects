@@ -1,4 +1,5 @@
 import { api } from './apiClient';
+import { getAuthHeaders } from '@/utils/auth';
 
 export interface DeliveryNote {
   _id: string;
@@ -200,10 +201,11 @@ class DeliveryNoteService {
   // Export delivery notes
   async exportDeliveryNotes(format: 'pdf' | 'excel'): Promise<Blob> {
     try {
+      const authHeaders = getAuthHeaders();
       const response = await fetch(`${process.env.REACT_APP_API_BASE_URL || ''}/delivery-notes/export?format=${format}`, {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
+          ...authHeaders,
         },
       });
       return await response.blob();
@@ -216,10 +218,11 @@ class DeliveryNoteService {
   // Print delivery note
   async printDeliveryNote(id: string): Promise<Blob> {
     try {
+      const authHeaders = getAuthHeaders();
       const response = await fetch(`${process.env.REACT_APP_API_BASE_URL || ''}/delivery-notes/${id}/print`, {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
+          ...authHeaders,
         },
       });
       return await response.blob();

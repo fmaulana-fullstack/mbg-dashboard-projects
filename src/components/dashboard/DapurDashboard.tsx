@@ -26,22 +26,9 @@ import {
   Wifi,
   Battery,
   Activity,
-  Target,
-  Award,
-  Zap,
-  Heart,
-  Star,
-  Gift,
-  Coffee,
-  Pizza,
-  Salad,
-  Soup,
-  Cake,
-  IceCream,
-  Printer,
+ 
   RefreshCw,
-  Download,
-  Filter,
+  
   Settings,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";

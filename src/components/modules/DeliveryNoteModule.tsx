@@ -56,6 +56,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModuleLoading } from "@/hooks/useNavigationLoading";
 import { usePrinterSettings } from "@/hooks/usePrinterSettings";
+import { getAuthHeaders } from "@/utils/auth";
 import { TableSkeleton } from "@/components/ui/loading";
 import { ProgressLoading } from "@/components/ui/loading";
 import { LoadingSpinner } from "@/components/ui/loading";
@@ -269,11 +270,12 @@ const DeliveryNoteModule = () => {
   // Create delivery note
   const createDeliveryNote = async () => {
     try {
+      const authHeaders = getAuthHeaders();
       const response = await fetch('/api/delivery-notes', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          ...authHeaders
         },
         body: JSON.stringify(formData)
       });
@@ -306,11 +308,12 @@ const DeliveryNoteModule = () => {
     if (!selectedDeliveryNote) return;
 
     try {
+      const authHeaders = getAuthHeaders();
       const response = await fetch(`/api/delivery-notes/${selectedDeliveryNote._id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          ...authHeaders
         },
         body: JSON.stringify(formData)
       });
@@ -343,10 +346,11 @@ const DeliveryNoteModule = () => {
   // Delete delivery note
   const deleteDeliveryNote = async (id: string) => {
     try {
+      const authHeaders = getAuthHeaders();
       const response = await fetch(`/api/delivery-notes/${id}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          ...authHeaders
         }
       });
 
@@ -374,11 +378,12 @@ const DeliveryNoteModule = () => {
   // Update status
   const updateStatus = async (id: string, newStatus: string) => {
     try {
+      const authHeaders = getAuthHeaders();
       const response = await fetch(`/api/delivery-notes/${id}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          ...authHeaders
         },
         body: JSON.stringify({ status: newStatus })
       });
@@ -444,10 +449,11 @@ const DeliveryNoteModule = () => {
   // Generate from SO
   const generateFromSO = async (soId: string) => {
     try {
+      const authHeaders = getAuthHeaders();
       const response = await fetch(`/api/delivery-notes/generate-from-so/${soId}`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          ...authHeaders
         }
       });
 
@@ -911,7 +917,7 @@ const DeliveryNoteModule = () => {
                     <SelectValue placeholder="Select SO" />
                   </SelectTrigger>
                   <SelectContent>
-                    {salesOrders.map((so) => (
+                    {salesOrders.filter((so) => so.isActive !== false).map((so) => (
                       <SelectItem key={so._id} value={so._id}>
                         {so.soNumber}
                       </SelectItem>
@@ -1010,7 +1016,7 @@ const DeliveryNoteModule = () => {
                     <SelectValue placeholder="Select SO" />
                   </SelectTrigger>
                   <SelectContent>
-                    {salesOrders.map((so) => (
+                    {salesOrders.filter((so) => so.isActive !== false).map((so) => (
                       <SelectItem key={so._id} value={so._id}>
                         {so.soNumber}
                       </SelectItem>

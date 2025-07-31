@@ -46,6 +46,7 @@ import {
   Download,
   Send,
   Settings,
+  RefreshCw,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getProducts } from "@/services/productService";
@@ -68,6 +69,7 @@ import { useModuleLoading } from "@/hooks/useNavigationLoading";
 import { useGlobalLoading } from "@/contexts/GlobalLoadingContext";
 import { TableSkeleton } from "@/components/ui/loading";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { useQueryClient } from '@tanstack/react-query';
 
 // Import types from services
 import type { SalesOrder as ServiceSalesOrder } from "@/services/salesOrderService";
@@ -149,6 +151,7 @@ const SalesManagementModule = () => {
   const { withLoading } = useGlobalLoading();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     loadData();
@@ -156,17 +159,25 @@ const SalesManagementModule = () => {
 
   useEffect(() => {
     if (user && salesOrders.length > 0) {
+      // Filter out inactive sales orders first
+      const activeSalesOrders = (salesOrders || []).filter((so) => so?.isActive === true);
+      console.log("SalesManagementModule: Filtering out inactive sales orders:", {
+        total: salesOrders?.length || 0,
+        active: activeSalesOrders.length,
+        inactive: (salesOrders?.length || 0) - activeSalesOrders.length
+      });
+
       if (user.role === "superadmin") {
-        setFilteredSalesOrders(salesOrders);
+        setFilteredSalesOrders(activeSalesOrders);
         return;
       }
 
       // Jika koperasi akunting, tampilkan SO dari dapur (PO yang telah dikonversi menjadi SO)
       if (user.entityType === "koperasi" && user.role === "akunting") {
         console.log("SalesManagementModule: Filtering for koperasi akunting user");
-        console.log("SalesManagementModule: Total sales orders before filtering:", salesOrders.length);
+        console.log("SalesManagementModule: Total active sales orders before filtering:", activeSalesOrders.length);
         
-        const filtered = salesOrders.filter((so) => {
+        const filtered = activeSalesOrders.filter((so) => {
           const isDapurPO = so.sourceType === "DAPUR_PO";
           const isTargetDapur = so.targetEntityType === "dapur";
           const isEntityDapur = so.entityType === "dapur";
@@ -194,25 +205,29 @@ const SalesManagementModule = () => {
       }
 
       // FIX: Tampilkan SO milik koperasi (entityId === user.entityId)
-      const filtered = salesOrders.filter((so) => {
+      const filtered = activeSalesOrders.filter((so) => {
         return so.entityId === user.entityId || so.createdBy === user.id;
       });
       setFilteredSalesOrders(filtered);
     } else {
-      setFilteredSalesOrders(salesOrders);
+      // Filter out inactive sales orders even when no user
+      const activeSalesOrders = (salesOrders || []).filter((so) => so?.isActive === true);
+      setFilteredSalesOrders(activeSalesOrders);
     }
   }, [user, salesOrders]);
 
   useEffect(() => {
-    let filtered = salesOrders;
+    // Filter out inactive sales orders first
+    let filtered = (salesOrders || []).filter((so) => so?.isActive === true);
 
     // Filter berdasarkan user role dan entity
-    if (user && salesOrders.length > 0) {
+    if (user && filtered.length > 0) {
       if (user.role === "superadmin") {
-        filtered = salesOrders;
+        // Keep all active sales orders for superadmin
+        filtered = filtered;
       } else if (user.entityType === "koperasi" && user.role === "akunting") {
         // Koperasi akunting melihat SO milik koperasi mereka (termasuk yang dibuat dari PO dapur)
-        filtered = salesOrders.filter((so) => {
+        filtered = filtered.filter((so) => {
           const soAny = so as any;
           const isOwnSO = so.entityId === user.entityId;
           const isFromDapurPO = soAny.sourcePOId && so.entityType === "KOPERASI";
@@ -235,7 +250,7 @@ const SalesManagementModule = () => {
         });
       } else {
         // Entitas lain hanya melihat SO milik mereka
-        filtered = salesOrders.filter((so) => {
+        filtered = filtered.filter((so) => {
           return so.entityId === user.entityId || so.createdBy === user.id;
         });
       }
@@ -314,6 +329,10 @@ const SalesManagementModule = () => {
       await withLoading(async () => {
         setLoading(true);
         setError(null);
+        
+        // Invalidate React Query cache for sales orders to ensure fresh data
+        await queryClient.invalidateQueries({ queryKey: ['salesOrders'] });
+        console.log("🔍 Invalidated React Query cache for sales orders during manual refresh");
 
       // Load all required data
       const [
@@ -612,20 +631,36 @@ const SalesManagementModule = () => {
     try {
       await withLoading(async () => {
         // Call actual API to delete from backend
-        await deleteSalesOrder(item._id);
+        const success = await deleteSalesOrder(item._id);
         
-        // Update local state
-        setSalesOrders((prev) => prev.filter((so) => so._id !== item._id));
-        toast({
-          title: "Success",
-          description: "Sales order deleted successfully.",
-        });
+        if (success) {
+          // Refresh data from backend instead of just updating local state
+          // This ensures we get the latest data and any inactive items are properly filtered
+          console.log("🔍 Refreshing sales orders data after deletion...");
+          const freshSalesOrdersData = await getSalesOrders();
+          setSalesOrders((freshSalesOrdersData || []) as SalesOrder[]);
+          
+          // Invalidate React Query cache for sales orders to ensure other components get fresh data
+          await queryClient.invalidateQueries({ queryKey: ['salesOrders'] });
+          console.log("🔍 Invalidated React Query cache for sales orders");
+          
+          toast({
+            title: "Success",
+            description: "Sales order deleted successfully.",
+          });
+        } else {
+          toast({
+            title: "Error",
+            description: "Failed to delete sales order. Please try again.",
+            variant: "destructive",
+          });
+        }
       }, "Deleting sales order...");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting sales order:", error);
       toast({
         title: "Error",
-        description: "Failed to delete sales order. Please try again.",
+        description: error.message || "Failed to delete sales order. Please try again.",
         variant: "destructive",
       });
     }
@@ -986,6 +1021,15 @@ const SalesManagementModule = () => {
               Sales Management
             </CardTitle>
             <div className="flex items-center gap-2">
+              <Button 
+                onClick={loadData} 
+                variant="outline" 
+                size="sm"
+                disabled={loading}
+              >
+                <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
               <Button onClick={handleCreateItem} variant="outline" size="sm">
                 <Plus className="h-4 w-4 mr-2" />
                 New Sales Order
@@ -1065,12 +1109,6 @@ const SalesManagementModule = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex justify-end items-center mb-4">
-                  <Button onClick={handleCreateItem} variant="outline" size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    New Sales Order
-                  </Button>
-                </div>
 
                 <div className="rounded-md border">
                   <div className="overflow-x-auto">

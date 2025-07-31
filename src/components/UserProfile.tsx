@@ -19,6 +19,7 @@ interface UserProfileProps {
 export function UserProfile({ onClose }: UserProfileProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [isEditing, setIsEditing] = useState(false);
 
   if (!user) return null;
 

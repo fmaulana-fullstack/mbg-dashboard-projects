@@ -228,7 +228,7 @@ const ReportsModule = () => {
     );
 
     // Filter sales orders
-    let filteredSales = salesOrders;
+    let filteredSales = salesOrders.filter((so) => so.isActive !== false);
     filteredSales = filterDataByDate(filteredSales, "createdAt");
     filteredSales = filterDataByEntity(filteredSales, "entityType");
     setFilteredSalesOrders(filteredSales);

@@ -1,4 +1,6 @@
 import { api } from './apiClient';
+import { API_BASE_URL } from '@/lib/config';
+import { getAuthHeaders } from '@/utils/auth';
 
 export interface SalesOrderItem {
   productId: string;
@@ -166,10 +168,59 @@ export async function updateSalesOrder(id: string, data: UpdateSalesOrderData): 
 }
 
 // Delete sales order
-export async function deleteSalesOrder(id: string): Promise<void> {
+export async function deleteSalesOrder(id: string): Promise<boolean> {
   try {
-    await api.delete(`/salesOrders/${id}`);
-  } catch (error) {
+    // Get auth headers using the proper utility function
+    const authHeaders = getAuthHeaders();
+
+    // Use fetch directly to handle the DELETE response properly
+    const response = await fetch(`${API_BASE_URL}/salesOrders/${id}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders
+      }
+    });
+
+    console.log('Delete response status:', response.status);
+    
+    // 204 No Content indicates successful deletion
+    if (response.status === 204) {
+      return true;
+    }
+    
+    // Handle error responses
+    if (!response.ok) {
+      let errorMessage = 'Failed to delete sales order';
+      
+      try {
+        const errorData = await response.json();
+        console.log('Delete error response:', errorData);
+        
+        if (errorData.message) {
+          errorMessage = errorData.message;
+        } else if (errorData.data && errorData.data.message) {
+          errorMessage = errorData.data.message;
+        }
+      } catch (parseError) {
+        console.error('Error parsing delete response:', parseError);
+      }
+      
+      if (response.status === 404) {
+        throw new Error('Sales Order not found');
+      } else if (response.status === 403) {
+        throw new Error('Access denied: You can only delete your own Sales Orders');
+      } else if (response.status === 500) {
+        throw new Error('Internal server error');
+      } else {
+        throw new Error(errorMessage);
+      }
+    }
+    
+    // If we get here, something unexpected happened
+    console.error('Unexpected delete response status:', response.status);
+    return false;
+  } catch (error: any) {
     console.error('Error deleting sales order:', error);
     throw error;
   }
