@@ -75,11 +75,7 @@ import { getKoperasis } from "@/services/koperasiService";
 import { getSuppliers } from "@/services/supplierService";
 import { getPurchaseOrders } from "@/services/purchaseOrderService";
 import { getPurchaseRequests } from "@/services/purchaseRequestService";
-import {
-  getSalesOrders,
-  generateInvoiceFromSO,
-  deleteSalesOrder,
-} from "@/services/salesOrderService";
+import { getSalesOrders, deleteSalesOrder } from "@/services/salesOrderService";
 import { getInvoices, markInvoiceAsPaid } from "@/services/invoiceService";
 import { getAllARAPData, updateARAPStatus } from "@/services/arapService";
 import { useAuth } from "@/contexts/AuthContext";
@@ -124,7 +120,17 @@ const SalesManagementModule = () => {
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<SalesOrder | null>(null);
-  const [activeTab, setActiveTab] = useState("sales-request");
+  const [activeTab, setActiveTab] = useState<string | null>(null);
+  // Set tab aktif sesuai role user
+  useEffect(() => {
+    if (!activeTab && user) {
+      if (user.role === "akunting" && user.entityType === "koperasi") {
+        setActiveTab("sales-request");
+      } else {
+        setActiveTab("sales-orders");
+      }
+    }
+  }, [user, activeTab]);
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [statusItemEditing, setStatusItemEditing] = useState<SalesOrder | null>(
     null
@@ -812,7 +818,7 @@ const SalesManagementModule = () => {
     try {
       await printDocument("sales_order", {
         ...item,
-        entityName: "SPPG Wangon", // Fixed entity name for printing
+        entityName: item.entityName || (user?.entityName ?? "MBG System"),
         customerName: item.targetEntityName || item.entityName || "N/A",
       });
     } catch (error) {
@@ -1590,9 +1596,17 @@ const SalesManagementModule = () => {
                                   item.items?.reduce(
                                     (sum: number, itemDetail: any) => {
                                       const unitPrice =
-                                        parseFloat(itemDetail.unitPrice) || 0;
+                                        itemDetail.unitPrice !== undefined &&
+                                        itemDetail.unitPrice !== null &&
+                                        !isNaN(Number(itemDetail.unitPrice))
+                                          ? Number(itemDetail.unitPrice)
+                                          : 0;
                                       const quantity =
-                                        parseFloat(itemDetail.quantity) || 0;
+                                        itemDetail.quantity !== undefined &&
+                                        itemDetail.quantity !== null &&
+                                        !isNaN(Number(itemDetail.quantity))
+                                          ? Number(itemDetail.quantity)
+                                          : 0;
                                       return sum + unitPrice * quantity;
                                     },
                                     0
@@ -1726,21 +1740,14 @@ const SalesManagementModule = () => {
                       {selectedItem.status?.replace(/_/g, " ") || "N/A"}
                     </Badge>
                   </div>
-                  {/* <div>
-                    <Label className="text-sm font-medium">Total Amount</Label>
-                    <p className="text-sm font-medium">
-                      {formatCurrency(
-                        selectedItem.total ||
-                          (selectedItem.items || []).reduce(
-                            (sum, item) =>
-                              sum +
-                              (Number(item.unitPrice) || 0) *
-                                (Number(item.quantity) || 0),
-                            0
-                          )
-                      )}
+                  <div className="col-span-2">
+                    <Label className="text-sm font-medium">
+                      Delivery Address
+                    </Label>
+                    <p className="text-sm">
+                      {selectedItem.deliveryAddress || "-"}
                     </p>
-                  </div> */}
+                  </div>
                 </div>
 
                 <div>
@@ -1760,40 +1767,47 @@ const SalesManagementModule = () => {
                           const product = products.find(
                             (p) => p._id === item.productId
                           );
-                          console.log("🔍 DEBUG - Item in detail dialog:", {
-                            index,
-                            productId: item.productId,
-                            productName: item.productName,
-                            quantity: item.quantity,
-                            unit: item.unit,
-                            unitPrice: item.unitPrice,
-                            totalPrice: item.totalPrice,
-                            product: product,
-                          });
+                          // Defensive fallbacks for all fields
+                          const productName =
+                            product?.name ||
+                            item.productName ||
+                            "Unknown Product";
+                          const quantity =
+                            item.quantity !== undefined &&
+                            item.quantity !== null &&
+                            !isNaN(Number(item.quantity))
+                              ? Number(item.quantity)
+                              : 0;
+                          const unit = item.unit || product?.unit || "-";
+                          // Prefer item.unitPrice, fallback to product.sellingPrice, fallback to 0
+                          const unitPrice =
+                            item.unitPrice !== undefined &&
+                            item.unitPrice !== null &&
+                            !isNaN(Number(item.unitPrice))
+                              ? Number(item.unitPrice)
+                              : product?.sellingPrice !== undefined &&
+                                  product?.sellingPrice !== null &&
+                                  !isNaN(Number(product.sellingPrice))
+                                ? Number(product.sellingPrice)
+                                : 0;
+                          // Prefer item.totalPrice, fallback to calculated
+                          const totalPrice =
+                            item.totalPrice !== undefined &&
+                            item.totalPrice !== null &&
+                            !isNaN(Number(item.totalPrice))
+                              ? Number(item.totalPrice)
+                              : unitPrice * quantity;
                           return (
                             <tr key={index} className="border-t">
+                              <td className="p-2 text-sm">{productName}</td>
                               <td className="p-2 text-sm">
-                                {product?.name ||
-                                  item.productName ||
-                                  "Unknown Product"}
+                                {quantity} {unit}
                               </td>
                               <td className="p-2 text-sm">
-                                {item.quantity || 0} {item.unit || "-"}
+                                {formatCurrency(unitPrice)}
                               </td>
                               <td className="p-2 text-sm">
-                                {formatCurrency(
-                                  Number(item.unitPrice) ||
-                                    product?.sellingPrice ||
-                                    0
-                                )}
-                              </td>
-                              <td className="p-2 text-sm">
-                                {formatCurrency(
-                                  item.totalPrice ||
-                                    (Number(item.unitPrice) ||
-                                      product?.sellingPrice ||
-                                      0) * (Number(item.quantity) || 0)
-                                )}
+                                {formatCurrency(totalPrice)}
                               </td>
                             </tr>
                           );
