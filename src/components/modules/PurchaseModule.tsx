@@ -764,6 +764,9 @@ const PurchaseModule = () => {
     setStatusFilter('all');
   }, [activeTab]);
 
+  // When editing an existing PO and tax percent changes, recalculate
+  // REMOVE THIS code that's outside any component
+
   // ============================================================================
   // RENDER
   // ============================================================================
@@ -2279,53 +2282,11 @@ const PurchaseRequestForm = ({
     const availableDapurs =
       isDapurUser && !item
         ? dapurs.filter((d: any) => d._id === lockedDapurId)
-        : isKoperasiUser && !item
-          ? relatedDapurs
-          : dapurs;
-    if (!formData.dapurId && availableDapurs.length === 1) {
+        : [];
+    if (availableDapurs.length === 1 && !formData.dapurId) {
       setFormData((prev) => ({ ...prev, dapurId: availableDapurs[0]._id }));
     }
-  }, [
-    dapurs,
-    isDapurUser,
-    isKoperasiUser,
-    item,
-    lockedDapurId,
-    relatedDapurs,
-    formData.dapurId,
-  ]);
-
-  useEffect(() => {
-    if (item) {
-      setFormData({
-        dapurId: item.dapurId || lockedDapurId || '',
-        supplierId: item.supplierId || '',
-        requiredDate: item.requiredDate
-          ? new Date(item.requiredDate).toISOString().split('T')[0]
-          : '',
-        items: item.items || [
-          {
-            productId: '',
-            quantity: 0,
-            unit: '',
-            notes: '',
-            // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
-            ...(((user?.role === 'ahligizi' && user?.entityType === 'dapur') ||
-              (user?.role === 'akunting' &&
-                user?.entityType === 'koperasi')) && { buyPrice: 0 }),
-          },
-        ],
-        notes: item.notes || '',
-        status: item.status || 'draft',
-      });
-    }
-  }, [item, lockedDapurId]);
-
-  useEffect(() => {
-    if (!formData.dapurId && dapurs && dapurs.length === 1) {
-      setFormData((prev) => ({ ...prev, dapurId: dapurs[0]._id }));
-    }
-  }, [dapurs]);
+  }, [item, lockedDapurId, formData.dapurId, dapurs]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2860,6 +2821,9 @@ const PurchaseOrderForm = ({
     deliveryAddress: '',
     createdFromPRId: convertFromPRData?.createdFromPRId || '',
     taxPercent: '',
+    storedSubtotal: 0,
+    storedTax: 0,
+    storedTotal: 0,
   };
 
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
@@ -3075,15 +3039,17 @@ const PurchaseOrderForm = ({
                   unitPrice: 0,
                   totalPrice: 0,
                   receivedQuantity: 0,
-                  // Add PO's supplier data to new items
-                  supplierId: item.supplierId || '',
-                  supplierName: supplierName,
                 },
               ],
         paymentTerms: item.paymentTerms || 'NET 30',
         deliveryAddress: item.deliveryAddress || '',
         createdFromPRId: item.createdFromPRId || '',
         taxPercent: item.taxPercent ? item.taxPercent.toString() : '',
+
+        // Add these lines to store the database values
+        storedSubtotal: item.subtotal || 0,
+        storedTax: item.tax || 0,
+        storedTotal: item.total || 0,
       });
     }
   }, [item, products, suppliers, dapurs]);
@@ -3251,6 +3217,23 @@ const PurchaseOrderForm = ({
     }
   };
 
+  // Inside the PurchaseOrderForm component, add this useEffect
+  useEffect(() => {
+    // When editing an existing PO and tax percent changes, recalculate
+    if (item && formData.taxPercent) {
+      const taxPercent = parseFloat(formData.taxPercent) || 0;
+      const subtotal = formData.storedSubtotal || 0;
+      const tax = (subtotal * taxPercent) / 100; // Fixed division by 100, not 0
+      const total = subtotal + tax;
+
+      setFormData((prev) => ({
+        ...prev,
+        storedTax: tax,
+        storedTotal: total,
+      }));
+    }
+  }, [item, formData.taxPercent]);
+
   const addItem = () => {
     setFormData((prev) => ({
       ...prev,
@@ -3285,74 +3268,14 @@ const PurchaseOrderForm = ({
           // Auto-fill unit and supplier when product is selected
           if (field === 'productId' && value) {
             const selectedProduct = products.find((p: any) => p._id === value);
-            if (selectedProduct) {
-              // Auto-fill unit
-              if (selectedProduct.unit) {
-                updatedItem.unit = selectedProduct.unit;
-              }
-
-              // Auto-fill supplier from product's supplierIds (supplier sudah menempel di product)
-              if (
-                selectedProduct.supplierIds &&
-                selectedProduct.supplierIds.length > 0
-              ) {
-                // Use the first supplier from the product's supplierIds
-                const supplierId = selectedProduct.supplierIds[0];
-                updatedItem.supplierId = supplierId;
-
-                // Try to get supplier name from multiple sources
-                let supplierName = '';
-
-                // First, try from product's supplierNames
-                if (
-                  selectedProduct.supplierNames &&
-                  selectedProduct.supplierNames.length > 0
-                ) {
-                  supplierName = selectedProduct.supplierNames[0];
-                }
-
-                // If not found, try to find from suppliers array
-                if (!supplierName && suppliers && suppliers.length > 0) {
-                  const supplier = suppliers.find(
-                    (s: any) => s._id === supplierId
-                  );
-                  if (supplier) {
-                    supplierName = supplier.name;
-                  }
-                }
-
-                // Fallback to supplier ID if name not found
-                if (!supplierName) {
-                  supplierName = `Supplier ${supplierId.substring(0, 8)}...`;
-                }
-
-                updatedItem.supplierName = supplierName;
-
-                console.log(
-                  'PurchaseOrderForm: Auto-filled supplier from product:',
-                  {
-                    productName: selectedProduct.name,
-                    supplierId: updatedItem.supplierId,
-                    supplierName: updatedItem.supplierName,
-                    allSupplierIds: selectedProduct.supplierIds,
-                    allSupplierNames: selectedProduct.supplierNames,
-                    foundFromSuppliersArray: suppliers?.find(
-                      (s: any) => s._id === supplierId
-                    )?.name,
-                  }
-                );
-              }
+            if (selectedProduct && selectedProduct.unit) {
+              updatedItem.unit = selectedProduct.unit;
             }
           }
 
-          // Only calculate total price for non-dapur users
-          if (!isDapurUser && (field === 'quantity' || field === 'unitPrice')) {
-            updatedItem.totalPrice =
-              updatedItem.quantity * updatedItem.unitPrice;
-          }
           return updatedItem;
         }
-        return item;
+        return formItem;
       }),
     }));
   };
@@ -3750,19 +3673,20 @@ const PurchaseOrderForm = ({
             <div>
               <Label>Subtotal</Label>
               <div className='text-lg font-semibold'>
-                Rp {subtotal.toLocaleString()}
+                Rp{' '}
+                {(item ? formData.storedSubtotal : subtotal).toLocaleString()}
               </div>
             </div>
             <div>
               <Label>Tax ({parseFloat(formData.taxPercent) || 0}%)</Label>
               <div className='text-lg font-semibold'>
-                Rp {tax.toLocaleString()}
+                Rp {(item ? formData.storedTax : tax).toLocaleString()}
               </div>
             </div>
             <div>
               <Label>Total</Label>
               <div className='text-xl font-bold text-green-600'>
-                Rp {total.toLocaleString()}
+                Rp {(item ? formData.storedTotal : total).toLocaleString()}
               </div>
             </div>
           </div>
