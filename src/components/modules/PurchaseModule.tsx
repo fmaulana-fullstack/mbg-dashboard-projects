@@ -2980,6 +2980,20 @@ const PurchaseOrderForm = ({
   // Inside the PurchaseOrderForm component, update the useEffect that loads the item data:
   useEffect(() => {
     if (item && suppliers && suppliers.length > 0) {
+      let inferredTaxPercent = '';
+      if (item.subtotal && item.tax && item.subtotal > 0) {
+        // Calculate the tax percent from the actual values (round to 2 decimal places)
+        const calculatedPercent = (item.tax / item.subtotal) * 100;
+        inferredTaxPercent = calculatedPercent.toFixed(2);
+
+        console.log('PurchaseOrderForm: Inferred tax percent:', {
+          subtotal: item.subtotal,
+          tax: item.tax,
+          calculatedPercent: calculatedPercent,
+          inferredTaxPercent: inferredTaxPercent,
+        });
+      }
+
       // Get supplier name from the top-level supplierId
       const supplierName =
         suppliers.find((s) => s._id === item.supplierId)?.name || '';
@@ -3044,7 +3058,10 @@ const PurchaseOrderForm = ({
         paymentTerms: item.paymentTerms || 'NET 30',
         deliveryAddress: item.deliveryAddress || '',
         createdFromPRId: item.createdFromPRId || '',
-        taxPercent: item.taxPercent ? item.taxPercent.toString() : '',
+        taxPercent:
+          item.taxPercent !== undefined && item.taxPercent !== null
+            ? item.taxPercent.toString()
+            : inferredTaxPercent || '0',
 
         // Add these lines to store the database values
         storedSubtotal: item.subtotal || 0,
