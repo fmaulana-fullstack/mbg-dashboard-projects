@@ -369,7 +369,7 @@ const ManufacturingModule = () => {
         {/* Recipes Tab */}
         <TabsContent value="recipes" className="space-y-4">
           {/* Filters */}
-          <div className="flex gap-4">
+          <div className="flex gap-4 m-4">
             <div className="flex-1">
               <Input
                 placeholder="Cari resep..."
@@ -465,7 +465,7 @@ const ManufacturingModule = () => {
         {/* Menu Plans Tab */}
         <TabsContent value="menu-plans" className="space-y-4">
           {/* Filters */}
-          <div className="flex gap-4">
+          <div className="flex gap-4 m-4">
             <div className="flex-1">
               <Input
                 placeholder="Cari perencanaan menu..."

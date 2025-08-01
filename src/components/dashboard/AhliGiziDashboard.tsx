@@ -141,7 +141,7 @@ const AhliGiziDashboard: React.FC = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("quickactions");
   const [stats, setStats] = useState<AhliGiziStats>({
     totalMenuPlans: 0,
     activeMenuPlans: 0,
@@ -577,7 +577,7 @@ const AhliGiziDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Quick Stats */}
+      {/* Quick Stats
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {quickMetrics.map((metric, index) => (
           <Card key={index}>
@@ -597,7 +597,7 @@ const AhliGiziDashboard: React.FC = () => {
             </CardContent>
           </Card>
         ))}
-      </div>
+      </div> */}
 
       {/* Main Content */}
       <Tabs
@@ -605,12 +605,10 @@ const AhliGiziDashboard: React.FC = () => {
         onValueChange={setActiveTab}
         className="space-y-4"
       >
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="menu-planning">Menu Planning</TabsTrigger>
-          <TabsTrigger value="ingredients">Ingredients</TabsTrigger>
-          <TabsTrigger value="quickactions">Quick Actions</TabsTrigger>
-        </TabsList>
+                 <TabsList className="grid w-full grid-cols-2">
+           <TabsTrigger value="quickactions">Quick Actions</TabsTrigger>
+           <TabsTrigger value="overview">Overview</TabsTrigger>
+         </TabsList>
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-4">
@@ -705,170 +703,6 @@ const AhliGiziDashboard: React.FC = () => {
           </div>
         </TabsContent>
 
-        {/* Menu Planning Tab */}
-        <TabsContent value="menu-planning" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-semibold">Menu Planning</h3>
-            <Button onClick={() => handleQuickAction("/manufacturing")}>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Menu Plan
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {menuPlans.map((menuPlan) => (
-              <Card key={menuPlan.id} className="hover:shadow-md transition-shadow">
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <CardTitle className="text-lg">{menuPlan.name}</CardTitle>
-                      <p className="text-sm text-muted-foreground">
-                        {new Date(menuPlan.date).toLocaleDateString("id-ID")} - {menuPlan.mealType}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Badge className={getStatusColor(menuPlan.status)}>
-                        {menuPlan.status}
-                      </Badge>
-                      <Badge variant="outline">
-                        {menuPlan.servingCount} servings
-                      </Badge>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {/* Nutrition Summary */}
-                    <div className="grid grid-cols-4 gap-2 text-xs">
-                      <div className="text-center p-2 bg-blue-50 rounded">
-                        <div className="font-medium">{menuPlan.totalCalories}</div>
-                        <div className="text-muted-foreground">Calories</div>
-                      </div>
-                      <div className="text-center p-2 bg-green-50 rounded">
-                        <div className="font-medium">{menuPlan.totalProtein}g</div>
-                        <div className="text-muted-foreground">Protein</div>
-                      </div>
-                      <div className="text-center p-2 bg-yellow-50 rounded">
-                        <div className="font-medium">{menuPlan.totalCarbs}g</div>
-                        <div className="text-muted-foreground">Carbs</div>
-                      </div>
-                      <div className="text-center p-2 bg-red-50 rounded">
-                        <div className="font-medium">{menuPlan.totalFat}g</div>
-                        <div className="text-muted-foreground">Fat</div>
-                      </div>
-                    </div>
-
-                    {/* Compliance Score */}
-                    <div>
-                      <div className="flex justify-between text-sm mb-1">
-                        <span>Compliance Score</span>
-                        <span>{menuPlan.complianceScore}%</span>
-                      </div>
-                      <Progress value={menuPlan.complianceScore} className="h-2" />
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex gap-2 pt-2">
-                      <Button size="sm" variant="outline">
-                        <Eye className="mr-1 h-3 w-3" />
-                        View
-                      </Button>
-                      <Button size="sm" variant="outline">
-                        <Edit className="mr-1 h-3 w-3" />
-                        Edit
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        onClick={() => handleQuickAction("/purchase")}
-                        disabled={menuPlan.status !== "approved"}
-                      >
-                        <ShoppingCart className="mr-1 h-3 w-3" />
-                        Generate PR
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        {/* Ingredients Tab */}
-        <TabsContent value="ingredients" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-semibold">Ingredients Management</h3>
-            <Button onClick={() => handleQuickAction("/products")}>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Ingredient
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {ingredients.map((ingredient) => (
-              <Card key={ingredient.id} className="hover:shadow-md transition-shadow">
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-2">
-                      {getCategoryIcon(ingredient.category)}
-                      <div>
-                        <CardTitle className="text-lg">{ingredient.name}</CardTitle>
-                        <Badge className={`text-xs ${getCategoryColor(ingredient.category)}`}>
-                          {ingredient.category}
-                        </Badge>
-                      </div>
-                    </div>
-                    <Badge 
-                      variant={ingredient.currentStock <= ingredient.minStock ? "destructive" : "default"}
-                    >
-                      {ingredient.currentStock} {ingredient.unit}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Unit Price:</span>
-                      <span className="font-medium">{formatCurrency(ingredient.unitPrice)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span>Min Stock:</span>
-                      <span className="font-medium">{ingredient.minStock} {ingredient.unit}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span>Supplier:</span>
-                      <span className="font-medium">{ingredient.supplier}</span>
-                    </div>
-                    
-                    {ingredient.currentStock <= ingredient.minStock && (
-                      <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded">
-                        <p className="text-xs text-red-600 font-medium">Low Stock Alert!</p>
-                        <p className="text-xs text-red-600">
-                          Current: {ingredient.currentStock} | Min: {ingredient.minStock}
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="flex gap-2 pt-2">
-                      <Button size="sm" variant="outline">
-                        <Edit className="mr-1 h-3 w-3" />
-                        Edit
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => handleQuickAction("/purchase")}
-                      >
-                        <ShoppingCart className="mr-1 h-3 w-3" />
-                        Order
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
         {/* Quick Actions Tab */}
         <TabsContent value="quickactions" className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -942,7 +776,7 @@ const AhliGiziDashboard: React.FC = () => {
               onClick={() => handleQuickAction("/dashboard")}
             >
               <CardContent className="p-6 text-center">
-                                  <Settings className="h-8 w-8 mx-auto mb-2 text-gray-600" />
+                <Settings className="h-8 w-8 mx-auto mb-2 text-gray-600" />
                 <h3 className="font-semibold">Settings</h3>
                 <p className="text-sm text-muted-foreground">
                   System configuration

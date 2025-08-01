@@ -50,9 +50,11 @@ class ActivityLogService {
   // Get recent activities for dashboard
   async getRecentActivities(limit: number = 20, days: number = 7): Promise<RecentActivitiesResponse> {
     try {
-      const response = await api.get<RecentActivitiesResponse>('/activity-logs/recent', {
-        params: { limit, days }
+      const queryParams = new URLSearchParams({
+        limit: limit.toString(),
+        days: days.toString()
       });
+      const response = await api.get<RecentActivitiesResponse>(`/activity-logs/recent?${queryParams}`);
 
       if (response && response.activities) {
         return response;
@@ -77,9 +79,10 @@ class ActivityLogService {
   // Get activity statistics for dashboard
   async getActivityStats(days: number = 30): Promise<ActivityStats> {
     try {
-      const response = await api.get<ActivityStats>('/activity-logs/stats', {
-        params: { days }
+      const queryParams = new URLSearchParams({
+        days: days.toString()
       });
+      const response = await api.get<ActivityStats>(`/activity-logs/stats?${queryParams}`);
 
       if (response && response.byType) {
         return response;

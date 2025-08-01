@@ -1797,17 +1797,22 @@ const SalesManagementModule = () => {
                             !isNaN(Number(item.totalPrice))
                               ? Number(item.totalPrice)
                               : unitPrice * quantity;
+                          
+                          // Additional validation to prevent NaN display
+                          const safeQuantity = isNaN(quantity) ? 0 : quantity;
+                          const safeUnitPrice = isNaN(unitPrice) ? 0 : unitPrice;
+                          const safeTotalPrice = isNaN(totalPrice) ? 0 : totalPrice;
                           return (
                             <tr key={index} className="border-t">
                               <td className="p-2 text-sm">{productName}</td>
                               <td className="p-2 text-sm">
-                                {quantity} {unit}
+                                {safeQuantity} {unit}
                               </td>
                               <td className="p-2 text-sm">
-                                {formatCurrency(unitPrice)}
+                                {formatCurrency(safeUnitPrice)}
                               </td>
                               <td className="p-2 text-sm">
-                                {formatCurrency(totalPrice)}
+                                {formatCurrency(safeTotalPrice)}
                               </td>
                             </tr>
                           );
@@ -1906,7 +1911,7 @@ const SalesOrderForm = ({
       : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
           .toISOString()
           .split("T")[0],
-    deliveryAddress: item?.deliveryAddress || "",
+    deliveryAddress: item?.deliveryAddress || "", // Only populated when editing
     items: item?.items || [
       {
         productId: "",
@@ -1922,6 +1927,45 @@ const SalesOrderForm = ({
       typeof item?.taxPercent === "number" ? item.taxPercent.toString() : "10",
     notes: item?.notes || "",
   });
+
+  // Update form data when item changes (for editing)
+  useEffect(() => {
+    if (item) {
+      console.log("SalesOrderForm: Updating form data for item:", {
+        deliveryAddress: item.deliveryAddress,
+        notes: item.notes,
+        items: item.items?.length
+      });
+      setFormData({
+        targetEntityId: item.targetEntityId || "",
+        targetEntityType: item.targetEntityType || "sekolah",
+        supplierId: item.supplierId || "",
+        orderDate: item.orderDate
+          ? new Date(item.orderDate).toISOString().split("T")[0]
+          : new Date().toISOString().split("T")[0],
+        deliveryDate: item.deliveryDate
+          ? new Date(item.deliveryDate).toISOString().split("T")[0]
+          : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+              .toISOString()
+              .split("T")[0],
+        deliveryAddress: item.deliveryAddress || "",
+        items: item.items || [
+          {
+            productId: "",
+            productName: "",
+            quantity: 0,
+            unit: "",
+            unitPrice: 0,
+            totalPrice: 0,
+            deliveredQuantity: 0,
+          },
+        ],
+        taxPercent:
+          typeof item.taxPercent === "number" ? item.taxPercent.toString() : "10",
+        notes: item.notes || "",
+      });
+    }
+  }, [item]);
 
   const calculateTotals = () => {
     const subtotal = formData.items.reduce((sum: number, item: any) => {
@@ -2090,19 +2134,22 @@ const SalesOrderForm = ({
         </div>
       </div>
 
-      <div>
-        <Label htmlFor="deliveryAddress">Delivery Address</Label>
-        <Input
-          value={formData.deliveryAddress}
-          onChange={(e) =>
-            setFormData((prev) => ({
-              ...prev,
-              deliveryAddress: e.target.value,
-            }))
-          }
-          placeholder="Enter delivery address"
-        />
-      </div>
+      {/* Only show delivery address when editing an existing PR */}
+      {item && item._id && (
+        <div>
+          <Label htmlFor="deliveryAddress">Delivery Address</Label>
+          <Input
+            value={formData.deliveryAddress}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                deliveryAddress: e.target.value,
+              }))
+            }
+            placeholder="Enter delivery address"
+          />
+        </div>
+      )}
 
       <div>
         <div className="flex items-center justify-between mb-4">

@@ -316,10 +316,14 @@ const InvoiceModule = () => {
   // Helper function to get product name from productId
   const getProductNameById = useCallback(
     (productId: string, fallback?: string) => {
+      if (!productId) return fallback || "Unknown Product";
+      
       const product = products.find((p) => p._id === productId);
       if (product && product.name) return product.name;
       if (fallback) return fallback;
-      return productId;
+      
+      // If no product found and no fallback, return a more descriptive name
+      return `Product ${productId.slice(-8)}`;
     },
     [products]
   );
@@ -478,6 +482,12 @@ const InvoiceModule = () => {
   // Debug logging
   // When opening detail dialog, inject product names
   const handleOpenDetailDialog = async (invoice: Invoice) => {
+    // Ensure products are loaded before opening dialog
+    if (products.length === 0) {
+      console.log("InvoiceModule: Products not loaded, loading products first...");
+      await loadProducts();
+    }
+    
     const invoiceWithNames = injectProductNames(invoice);
     setSelectedInvoice(invoiceWithNames);
     setDetailDialogOpen(true);

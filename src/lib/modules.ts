@@ -1051,7 +1051,6 @@ export function getModulesForEntityRole(
       "accountsReceivable",
       "invoice",
       "deliveryNote",
-      "printerSettings",
       "assets",
       "manufacturing",
       "settings",
