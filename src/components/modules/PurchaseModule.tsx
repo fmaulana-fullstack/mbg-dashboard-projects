@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -13,16 +13,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
 import {
   FileText,
   ShoppingCart,
@@ -38,7 +38,7 @@ import {
   Printer,
   RefreshCw,
   Settings,
-} from "lucide-react";
+} from 'lucide-react';
 import {
   getPurchaseRequests,
   createPurchaseRequest,
@@ -47,7 +47,7 @@ import {
   approvePurchaseRequest,
   submitPurchaseRequest,
   convertPRtoPO,
-} from "@/services/purchaseRequestService";
+} from '@/services/purchaseRequestService';
 import {
   getPurchaseOrders,
   createPurchaseOrder,
@@ -60,7 +60,7 @@ import {
   approveAndSendToKoperasi,
   generateAPFromPO,
   markPOAsReceived,
-} from "@/services/purchaseOrderService";
+} from '@/services/purchaseOrderService';
 
 import {
   getGoodsReceiptNotes,
@@ -70,19 +70,19 @@ import {
   generateInvoiceFromGRN,
   generateAPFromGRN,
   generateAPFromGRNForSupplier,
-} from "@/services/goodsReceiptNoteService";
+} from '@/services/goodsReceiptNoteService';
 import {
   getProducts,
   createProduct,
   updateProduct,
   deleteProduct,
-} from "@/services/productService";
-import { getSuppliers } from "@/services/supplierService";
-import { getDapurs } from "@/services/dapurService";
-import { getKoperasis } from "@/services/koperasiService";
-import { getWarehouses } from "@/services/warehouseService";
-import { useModuleLoading } from "@/hooks/useNavigationLoading";
-import { TableSkeleton } from "@/components/ui/loading";
+} from '@/services/productService';
+import { getSuppliers } from '@/services/supplierService';
+import { getDapurs } from '@/services/dapurService';
+import { getKoperasis } from '@/services/koperasiService';
+import { getWarehouses } from '@/services/warehouseService';
+import { useModuleLoading } from '@/hooks/useNavigationLoading';
+import { TableSkeleton } from '@/components/ui/loading';
 
 import {
   Product,
@@ -91,12 +91,12 @@ import {
   PurchaseOrder,
   GoodsReceiptNote,
   Warehouse,
-} from "@/lib/db";
-import { Dapur } from "@/lib/entities";
-import { useAuth } from "@/contexts/AuthContext";
-import { generateInvoiceFromPO } from "@/services/invoiceService";
-import { LoadingSpinner } from "@/components/ui/loading";
-import { usePrinterSettings } from "@/hooks/usePrinterSettings";
+} from '@/lib/db';
+import { Dapur } from '@/lib/entities';
+import { useAuth } from '@/contexts/AuthContext';
+import { generateInvoiceFromPO } from '@/services/invoiceService';
+import { LoadingSpinner } from '@/components/ui/loading';
+import { usePrinterSettings } from '@/hooks/usePrinterSettings';
 
 // ============================================================================
 // PURCHASE MODULE COMPONENT
@@ -107,9 +107,9 @@ const PurchaseModule = () => {
   // STATE MANAGEMENT
   // ============================================================================
 
-  const [activeTab, setActiveTab] = useState<"pr" | "po" | "grn">(() => {
+  const [activeTab, setActiveTab] = useState<'pr' | 'po' | 'grn'>(() => {
     // Default to PR for all users
-    return "pr";
+    return 'pr';
   });
   const [purchaseRequests, setPurchaseRequests] = useState<PurchaseRequest[]>(
     []
@@ -124,25 +124,31 @@ const PurchaseModule = () => {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [formType, setFormType] = useState<"pr" | "po" | "grn">("pr");
+  const [formType, setFormType] = useState<'pr' | 'po' | 'grn'>('pr');
   const [editingItem, setEditingItem] = useState<any>(null);
   const [convertFromPRData, setConvertFromPRData] = useState<any>(null);
 
   // Status change dialog state
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [selectedItemForStatus, setSelectedItemForStatus] = useState<any>(null);
-  const [newStatus, setNewStatus] = useState<any>("");
+  const [newStatus, setNewStatus] = useState<any>('');
   const [progress, setProgress] = useState(0);
+
+  // PR to PO conversion state
+  const [prToConvertId, setPrToConvertId] = useState<string | null>(null);
+  const [supplierSelectionDialogOpen, setSupplierSelectionDialogOpen] =
+    useState(false);
+  const [selectedSupplierId, setSelectedSupplierId] = useState<string>('');
 
   // ============================================================================
   // HOOKS
   // ============================================================================
 
   const { toast } = useToast();
-  const { withModuleLoading } = useModuleLoading("Purchase Management");
+  const { withModuleLoading } = useModuleLoading('Purchase Management');
   const { user } = useAuth();
   const { printDocument } = usePrinterSettings();
   const navigate = useNavigate();
@@ -178,19 +184,19 @@ const PurchaseModule = () => {
         ]);
 
         console.log(
-          "PurchaseModule: Setting PR data:",
+          'PurchaseModule: Setting PR data:',
           prData?.length || 0,
-          "PRs"
+          'PRs'
         );
         console.log(
-          "PurchaseModule: Setting PO data:",
+          'PurchaseModule: Setting PO data:',
           poData?.length || 0,
-          "POs"
+          'POs'
         );
-        console.log("PurchaseModule: Sample PO data:", poData?.slice(0, 3));
+        console.log('PurchaseModule: Sample PO data:', poData?.slice(0, 3));
         if (poData && poData.length > 0) {
           console.log(
-            "PurchaseModule: PO statuses:",
+            'PurchaseModule: PO statuses:',
             poData.map((po) => ({
               poNumber: po.poNumber,
               status: po.status,
@@ -211,15 +217,15 @@ const PurchaseModule = () => {
 
         // Debug logging for suppliers
         console.log(
-          "PurchaseModule: Suppliers loaded:",
+          'PurchaseModule: Suppliers loaded:',
           suppliersData?.length || 0
         );
         console.log(
-          "PurchaseModule: Sample suppliers:",
+          'PurchaseModule: Sample suppliers:',
           suppliersData?.slice(0, 3)
         );
         if (suppliersData && suppliersData.length > 0) {
-          console.log("PurchaseModule: First supplier structure:", {
+          console.log('PurchaseModule: First supplier structure:', {
             id: suppliersData[0]._id,
             name: suppliersData[0].name,
             entityName: suppliersData[0].entityName,
@@ -227,7 +233,7 @@ const PurchaseModule = () => {
         }
 
         // Debug logging for products with supplierIds
-        console.log("PurchaseModule: Products with supplierIds:");
+        console.log('PurchaseModule: Products with supplierIds:');
         productsData?.forEach((product, index) => {
           if (product.supplierIds && product.supplierIds.length > 0) {
             console.log(`Product ${index}:`, {
@@ -241,34 +247,34 @@ const PurchaseModule = () => {
 
         // Debug logging
         console.log(
-          "PurchaseModule: Products loaded:",
+          'PurchaseModule: Products loaded:',
           productsData?.length || 0
         );
         console.log(
-          "PurchaseModule: Sample products:",
+          'PurchaseModule: Sample products:',
           productsData?.slice(0, 3)
         );
-        console.log("PurchaseModule: Products data type:", typeof productsData);
+        console.log('PurchaseModule: Products data type:', typeof productsData);
         console.log(
-          "PurchaseModule: Is products array:",
+          'PurchaseModule: Is products array:',
           Array.isArray(productsData)
         );
         if (productsData && productsData.length > 0) {
-          console.log("PurchaseModule: First product structure:", {
+          console.log('PurchaseModule: First product structure:', {
             id: productsData[0]._id,
             name: productsData[0].name,
             category: productsData[0].category,
           });
         }
-        console.log("Data loaded successfully");
+        console.log('Data loaded successfully');
         setProgress(70);
-      }, "Loading purchase data...");
+      }, 'Loading purchase data...');
     } catch (error) {
-      console.error("Error loading data:", error);
+      console.error('Error loading data:', error);
       toast({
-        title: "Error",
-        description: "Failed to load data",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to load data',
+        variant: 'destructive',
       });
       setProgress(0);
     } finally {
@@ -283,52 +289,56 @@ const PurchaseModule = () => {
 
   const handleCreatePR = () => {
     setEditingItem(null);
-    setFormType("pr");
+    setFormType('pr');
     setIsFormOpen(true);
   };
 
   const handleCreatePO = () => {
     setEditingItem(null);
-    setFormType("po");
+    setFormType('po');
     setIsFormOpen(true);
   };
 
   const handleCreateGRN = () => {
     console.log(
-      "PurchaseModule: Creating GRN - purchaseOrders available:",
+      'PurchaseModule: Creating GRN - purchaseOrders available:',
       purchaseOrders?.length || 0
     );
-    console.log("PurchaseModule: Creating GRN - user info:", {
+    console.log('PurchaseModule: Creating GRN - user info:', {
       role: user?.role,
       entityType: user?.entityType,
       entityId: user?.entityId,
     });
     console.log(
-      "PurchaseModule: Creating GRN - Sample POs:",
+      'PurchaseModule: Creating GRN - Sample POs:',
       purchaseOrders?.slice(0, 3)
     );
 
     setEditingItem(null);
-    setFormType("grn");
+    setFormType('grn');
     setIsFormOpen(true);
   };
 
-  const handleEditItem = (item: any, type: "pr" | "po" | "grn") => {
-    console.log("PurchaseModule: Editing item:", item);
-    console.log("PurchaseModule: Available products:", products?.length || 0);
-    console.log("PurchaseModule: Item products:", item?.items);
+  const handleEditItem = (item: any, type: 'pr' | 'po' | 'grn') => {
+    console.log('PurchaseModule: Editing item:', item);
+    console.log(
+      'PurchaseModule: Available suppliers at edit time:',
+      suppliers?.length || 0
+    );
+    console.log('PurchaseModule: Item supplier ID:', item?.supplierId);
+    console.log(
+      'PurchaseModule: Supplier found:',
+      suppliers?.find((s) => s._id === item?.supplierId)
+    );
 
-    // Log detail items untuk debugging
-    if (item?.items && Array.isArray(item.items)) {
-      console.log("PurchaseModule: Items detail:");
-      item.items.forEach((item, index) => {
-        console.log(`  Item ${index}:`, {
-          productId: item.productId,
-          productName: item.productName,
-          quantity: item.quantity,
-          unit: item.unit,
-        });
+    // Make sure suppliers are loaded before opening the form
+    if (type === 'po' && (!suppliers || suppliers.length === 0)) {
+      toast({
+        title: 'Loading...',
+        description: 'Please wait for suppliers to load.',
+        variant: 'default',
       });
+      return;
     }
 
     setEditingItem(item);
@@ -336,25 +346,25 @@ const PurchaseModule = () => {
     setIsFormOpen(true);
   };
 
-  const handleDeleteItem = async (id: string, type: "pr" | "po" | "grn") => {
+  const handleDeleteItem = async (id: string, type: 'pr' | 'po' | 'grn') => {
     // if (!window.confirm("Are you sure you want to delete this item?")) return;
     try {
       await withModuleLoading(async () => {
-        if (type === "pr") await deletePurchaseRequest(id);
-        else if (type === "po") await deletePurchaseOrder(id);
-        else if (type === "grn") await deleteGoodsReceiptNote(id);
+        if (type === 'pr') await deletePurchaseRequest(id);
+        else if (type === 'po') await deletePurchaseOrder(id);
+        else if (type === 'grn') await deleteGoodsReceiptNote(id);
         await loadData();
       }, `Deleting ${type.toUpperCase()}...`);
       toast({
-        title: "Success",
-        description: "Item deleted successfully.",
+        title: 'Success',
+        description: 'Item deleted successfully.',
       });
     } catch (error) {
       console.error(`Error deleting ${type}:`, error);
       toast({
-        title: "Error",
+        title: 'Error',
         description: `Failed to delete ${type.toUpperCase()}`,
-        variant: "destructive",
+        variant: 'destructive',
       });
     }
   };
@@ -364,23 +374,23 @@ const PurchaseModule = () => {
       await withModuleLoading(async () => {
         // For now, we'll use a default supplier. In a real app, this would come from a form
         await approvePurchaseRequest(id, {
-          supplierId: suppliers[0]?._id || "",
-          paymentTerms: "Net 30",
-          deliveryAddress: "Default Address",
+          supplierId: suppliers[0]?._id || '',
+          paymentTerms: 'Net 30',
+          deliveryAddress: 'Default Address',
         });
         await loadData();
-      }, "Approving purchase request...");
+      }, 'Approving purchase request...');
 
       toast({
-        title: "Success",
-        description: "Purchase request approved successfully.",
+        title: 'Success',
+        description: 'Purchase request approved successfully.',
       });
     } catch (error) {
-      console.error("Error approving PR:", error);
+      console.error('Error approving PR:', error);
       toast({
-        title: "Error",
-        description: "Failed to approve purchase request",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to approve purchase request',
+        variant: 'destructive',
       });
     }
   };
@@ -390,18 +400,18 @@ const PurchaseModule = () => {
       await withModuleLoading(async () => {
         await submitPurchaseRequest(id);
         await loadData();
-      }, "Submitting purchase request...");
+      }, 'Submitting purchase request...');
 
       toast({
-        title: "Success",
-        description: "Purchase request submitted successfully.",
+        title: 'Success',
+        description: 'Purchase request submitted successfully.',
       });
     } catch (error) {
-      console.error("Error submitting PR:", error);
+      console.error('Error submitting PR:', error);
       toast({
-        title: "Error",
-        description: "Failed to submit purchase request",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to submit purchase request',
+        variant: 'destructive',
       });
     }
   };
@@ -414,47 +424,47 @@ const PurchaseModule = () => {
     try {
       await withModuleLoading(
         async () => {
-          if (formType === "pr") {
+          if (formType === 'pr') {
             if (editingItem) {
               await updatePurchaseRequest(editingItem._id, formData);
               toast({
-                title: "Success",
-                description: "PR updated successfully.",
+                title: 'Success',
+                description: 'PR updated successfully.',
               });
             } else {
               console.log(
-                "PurchaseModule: Creating new PR with data:",
+                'PurchaseModule: Creating new PR with data:',
                 formData
               );
               const newPR = await createPurchaseRequest(formData);
-              console.log("PurchaseModule: PR created successfully:", newPR);
+              console.log('PurchaseModule: PR created successfully:', newPR);
               toast({
-                title: "Success",
-                description: "PR created successfully.",
+                title: 'Success',
+                description: 'PR created successfully.',
               });
             }
-          } else if (formType === "po") {
+          } else if (formType === 'po') {
             if (editingItem) {
               await updatePurchaseOrder(editingItem._id, formData);
               toast({
-                title: "Success",
-                description: "PO updated successfully.",
+                title: 'Success',
+                description: 'PO updated successfully.',
               });
             } else {
               // Check if user is koperasi akunting and set status accordingly
               const isKoperasiAkunting =
-                user?.role === "akunting" && user?.entityType === "koperasi";
+                user?.role === 'akunting' && user?.entityType === 'koperasi';
               const poData = {
                 ...formData,
                 status: isKoperasiAkunting
-                  ? "received_by_koperasi"
-                  : formData.status || "draft",
+                  ? 'received_by_koperasi'
+                  : formData.status || 'draft',
               };
 
               console.log(
-                "PurchaseModule: Creating PO with status:",
+                'PurchaseModule: Creating PO with status:',
                 poData.status,
-                "for user:",
+                'for user:',
                 {
                   role: user?.role,
                   entityType: user?.entityType,
@@ -464,46 +474,46 @@ const PurchaseModule = () => {
 
               await createPurchaseOrder(poData);
               toast({
-                title: "Success",
-                description: `PO created successfully${isKoperasiAkunting ? ' with status "Received by Koperasi"' : ""}.`,
+                title: 'Success',
+                description: `PO created successfully${isKoperasiAkunting ? ' with status "Received by Koperasi"' : ''}.`,
               });
             }
-          } else if (formType === "grn") {
+          } else if (formType === 'grn') {
             if (editingItem) {
               await updateGoodsReceiptNote(editingItem._id, formData);
               toast({
-                title: "Success",
-                description: "GRN updated successfully.",
+                title: 'Success',
+                description: 'GRN updated successfully.',
               });
             } else {
               await createGoodsReceiptNote(formData);
               toast({
-                title: "Success",
-                description: "GRN created successfully.",
+                title: 'Success',
+                description: 'GRN created successfully.',
               });
             }
           }
           console.log(
-            "PurchaseModule: handleSubmitForm - About to call loadData()"
+            'PurchaseModule: handleSubmitForm - About to call loadData()'
           );
           await loadData();
           console.log(
-            "PurchaseModule: handleSubmitForm - loadData() completed"
+            'PurchaseModule: handleSubmitForm - loadData() completed'
           );
           setIsFormOpen(false);
           setEditingItem(null);
         },
-        `${editingItem ? "Updating" : "Creating"} ${formType.toUpperCase()}...`
+        `${editingItem ? 'Updating' : 'Creating'} ${formType.toUpperCase()}...`
       );
     } catch (error) {
       console.error(
-        `Error ${editingItem ? "updating" : "creating"} ${formType}:`,
+        `Error ${editingItem ? 'updating' : 'creating'} ${formType}:`,
         error
       );
       toast({
-        title: "Error",
-        description: `Failed to ${editingItem ? "update" : "create"} ${formType.toUpperCase()}`,
-        variant: "destructive",
+        title: 'Error',
+        description: `Failed to ${editingItem ? 'update' : 'create'} ${formType.toUpperCase()}`,
+        variant: 'destructive',
       });
     }
   };
@@ -523,20 +533,20 @@ const PurchaseModule = () => {
           status: newStatus as any,
         });
         toast({
-          title: "Success",
-          description: "Purchase Order status updated successfully.",
+          title: 'Success',
+          description: 'Purchase Order status updated successfully.',
         });
         setStatusDialogOpen(false);
         setSelectedItemForStatus(null);
-        setNewStatus("");
+        setNewStatus('');
         await loadData();
-      }, "Updating PO status...");
+      }, 'Updating PO status...');
     } catch (error) {
-      console.error("Error updating status:", error);
+      console.error('Error updating status:', error);
       toast({
-        title: "Error",
-        description: "Failed to update status.",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to update status.',
+        variant: 'destructive',
       });
     }
   };
@@ -550,64 +560,64 @@ const PurchaseModule = () => {
 
   const handlePrintPO = async (po: any) => {
     try {
-      await printDocument("purchase_order", {
+      await printDocument('purchase_order', {
         ...po,
-        entityName: user?.entityName || "MBG System",
+        entityName: user?.entityName || 'MBG System',
         supplierName:
           suppliers.find((s) => s._id === po.supplierId)?.name ||
-          "Unknown Supplier",
+          'Unknown Supplier',
         items:
           po.items?.map((item: any) => {
             const product = products.find((p) => p._id === item.productId);
             return {
               ...item,
-              productName: product?.name || "Unknown Product",
+              productName: product?.name || 'Unknown Product',
             };
           }) || [],
       });
 
       toast({
-        title: "Success",
-        description: "Purchase order printed successfully.",
+        title: 'Success',
+        description: 'Purchase order printed successfully.',
       });
     } catch (error) {
-      console.error("Error printing purchase order:", error);
+      console.error('Error printing purchase order:', error);
       toast({
-        title: "Error",
-        description: "Failed to print purchase order. Please try again.",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to print purchase order. Please try again.',
+        variant: 'destructive',
       });
     }
   };
 
   const handlePrintGRN = async (grn: any) => {
     try {
-      await printDocument("goods_receipt", {
+      await printDocument('goods_receipt', {
         ...grn,
-        entityName: user?.entityName || "MBG System",
+        entityName: user?.entityName || 'MBG System',
         supplierName:
           suppliers.find((s) => s._id === grn.supplierId)?.name ||
-          "Unknown Supplier",
+          'Unknown Supplier',
         warehouseName:
           warehouses.find((w) => w._id === grn.warehouseId)?.name ||
-          "Unknown Warehouse",
+          'Unknown Warehouse',
         poNumber:
-          purchaseOrders.find((po) => po._id === grn.poId)?.poNumber || "N/A",
+          purchaseOrders.find((po) => po._id === grn.poId)?.poNumber || 'N/A',
         items:
           grn.items?.map((item: any) => {
             const product = products.find((p) => p._id === item.productId);
             return {
               ...item,
-              productName: product?.name || "Unknown Product",
+              productName: product?.name || 'Unknown Product',
             };
           }) || [],
       });
     } catch (error) {
-      console.error("Error printing goods receipt note:", error);
+      console.error('Error printing goods receipt note:', error);
       toast({
-        title: "Error",
-        description: "Failed to print goods receipt note. Please try again.",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to print goods receipt note. Please try again.',
+        variant: 'destructive',
       });
     }
   };
@@ -618,9 +628,9 @@ const PurchaseModule = () => {
       navigate(`/invoice?sourcePO=${po._id}`);
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error.message || "Failed to view invoice.",
-        variant: "destructive",
+        title: 'Error',
+        description: error.message || 'Failed to view invoice.',
+        variant: 'destructive',
       });
     }
   };
@@ -631,25 +641,25 @@ const PurchaseModule = () => {
 
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {
-      case "approved":
-      case "completed":
-      case "confirmed":
-        return "default";
-      case "rejected":
-      case "cancelled":
-        return "destructive";
-      case "draft":
-        return "secondary";
-      case "submitted":
-      case "sent_to_koperasi":
-      case "received_by_koperasi":
-        return "outline";
-      case "converted":
-      case "converted_to_invoice":
-      case "converted_to_ap":
-        return "default";
+      case 'approved':
+      case 'completed':
+      case 'confirmed':
+        return 'default';
+      case 'rejected':
+      case 'cancelled':
+        return 'destructive';
+      case 'draft':
+        return 'secondary';
+      case 'submitted':
+      case 'sent_to_koperasi':
+      case 'received_by_koperasi':
+        return 'outline';
+      case 'converted':
+      case 'converted_to_invoice':
+      case 'converted_to_ap':
+        return 'default';
       default:
-        return "outline";
+        return 'outline';
     }
   };
 
@@ -661,44 +671,44 @@ const PurchaseModule = () => {
     let data: any[] = [];
 
     switch (activeTab) {
-      case "pr":
+      case 'pr':
         // Supplier tidak perlu melihat PR, hanya PO yang ditujukan kepada mereka
-        if (user?.entityType === "supplier") {
+        if (user?.entityType === 'supplier') {
           data = [];
         } else {
           data = purchaseRequests;
         }
         console.log(
-          "PurchaseModule: filteredData - PR tab, data length:",
+          'PurchaseModule: filteredData - PR tab, data length:',
           data?.length || 0
         );
-        console.log("PurchaseModule: filteredData - PR data:", data);
+        console.log('PurchaseModule: filteredData - PR data:', data);
         break;
-      case "po":
-        if (user?.entityType === "supplier") {
+      case 'po':
+        if (user?.entityType === 'supplier') {
           // Supplier hanya melihat PO yang ditujukan kepada mereka
           data = purchaseOrders.filter(
             (po: any) => po.supplierId === user?.entityId
           );
         } else if (
-          user?.entityType === "koperasi" &&
-          user?.role === "akunting"
+          user?.entityType === 'koperasi' &&
+          user?.role === 'akunting'
         ) {
           // Koperasi akunting hanya melihat PO yang dibuat oleh koperasi, bukan dari dapur
           data = purchaseOrders.filter(
-            (po: any) => po.entityType === "KOPERASI"
+            (po: any) => po.entityType === 'KOPERASI'
           );
           console.log(
-            "PurchaseModule: filteredData - Koperasi Akunting, showing only Koperasi POs:",
+            'PurchaseModule: filteredData - Koperasi Akunting, showing only Koperasi POs:',
             data?.length || 0
           );
         } else {
           data = purchaseOrders;
         }
         break;
-      case "grn":
+      case 'grn':
         // Supplier tidak perlu melihat GRN
-        if (user?.entityType === "supplier") {
+        if (user?.entityType === 'supplier') {
           data = [];
         } else {
           data = goodsReceipts;
@@ -715,17 +725,17 @@ const PurchaseModule = () => {
         item.notes?.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchesStatus =
-        statusFilter === "all" || item.status === statusFilter;
+        statusFilter === 'all' || item.status === statusFilter;
 
       return matchesSearch && matchesStatus;
     });
 
     console.log(
-      "PurchaseModule: filteredData - Final filtered length:",
+      'PurchaseModule: filteredData - Final filtered length:',
       filtered.length
     );
-    console.log("PurchaseModule: filteredData - Search term:", searchTerm);
-    console.log("PurchaseModule: filteredData - Status filter:", statusFilter);
+    console.log('PurchaseModule: filteredData - Search term:', searchTerm);
+    console.log('PurchaseModule: filteredData - Status filter:', statusFilter);
 
     return filtered;
   };
@@ -740,18 +750,18 @@ const PurchaseModule = () => {
 
   // Set default tab based on user entity type
   useEffect(() => {
-    if (user?.entityType === "supplier") {
-      setActiveTab("po"); // Supplier langsung ke tab PO
-    } else if (user?.entityType === "koperasi") {
-      setActiveTab("pr");
+    if (user?.entityType === 'supplier') {
+      setActiveTab('po'); // Supplier langsung ke tab PO
+    } else if (user?.entityType === 'koperasi') {
+      setActiveTab('pr');
     } else {
-      setActiveTab("pr");
+      setActiveTab('pr');
     }
   }, [user?.entityType]);
 
   // Reset status filter when tab changes
   useEffect(() => {
-    setStatusFilter("all");
+    setStatusFilter('all');
   }, [activeTab]);
 
   // ============================================================================
@@ -760,23 +770,23 @@ const PurchaseModule = () => {
 
   if (error) {
     return (
-      <Card className="text-center py-8">
+      <Card className='text-center py-8'>
         <CardContent>
-          <ShoppingCart className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold mb-2">
+          <ShoppingCart className='mx-auto h-12 w-12 text-muted-foreground mb-4' />
+          <h3 className='text-lg font-semibold mb-2'>
             Error loading purchase data
           </h3>
-          <p className="text-muted-foreground mb-4">{error}</p>
+          <p className='text-muted-foreground mb-4'>{error}</p>
           <Button
             onClick={loadData}
-            variant="outline"
-            size="sm"
+            variant='outline'
+            size='sm'
             disabled={loading}
           >
             {loading ? (
-              <LoadingSpinner size="sm" />
+              <LoadingSpinner size='sm' />
             ) : (
-              <RefreshCw className="h-4 w-4 mr-2" />
+              <RefreshCw className='h-4 w-4 mr-2' />
             )}
             Refresh
           </Button>
@@ -786,42 +796,42 @@ const PurchaseModule = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className='space-y-6'>
       {/* Header */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <ShoppingCart className="h-5 w-5" />
+          <div className='flex items-center justify-between'>
+            <CardTitle className='flex items-center gap-2'>
+              <ShoppingCart className='h-5 w-5' />
               Purchase Management
             </CardTitle>
-            <div className="flex items-center gap-2">
+            <div className='flex items-center gap-2'>
               {/* Supplier tidak perlu membuat PR, PO, atau GRN */}
-              {user?.entityType !== "supplier" && (
+              {user?.entityType !== 'supplier' && (
                 <>
-                  <Button onClick={handleCreatePR} variant="outline" size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
+                  <Button onClick={handleCreatePR} variant='outline' size='sm'>
+                    <Plus className='h-4 w-4 mr-2' />
                     New PR
                   </Button>
                   {/* Ahli gizi dapur tidak bisa membuat PO dan GRN */}
                   {!(
-                    user?.role === "ahligizi" && user?.entityType === "dapur"
+                    user?.role === 'ahligizi' && user?.entityType === 'dapur'
                   ) && (
                     <>
                       <Button
                         onClick={handleCreatePO}
-                        variant="outline"
-                        size="sm"
+                        variant='outline'
+                        size='sm'
                       >
-                        <Plus className="h-4 w-4 mr-2" />
+                        <Plus className='h-4 w-4 mr-2' />
                         New PO
                       </Button>
                       <Button
                         onClick={handleCreateGRN}
-                        variant="outline"
-                        size="sm"
+                        variant='outline'
+                        size='sm'
                       >
-                        <Plus className="h-4 w-4 mr-2" />
+                        <Plus className='h-4 w-4 mr-2' />
                         New GRN
                       </Button>
                     </>
@@ -836,28 +846,28 @@ const PurchaseModule = () => {
       {/* Tabs */}
       <Tabs
         value={activeTab}
-        onValueChange={(value) => setActiveTab(value as "pr" | "po" | "grn")}
-        className="space-y-4"
+        onValueChange={(value) => setActiveTab(value as 'pr' | 'po' | 'grn')}
+        className='space-y-4'
       >
         <TabsList>
           {/* Supplier hanya melihat tab PO */}
-          {user?.entityType !== "supplier" && (
-            <TabsTrigger value="pr" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
+          {user?.entityType !== 'supplier' && (
+            <TabsTrigger value='pr' className='flex items-center gap-2'>
+              <FileText className='h-4 w-4' />
               Purchase Requests
             </TabsTrigger>
           )}
-          <TabsTrigger value="po" className="flex items-center gap-2">
-            <ShoppingCart className="h-4 w-4" />
-            {user?.entityType === "supplier"
-              ? "My Purchase Orders"
-              : "Purchase Orders"}
+          <TabsTrigger value='po' className='flex items-center gap-2'>
+            <ShoppingCart className='h-4 w-4' />
+            {user?.entityType === 'supplier'
+              ? 'My Purchase Orders'
+              : 'Purchase Orders'}
           </TabsTrigger>
           {/* Ahli gizi dapur tidak bisa melihat tab GRN */}
-          {user?.entityType !== "supplier" &&
-            !(user?.role === "ahligizi" && user?.entityType === "dapur") && (
-              <TabsTrigger value="grn" className="flex items-center gap-2">
-                <Package className="h-4 w-4" />
+          {user?.entityType !== 'supplier' &&
+            !(user?.role === 'ahligizi' && user?.entityType === 'dapur') && (
+              <TabsTrigger value='grn' className='flex items-center gap-2'>
+                <Package className='h-4 w-4' />
                 Goods Receipt Notes
               </TabsTrigger>
             )}
@@ -865,60 +875,60 @@ const PurchaseModule = () => {
 
         {/* Filters */}
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="flex-1">
+          <CardContent className='pt-6'>
+            <div className='flex flex-col sm:flex-row gap-4'>
+              <div className='flex-1'>
                 <Input
                   placeholder={`Search ${activeTab.toUpperCase()}...`}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <div className="w-full sm:w-48">
+              <div className='w-full sm:w-48'>
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                   <SelectTrigger>
-                    <SelectValue placeholder="All Status" />
+                    <SelectValue placeholder='All Status' />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Status</SelectItem>
-                    {activeTab === "pr" && (
+                    <SelectItem value='all'>All Status</SelectItem>
+                    {activeTab === 'pr' && (
                       <>
-                        <SelectItem value="draft">Draft</SelectItem>
-                        <SelectItem value="submitted">Submitted</SelectItem>
-                        <SelectItem value="approved">Approved</SelectItem>
-                        <SelectItem value="rejected">Rejected</SelectItem>
-                        <SelectItem value="converted">Converted</SelectItem>
+                        <SelectItem value='draft'>Draft</SelectItem>
+                        <SelectItem value='submitted'>Submitted</SelectItem>
+                        <SelectItem value='approved'>Approved</SelectItem>
+                        <SelectItem value='rejected'>Rejected</SelectItem>
+                        <SelectItem value='converted'>Converted</SelectItem>
                       </>
                     )}
-                    {activeTab === "po" && (
+                    {activeTab === 'po' && (
                       <>
-                        <SelectItem value="draft">Draft</SelectItem>
-                        <SelectItem value="approved">Approved</SelectItem>
-                        <SelectItem value="sent_to_koperasi">
+                        <SelectItem value='draft'>Draft</SelectItem>
+                        <SelectItem value='approved'>Approved</SelectItem>
+                        <SelectItem value='sent_to_koperasi'>
                           Sent to Koperasi
                         </SelectItem>
-                        <SelectItem value="received_by_koperasi">
+                        <SelectItem value='received_by_koperasi'>
                           Received by Koperasi
                         </SelectItem>
-                        <SelectItem value="converted_to_invoice">
+                        <SelectItem value='converted_to_invoice'>
                           Converted to Invoice
                         </SelectItem>
-                        <SelectItem value="converted_to_ap">
+                        <SelectItem value='converted_to_ap'>
                           Converted to AP
                         </SelectItem>
-                        <SelectItem value="confirmed">Confirmed</SelectItem>
-                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value='confirmed'>Confirmed</SelectItem>
+                        <SelectItem value='completed'>Completed</SelectItem>
                       </>
                     )}
 
-                    {activeTab === "grn" && (
+                    {activeTab === 'grn' && (
                       <>
-                        <SelectItem value="draft">Draft</SelectItem>
-                        <SelectItem value="completed">Completed</SelectItem>
-                        <SelectItem value="converted_to_invoice">
+                        <SelectItem value='draft'>Draft</SelectItem>
+                        <SelectItem value='completed'>Completed</SelectItem>
+                        <SelectItem value='converted_to_invoice'>
                           Converted to Invoice
                         </SelectItem>
-                        <SelectItem value="converted_to_ap">
+                        <SelectItem value='converted_to_ap'>
                           Converted to AP
                         </SelectItem>
                       </>
@@ -931,84 +941,84 @@ const PurchaseModule = () => {
         </Card>
 
         {/* Purchase Requests Table */}
-        <TabsContent value="pr" className="space-y-4">
+        <TabsContent value='pr' className='space-y-4'>
           <Card>
-            <CardContent className="pt-6">
-              <div className="overflow-x-auto">
-                <table className="min-w-full border text-sm">
+            <CardContent className='pt-6'>
+              <div className='overflow-x-auto'>
+                <table className='min-w-full border text-sm'>
                   <thead>
-                    <tr className="bg-gray-50">
-                      <th className="px-3 py-2 border text-left">PR Number</th>
-                      <th className="px-3 py-2 border text-left">Dapur</th>
-                      <th className="px-3 py-2 border text-left">
+                    <tr className='bg-gray-50'>
+                      <th className='px-3 py-2 border text-left'>PR Number</th>
+                      <th className='px-3 py-2 border text-left'>Dapur</th>
+                      <th className='px-3 py-2 border text-left'>
                         Required Date
                       </th>
-                      <th className="px-3 py-2 border text-left">
+                      <th className='px-3 py-2 border text-left'>
                         Requested By
                       </th>
-                      <th className="px-3 py-2 border text-left">Items</th>
+                      <th className='px-3 py-2 border text-left'>Items</th>
                       {/* Ahli gizi dapur melihat Buy Price dan Total */}
-                      {user?.role === "ahligizi" &&
-                        user?.entityType === "dapur" && (
+                      {user?.role === 'ahligizi' &&
+                        user?.entityType === 'dapur' && (
                           <>
-                            <th className="px-3 py-2 border text-left">
+                            <th className='px-3 py-2 border text-left'>
                               Buy Price
                             </th>
-                            <th className="px-3 py-2 border text-left">
+                            <th className='px-3 py-2 border text-left'>
                               Total
                             </th>
                           </>
                         )}
-                      <th className="px-3 py-2 border text-left">Status</th>
-                      <th className="px-3 py-2 border text-left">Created</th>
-                      <th className="px-3 py-2 border text-left">Actions</th>
+                      <th className='px-3 py-2 border text-left'>Status</th>
+                      <th className='px-3 py-2 border text-left'>Created</th>
+                      <th className='px-3 py-2 border text-left'>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredData().map((pr) => (
-                      <tr key={pr._id} className="hover:bg-gray-50">
-                        <td className="px-3 py-2 border">
-                          <div className="flex items-center gap-2">
-                            <FileText className="h-4 w-4 text-blue-400" />
-                            <div className="font-medium">{pr.prNumber}</div>
+                      <tr key={pr._id} className='hover:bg-gray-50'>
+                        <td className='px-3 py-2 border'>
+                          <div className='flex items-center gap-2'>
+                            <FileText className='h-4 w-4 text-blue-400' />
+                            <div className='font-medium'>{pr.prNumber}</div>
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
+                        <td className='px-3 py-2 border'>
+                          <div className='text-sm'>
                             {dapurs.find((d) => d._id === pr.dapurId)?.name ||
-                              "Unknown Dapur"}
+                              'Unknown Dapur'}
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
+                        <td className='px-3 py-2 border'>
+                          <div className='text-sm'>
                             {new Date(pr.requiredDate).toLocaleDateString()}
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">{pr.requestedBy}</div>
+                        <td className='px-3 py-2 border'>
+                          <div className='text-sm'>{pr.requestedBy}</div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
+                        <td className='px-3 py-2 border'>
+                          <div className='text-sm'>
                             {pr.items?.length || 0} items
                           </div>
                         </td>
                         {/* Ahli gizi dapur melihat Buy Price dan Total */}
-                        {user?.role === "ahligizi" &&
-                          user?.entityType === "dapur" && (
+                        {user?.role === 'ahligizi' &&
+                          user?.entityType === 'dapur' && (
                             <>
-                              <td className="px-3 py-2 border">
-                                <div className="text-sm font-semibold text-green-600">
-                                  Rp{" "}
+                              <td className='px-3 py-2 border'>
+                                <div className='text-sm font-semibold text-green-600'>
+                                  Rp{' '}
                                   {pr.items
                                     ?.reduce((total: number, item: any) => {
                                       return total + (item.buyPrice || 0);
                                     }, 0)
-                                    .toLocaleString() || "0"}
+                                    .toLocaleString() || '0'}
                                 </div>
                               </td>
-                              <td className="px-3 py-2 border">
-                                <div className="text-sm font-semibold text-blue-600">
-                                  Rp{" "}
+                              <td className='px-3 py-2 border'>
+                                <div className='text-sm font-semibold text-blue-600'>
+                                  Rp{' '}
                                   {pr.items
                                     ?.reduce((total: number, item: any) => {
                                       return (
@@ -1017,158 +1027,97 @@ const PurchaseModule = () => {
                                           (item.buyPrice || 0)
                                       );
                                     }, 0)
-                                    .toLocaleString() || "0"}
+                                    .toLocaleString() || '0'}
                                 </div>
                               </td>
                             </>
                           )}
-                        <td className="px-3 py-2 border">
+                        <td className='px-3 py-2 border'>
                           <Badge variant={getStatusBadgeVariant(pr.status)}>
                             {pr.status}
                           </Badge>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-xs text-gray-500">
+                        <td className='px-3 py-2 border'>
+                          <div className='text-xs text-gray-500'>
                             {new Date(pr.createdAt).toLocaleDateString()}
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="flex gap-1 flex-wrap">
+                        <td className='px-3 py-2 border'>
+                          <div className='flex gap-1 flex-wrap'>
                             <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleEditItem(pr, "pr")}
+                              variant='outline'
+                              size='sm'
+                              onClick={() => handleEditItem(pr, 'pr')}
                             >
-                              <Edit className="mr-1 h-3 w-3" /> Edit
+                              <Edit className='mr-1 h-3 w-3' /> Edit
                             </Button>
-                            {pr.status === "submitted" &&
-                              user?.role !== "ahligizi" && (
+                            {pr.status === 'submitted' &&
+                              user?.role !== 'ahligizi' && (
                                 <Button
-                                  variant="outline"
-                                  size="sm"
+                                  variant='outline'
+                                  size='sm'
                                   onClick={() => handleApprovePR(pr._id!)}
                                 >
-                                  <CheckCircle className="mr-1 h-3 w-3" />{" "}
+                                  <CheckCircle className='mr-1 h-3 w-3' />{' '}
                                   Approve
                                 </Button>
                               )}
-                            {pr.status === "draft" && (
+                            {pr.status === 'draft' && (
                               <Button
-                                variant="outline"
-                                size="sm"
+                                variant='outline'
+                                size='sm'
                                 onClick={() => handleSubmitPR(pr._id!)}
                               >
-                                <Send className="mr-1 h-3 w-3" /> Submit
+                                <Send className='mr-1 h-3 w-3' /> Submit
                               </Button>
                             )}
                             {/* Tambahkan tombol Convert to PO jika status approved */}
-                            {pr.status === "approved" && (
+                            {pr.status === 'approved' && (
                               <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={async () => {
-                                  try {
-                                    // Show loading state
-                                    toast({
-                                      title: "Converting PR to PO...",
-                                      description:
-                                        "Please wait while we convert the purchase request to purchase order.",
-                                    });
+                                variant='outline'
+                                size='sm'
+                                onClick={() => {
+                                  // Store the PR ID to convert
+                                  setPrToConvertId(pr._id);
 
-                                    // Get supplier from products with better logic
-                                    let supplierId = null;
+                                  // Reset supplier selection
+                                  setSelectedSupplierId('');
 
-                                    // Try to find supplier from all products in PR
-                                    for (const item of pr.items) {
-                                      const product = products.find(
-                                        (p: any) => p._id === item.productId
-                                      );
-                                      if (
-                                        product?.supplierIds &&
-                                        product.supplierIds.length > 0
-                                      ) {
-                                        supplierId = product.supplierIds[0];
-                                        console.log(
-                                          "Found supplier from product:",
-                                          {
-                                            productName: product.name,
-                                            supplierId: supplierId,
-                                          }
-                                        );
-                                        break;
-                                      }
-                                    }
-
-                                    // If no supplier found, try to get from suppliers array
-                                    if (!supplierId && suppliers.length > 0) {
-                                      supplierId = suppliers[0]._id;
-                                      console.log(
-                                        "Using first available supplier:",
-                                        supplierId
-                                      );
-                                    }
-
-                                    if (!supplierId) {
-                                      toast({
-                                        title: "No supplier found",
-                                        description:
-                                          "Please ensure products have suppliers assigned or add suppliers to the system.",
-                                        variant: "destructive",
-                                      });
-                                      return;
-                                    }
-
-                                    // Convert PR to PO using backend service
-                                    const result = await convertPRtoPO(
-                                      pr._id,
-                                      supplierId
+                                  // Find potential suppliers from products in PR
+                                  const potentialSuppliers = new Set<string>();
+                                  pr.items.forEach((item) => {
+                                    const product = products.find(
+                                      (p) => p._id === item.productId
                                     );
-                                    // Jika koperasi akunting, update status PO ke received_by_koperasi
-                                    if (
-                                      user?.entityType === "koperasi" &&
-                                      user?.role === "akunting" &&
-                                      result?.purchaseOrder?._id
-                                    ) {
-                                      await updatePurchaseOrder(
-                                        result.purchaseOrder._id,
-                                        { status: "received_by_koperasi" }
+                                    if (product?.supplierIds?.length > 0) {
+                                      product.supplierIds.forEach((sid) =>
+                                        potentialSuppliers.add(sid)
                                       );
                                     }
-                                    // Refresh data
-                                    await loadData();
-                                    toast({
-                                      title: "Success!",
-                                      description: `PR ${pr.prNumber} successfully converted to PO ${result.purchaseOrder.poNumber} (Approved)`,
-                                    });
-                                    // Switch to PO tab to show the new PO
-                                    setActiveTab("po");
-                                  } catch (error) {
-                                    console.error(
-                                      "Error converting PR to PO:",
-                                      error
+                                  });
+
+                                  // If there's only one potential supplier, select it automatically
+                                  if (potentialSuppliers.size === 1) {
+                                    setSelectedSupplierId(
+                                      Array.from(potentialSuppliers)[0]
                                     );
-                                    toast({
-                                      title: "Conversion failed",
-                                      description:
-                                        error instanceof Error
-                                          ? error.message
-                                          : "Failed to convert PR to PO",
-                                      variant: "destructive",
-                                    });
                                   }
+
+                                  // Open supplier selection dialog
+                                  setSupplierSelectionDialogOpen(true);
                                 }}
                               >
-                                <ShoppingCart className="mr-1 h-3 w-3" />{" "}
+                                <ShoppingCart className='mr-1 h-3 w-3' />{' '}
                                 Convert to PO
                               </Button>
                             )}
 
                             <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => handleDeleteItem(pr._id!, "pr")}
+                              variant='destructive'
+                              size='sm'
+                              onClick={() => handleDeleteItem(pr._id!, 'pr')}
                             >
-                              <Trash2 className="mr-1 h-3 w-3" /> Delete
+                              <Trash2 className='mr-1 h-3 w-3' /> Delete
                             </Button>
                           </div>
                         </td>
@@ -1182,131 +1131,131 @@ const PurchaseModule = () => {
         </TabsContent>
 
         {/* Purchase Orders Table for Koperasi - Shows PO from Dapur and Koperasi's own PO */}
-        {user?.entityType === "koperasi" && (
-          <TabsContent value="po" className="space-y-4">
+        {user?.entityType === 'koperasi' && (
+          <TabsContent value='po' className='space-y-4'>
             <Card>
-              <CardContent className="pt-6">
-                <div className="overflow-x-auto">
-                  <table className="min-w-full border text-sm">
+              <CardContent className='pt-6'>
+                <div className='overflow-x-auto'>
+                  <table className='min-w-full border text-sm'>
                     <thead>
-                      <tr className="bg-gray-50">
-                        <th className="px-3 py-2 border text-left">
+                      <tr className='bg-gray-50'>
+                        <th className='px-3 py-2 border text-left'>
                           PO Number
                         </th>
-                        <th className="px-3 py-2 border text-left">Source</th>
-                        <th className="px-3 py-2 border text-left">
-                          Koperasi/ Dapur
+                        <th className='px-3 py-2 border text-left'>Source</th>
+                        <th className='px-3 py-2 border text-left'>
+                          Koperasi/Dapur
                         </th>
-                        <th className="px-3 py-2 border text-left">Total</th>
-                        <th className="px-3 py-2 border text-left">Status</th>
-                        <th className="px-3 py-2 border text-left">Created</th>
-                        <th className="px-3 py-2 border text-left">Actions</th>
+                        <th className='px-3 py-2 border text-left'>Total</th>
+                        <th className='px-3 py-2 border text-left'>Status</th>
+                        <th className='px-3 py-2 border text-left'>Created</th>
+                        <th className='px-3 py-2 border text-left'>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredData().map((po) => (
-                        <tr key={po._id} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 border">
-                            <div className="flex items-center gap-2">
-                              <ShoppingCart className="h-4 w-4 text-green-400" />
-                              <div className="font-medium">{po.poNumber}</div>
+                        <tr key={po._id} className='hover:bg-gray-50'>
+                          <td className='px-3 py-2 border'>
+                            <div className='flex items-center gap-2'>
+                              <ShoppingCart className='h-4 w-4 text-green-400' />
+                              <div className='font-medium'>{po.poNumber}</div>
                             </div>
                           </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">
+                          <td className='px-3 py-2 border'>
+                            <div className='text-sm'>
                               <Badge
                                 variant={
-                                  po.entityType === "DAPUR"
-                                    ? "secondary"
-                                    : "default"
+                                  po.entityType === 'DAPUR'
+                                    ? 'secondary'
+                                    : 'default'
                                 }
                               >
-                                {po.entityType === "DAPUR"
-                                  ? "From Dapur"
-                                  : "Koperasi PO"}
+                                {po.entityType === 'DAPUR'
+                                  ? 'From Dapur'
+                                  : 'Koperasi PO'}
                               </Badge>
                             </div>
                           </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">
-                              {po.entityType === "DAPUR"
-                                ? po.entityName || "Unknown Dapur"
-                                : po.entityType === "KOPERASI"
-                                  ? po.entityName || "Unknown Koperasi"
+                          <td className='px-3 py-2 border'>
+                            <div className='text-sm'>
+                              {po.entityType === 'DAPUR'
+                                ? po.entityName || 'Unknown Dapur'
+                                : po.entityType === 'KOPERASI'
+                                  ? po.entityName || 'Unknown Koperasi'
                                   : suppliers.find(
                                       (s) => s._id === po.supplierId
                                     )?.name ||
                                     po.supplierName ||
-                                    "Unknown Supplier"}
+                                    'Unknown Supplier'}
                             </div>
                           </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">
+                          <td className='px-3 py-2 border'>
+                            <div className='text-sm'>
                               Rp {po.total?.toLocaleString() || 0}
                             </div>
                           </td>
-                          <td className="px-3 py-2 border">
+                          <td className='px-3 py-2 border'>
                             <Badge variant={getStatusBadgeVariant(po.status)}>
                               {po.status}
                             </Badge>
                           </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-xs text-gray-500">
+                          <td className='px-3 py-2 border'>
+                            <div className='text-xs text-gray-500'>
                               {new Date(po.createdAt).toLocaleDateString()}
                             </div>
                           </td>
-                          <td className="px-3 py-2 border">
-                            <div className="flex gap-1 flex-wrap">
+                          <td className='px-3 py-2 border'>
+                            <div className='flex gap-1 flex-wrap'>
                               <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleEditItem(po, "po")}
+                                variant='outline'
+                                size='sm'
+                                onClick={() => handleEditItem(po, 'po')}
                               >
-                                <Edit className="mr-1 h-3 w-3" /> Edit
+                                <Edit className='mr-1 h-3 w-3' /> Edit
                               </Button>
 
                               {/* Print button */}
                               <Button
-                                variant="outline"
-                                size="sm"
+                                variant='outline'
+                                size='sm'
                                 onClick={() => handlePrintPO(po)}
-                                title="Print Purchase Order"
+                                title='Print Purchase Order'
                               >
-                                <Printer className="mr-1 h-3 w-3" /> Print
+                                <Printer className='mr-1 h-3 w-3' /> Print
                               </Button>
 
                               {/* Status Change button */}
                               <Button
-                                variant="outline"
-                                size="sm"
+                                variant='outline'
+                                size='sm'
                                 onClick={() => openStatusDialog(po)}
                               >
-                                <Settings className="mr-1 h-3 w-3" /> Status
+                                <Settings className='mr-1 h-3 w-3' /> Status
                               </Button>
 
                               {/* Generate Invoice button for PO from Dapur */}
-                              {user?.role === "akunting" &&
-                                po.entityType === "DAPUR" && // PO from dapur
-                                po.status === "received_by_koperasi" && (
+                              {user?.role === 'akunting' &&
+                                po.entityType === 'DAPUR' && // PO from dapur
+                                po.status === 'received_by_koperasi' && (
                                   <Button
-                                    variant="outline"
-                                    size="sm"
+                                    variant='outline'
+                                    size='sm'
                                     onClick={async () => {
                                       try {
                                         await generateInvoiceFromPO(po._id);
                                         toast({
-                                          title: "Success",
+                                          title: 'Success',
                                           description:
-                                            "Invoice generated from PO (Dapur).",
+                                            'Invoice generated from PO (Dapur).',
                                         });
                                         loadData();
                                       } catch (err: any) {
                                         toast({
-                                          title: "Error",
+                                          title: 'Error',
                                           description:
                                             err.message ||
-                                            "Failed to generate invoice.",
-                                          variant: "destructive",
+                                            'Failed to generate invoice.',
+                                          variant: 'destructive',
                                         });
                                       }
                                     }}
@@ -1316,28 +1265,28 @@ const PurchaseModule = () => {
                                 )}
 
                               {/* Generate Invoice button for Koperasi's own PO (status: received_by_koperasi) */}
-                              {user?.role === "akunting" &&
-                                po.entityType === "KOPERASI" &&
-                                po.status === "received_by_koperasi" && (
+                              {user?.role === 'akunting' &&
+                                po.entityType === 'KOPERASI' &&
+                                po.status === 'received_by_koperasi' && (
                                   <Button
-                                    variant="outline"
-                                    size="sm"
+                                    variant='outline'
+                                    size='sm'
                                     onClick={async () => {
                                       try {
                                         await generateInvoiceFromPO(po._id);
                                         toast({
-                                          title: "Success",
+                                          title: 'Success',
                                           description:
-                                            "Invoice generated from PO (Koperasi).",
+                                            'Invoice generated from PO (Koperasi).',
                                         });
                                         loadData();
                                       } catch (err: any) {
                                         toast({
-                                          title: "Error",
+                                          title: 'Error',
                                           description:
                                             err.message ||
-                                            "Failed to generate invoice.",
-                                          variant: "destructive",
+                                            'Failed to generate invoice.',
+                                          variant: 'destructive',
                                         });
                                       }
                                     }}
@@ -1347,30 +1296,30 @@ const PurchaseModule = () => {
                                 )}
 
                               {/* Confirm PO button for Supplier */}
-                              {user?.entityType === "supplier" &&
+                              {user?.entityType === 'supplier' &&
                                 po.supplierId === user.entityId &&
-                                ["draft", "approved", "sent"].includes(
+                                ['draft', 'approved', 'sent'].includes(
                                   po.status
                                 ) && (
                                   <Button
-                                    variant="outline"
-                                    size="sm"
+                                    variant='outline'
+                                    size='sm'
                                     onClick={async () => {
                                       try {
                                         await receiveBySupplier(po._id);
                                         toast({
-                                          title: "Success",
+                                          title: 'Success',
                                           description:
-                                            "PO confirmed by supplier.",
+                                            'PO confirmed by supplier.',
                                         });
                                         loadData();
                                       } catch (err: any) {
                                         toast({
-                                          title: "Error",
+                                          title: 'Error',
                                           description:
                                             err.message ||
-                                            "Failed to confirm PO.",
-                                          variant: "destructive",
+                                            'Failed to confirm PO.',
+                                          variant: 'destructive',
                                         });
                                       }
                                     }}
@@ -1380,25 +1329,25 @@ const PurchaseModule = () => {
                                 )}
 
                               {/* View Invoice button for Supplier */}
-                              {user?.entityType === "supplier" &&
+                              {user?.entityType === 'supplier' &&
                                 po.supplierId === user.entityId &&
-                                po.status === "converted_to_invoice" && (
+                                po.status === 'converted_to_invoice' && (
                                   <Button
-                                    variant="outline"
-                                    size="sm"
+                                    variant='outline'
+                                    size='sm'
                                     onClick={() => handleViewInvoice(po)}
                                   >
-                                    <FileText className="mr-1 h-3 w-3" /> View
+                                    <FileText className='mr-1 h-3 w-3' /> View
                                     Invoice
                                   </Button>
                                 )}
 
                               <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => handleDeleteItem(po._id!, "po")}
+                                variant='destructive'
+                                size='sm'
+                                onClick={() => handleDeleteItem(po._id!, 'po')}
                               >
-                                <Trash2 className="mr-1 h-3 w-3" /> Delete
+                                <Trash2 className='mr-1 h-3 w-3' /> Delete
                               </Button>
                             </div>
                           </td>
@@ -1413,121 +1362,111 @@ const PurchaseModule = () => {
         )}
 
         {/* Purchase Orders Table for Non-Koperasi */}
-        {user?.entityType !== "koperasi" && (
-          <TabsContent value="po" className="space-y-4">
+        {user?.entityType !== 'koperasi' && (
+          <TabsContent value='po' className='space-y-4'>
             <Card>
-              <CardContent className="pt-6">
-                <div className="overflow-x-auto">
-                  <table className="min-w-full border text-sm">
+              <CardContent className='pt-6'>
+                <div className='overflow-x-auto'>
+                  <table className='min-w-full border text-sm'>
                     <thead>
-                      <tr className="bg-gray-50">
-                        <th className="px-3 py-2 border text-left">
+                      <tr className='bg-gray-50'>
+                        <th className='px-3 py-2 border text-left'>
                           PO Number
                         </th>
-                        <th className="px-3 py-2 border text-left">Dapur</th>
+                        <th className='px-3 py-2 border text-left'>Dapur</th>
                         {/* Dapur akunting melihat Buy Price dan Total */}
-                        {user?.role === "akunting" &&
-                          user?.entityType === "dapur" && (
+                        {user?.role === 'akunting' &&
+                          user?.entityType === 'dapur' && (
                             <>
-                              <th className="px-3 py-2 border text-left">
+                              <th className='px-3 py-2 border text-left'>
                                 Buy Price
                               </th>
-                              <th className="px-3 py-2 border text-left">
+                              <th className='px-3 py-2 border text-left'>
                                 Total
                               </th>
                             </>
                           )}
-                        <th className="px-3 py-2 border text-left">Status</th>
-                        <th className="px-3 py-2 border text-left">Created</th>
-                        <th className="px-3 py-2 border text-left">Actions</th>
+                        <th className='px-3 py-2 border text-left'>Status</th>
+                        <th className='px-3 py-2 border text-left'>Created</th>
+                        <th className='px-3 py-2 border text-left'>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredData().map((po) => (
-                        <tr key={po._id} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 border">
-                            <div className="flex items-center gap-2">
-                              <ShoppingCart className="h-4 w-4 text-green-400" />
-                              <div className="font-medium">{po.poNumber}</div>
+                        <tr key={po._id} className='hover:bg-gray-50'>
+                          <td className='px-3 py-2 border'>
+                            <div className='flex items-center gap-2'>
+                              <ShoppingCart className='h-4 w-4 text-green-400' />
+                              <div className='font-medium'>{po.poNumber}</div>
                             </div>
                           </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-sm">
+                          <td className='px-3 py-2 border'>
+                            <div className='text-sm'>
                               {dapurs.find((d) => d._id === po.entityId)
                                 ?.name ||
                                 po.entityName ||
-                                "Unknown Dapur"}
+                                'Unknown Dapur'}
                             </div>
                           </td>
                           {/* Dapur akunting melihat Buy Price dan Total */}
-                          {user?.role === "akunting" &&
-                            user?.entityType === "dapur" && (
+                          {user?.role === 'akunting' &&
+                            user?.entityType === 'dapur' && (
                               <>
-                                <td className="px-3 py-2 border">
-                                  <div className="text-sm font-semibold text-green-600">
-                                    Rp{" "}
+                                <td className='px-3 py-2 border'>
+                                  <div className='text-sm font-semibold text-green-600'>
+                                    Rp{' '}
                                     {po.items
                                       ?.reduce((total: number, item: any) => {
                                         return total + (item.unitPrice || 0);
                                       }, 0)
-                                      .toLocaleString() || "0"}
+                                      .toLocaleString() || '0'}
                                   </div>
                                 </td>
-                                <td className="px-3 py-2 border">
-                                  <div className="text-sm font-semibold text-blue-600">
+                                <td className='px-3 py-2 border'>
+                                  <div className='text-sm font-semibold text-blue-600'>
                                     Rp {po.total?.toLocaleString() || 0}
                                   </div>
                                 </td>
                               </>
                             )}
-                          {!(
-                            user?.role === "akunting" &&
-                            user?.entityType === "dapur"
-                          ) && (
-                            <td className="px-3 py-2 border">
-                              <div className="text-sm">
-                                Rp {po.total?.toLocaleString() || 0}
-                              </div>
-                            </td>
-                          )}
-                          <td className="px-3 py-2 border">
+                          <td className='px-3 py-2 border'>
                             <Badge variant={getStatusBadgeVariant(po.status)}>
                               {po.status}
                             </Badge>
                           </td>
-                          <td className="px-3 py-2 border">
-                            <div className="text-xs text-gray-500">
+                          <td className='px-3 py-2 border'>
+                            <div className='text-xs text-gray-500'>
                               {new Date(po.createdAt).toLocaleDateString()}
                             </div>
                           </td>
-                          <td className="px-3 py-2 border">
-                            <div className="flex gap-1 flex-wrap">
+                          <td className='px-3 py-2 border'>
+                            <div className='flex gap-1 flex-wrap'>
                               <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleEditItem(po, "po")}
+                                variant='outline'
+                                size='sm'
+                                onClick={() => handleEditItem(po, 'po')}
                               >
-                                <Edit className="mr-1 h-3 w-3" /> Edit
+                                <Edit className='mr-1 h-3 w-3' /> Edit
                               </Button>
 
                               {/* Status Change button for Dapur Akunting */}
-                              {user?.role === "akunting" &&
-                                user?.entityType === "dapur" && (
+                              {user?.role === 'akunting' &&
+                                user?.entityType === 'dapur' && (
                                   <Button
-                                    variant="outline"
-                                    size="sm"
+                                    variant='outline'
+                                    size='sm'
                                     onClick={() => openStatusDialog(po)}
                                   >
-                                    <Settings className="mr-1 h-3 w-3" /> Status
+                                    <Settings className='mr-1 h-3 w-3' /> Status
                                   </Button>
                                 )}
                               {/* Approve & Send to Koperasi button for Dapur Akunting */}
-                              {user?.role === "akunting" &&
-                                user?.entityType === "dapur" &&
-                                po.status === "draft" && (
+                              {user?.role === 'akunting' &&
+                                user?.entityType === 'dapur' &&
+                                po.status === 'draft' && (
                                   <Button
-                                    variant="outline"
-                                    size="sm"
+                                    variant='outline'
+                                    size='sm'
                                     onClick={async () => {
                                       try {
                                         // Get koperasi entityId from PO targetEntityId or find from dapurs
@@ -1544,11 +1483,11 @@ const PurchaseModule = () => {
                                           } else {
                                             // Fallback to first available koperasi
                                             const firstKoperasi = dapurs.find(
-                                              (d) => d.entityType === "koperasi"
+                                              (d) => d.entityType === 'koperasi'
                                             );
                                             koperasiEntityId =
                                               firstKoperasi?._id ||
-                                              "686235a899d4ce4bde701ee3";
+                                              '686235a899d4ce4bde701ee3';
                                           }
                                         }
 
@@ -1557,18 +1496,18 @@ const PurchaseModule = () => {
                                           koperasiEntityId
                                         );
                                         toast({
-                                          title: "Success",
+                                          title: 'Success',
                                           description:
-                                            "PO approved and sent to Koperasi, SO created automatically.",
+                                            'PO approved and sent to Koperasi, SO created automatically.',
                                         });
                                         loadData(); // refresh list
                                       } catch (err: any) {
                                         toast({
-                                          title: "Error",
+                                          title: 'Error',
                                           description:
                                             err.message ||
-                                            "Failed to approve and send PO to Koperasi.",
-                                          variant: "destructive",
+                                            'Failed to approve and send PO to Koperasi.',
+                                          variant: 'destructive',
                                         });
                                       }
                                     }}
@@ -1578,12 +1517,12 @@ const PurchaseModule = () => {
                                 )}
 
                               {/* Send to Koperasi button for Dapur Akunting */}
-                              {user?.role === "akunting" &&
-                                user?.entityType === "dapur" &&
-                                po.status === "approved" && (
+                              {user?.role === 'akunting' &&
+                                user?.entityType === 'dapur' &&
+                                po.status === 'approved' && (
                                   <Button
-                                    variant="outline"
-                                    size="sm"
+                                    variant='outline'
+                                    size='sm'
                                     onClick={async () => {
                                       try {
                                         // Get koperasi entityId from PO targetEntityId or find from dapurs
@@ -1600,11 +1539,11 @@ const PurchaseModule = () => {
                                           } else {
                                             // Fallback to first available koperasi
                                             const firstKoperasi = dapurs.find(
-                                              (d) => d.entityType === "koperasi"
+                                              (d) => d.entityType === 'koperasi'
                                             );
                                             koperasiEntityId =
                                               firstKoperasi?._id ||
-                                              "686235a899d4ce4bde701ee3";
+                                              '686235a899d4ce4bde701ee3';
                                           }
                                         }
 
@@ -1613,18 +1552,18 @@ const PurchaseModule = () => {
                                           koperasiEntityId
                                         );
                                         toast({
-                                          title: "Success",
+                                          title: 'Success',
                                           description:
-                                            "PO sent to Koperasi, SO created, and ready for invoice generation.",
+                                            'PO sent to Koperasi, SO created, and ready for invoice generation.',
                                         });
                                         loadData(); // refresh list
                                       } catch (err: any) {
                                         toast({
-                                          title: "Error",
+                                          title: 'Error',
                                           description:
                                             err.message ||
-                                            "Failed to send PO to Koperasi.",
-                                          variant: "destructive",
+                                            'Failed to send PO to Koperasi.',
+                                          variant: 'destructive',
                                         });
                                       }
                                     }}
@@ -1634,62 +1573,62 @@ const PurchaseModule = () => {
                                 )}
 
                               {/* Mark as Received button for Dapur Akunting */}
-                              {user?.role === "akunting" &&
-                                user?.entityType === "dapur" &&
-                                po.status === "sent_to_koperasi" && (
+                              {user?.role === 'akunting' &&
+                                user?.entityType === 'dapur' &&
+                                po.status === 'sent_to_koperasi' && (
                                   <Button
-                                    variant="outline"
-                                    size="sm"
+                                    variant='outline'
+                                    size='sm'
                                     onClick={async () => {
                                       try {
                                         await markPOAsReceived(po._id);
                                         toast({
-                                          title: "Success",
+                                          title: 'Success',
                                           description:
-                                            "PO marked as received successfully.",
+                                            'PO marked as received successfully.',
                                         });
                                         loadData(); // refresh list
                                       } catch (err: any) {
                                         toast({
-                                          title: "Error",
+                                          title: 'Error',
                                           description:
                                             err.message ||
-                                            "Failed to mark PO as received.",
-                                          variant: "destructive",
+                                            'Failed to mark PO as received.',
+                                          variant: 'destructive',
                                         });
                                       }
                                     }}
                                   >
-                                    <CheckCircle className="mr-1 h-3 w-3" />
+                                    <CheckCircle className='mr-1 h-3 w-3' />
                                     Mark as Received
                                   </Button>
                                 )}
 
                               {/* Confirm PO button for Supplier */}
-                              {user?.entityType === "supplier" &&
+                              {user?.entityType === 'supplier' &&
                                 po.supplierId === user.entityId &&
-                                ["draft", "approved", "sent"].includes(
+                                ['draft', 'approved', 'sent'].includes(
                                   po.status
                                 ) && (
                                   <Button
-                                    variant="outline"
-                                    size="sm"
+                                    variant='outline'
+                                    size='sm'
                                     onClick={async () => {
                                       try {
                                         await receiveBySupplier(po._id);
                                         toast({
-                                          title: "Success",
+                                          title: 'Success',
                                           description:
-                                            "PO confirmed by supplier.",
+                                            'PO confirmed by supplier.',
                                         });
                                         loadData();
                                       } catch (err: any) {
                                         toast({
-                                          title: "Error",
+                                          title: 'Error',
                                           description:
                                             err.message ||
-                                            "Failed to confirm PO.",
-                                          variant: "destructive",
+                                            'Failed to confirm PO.',
+                                          variant: 'destructive',
                                         });
                                       }
                                     }}
@@ -1699,11 +1638,11 @@ const PurchaseModule = () => {
                                 )}
 
                               <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => handleDeleteItem(po._id!, "po")}
+                                variant='destructive'
+                                size='sm'
+                                onClick={() => handleDeleteItem(po._id!, 'po')}
                               >
-                                <Trash2 className="mr-1 h-3 w-3" /> Delete
+                                <Trash2 className='mr-1 h-3 w-3' /> Delete
                               </Button>
                             </div>
                           </td>
@@ -1718,130 +1657,130 @@ const PurchaseModule = () => {
         )}
 
         {/* Goods Receipt Notes Table - Role-based */}
-        <TabsContent value="grn" className="space-y-4">
+        <TabsContent value='grn' className='space-y-4'>
           {/* GRN Header with Create Buttons */}
 
           <Card>
-            <CardContent className="pt-6">
-              <div className="overflow-x-auto">
-                <table className="min-w-full border text-sm">
+            <CardContent className='pt-6'>
+              <div className='overflow-x-auto'>
+                <table className='min-w-full border text-sm'>
                   <thead>
-                    <tr className="bg-gray-50">
-                      <th className="px-3 py-2 border text-left">GRN Number</th>
-                      <th className="px-3 py-2 border text-left">Source</th>
-                      <th className="px-3 py-2 border text-left">
+                    <tr className='bg-gray-50'>
+                      <th className='px-3 py-2 border text-left'>GRN Number</th>
+                      <th className='px-3 py-2 border text-left'>Source</th>
+                      <th className='px-3 py-2 border text-left'>
                         PO Reference
                       </th>
-                      <th className="px-3 py-2 border text-left">
+                      <th className='px-3 py-2 border text-left'>
                         Receipt Date
                       </th>
-                      <th className="px-3 py-2 border text-left">Warehouse</th>
-                      <th className="px-3 py-2 border text-left">Items</th>
-                      <th className="px-3 py-2 border text-left">Status</th>
-                      <th className="px-3 py-2 border text-left">Created</th>
-                      <th className="px-3 py-2 border text-left">Actions</th>
+                      <th className='px-3 py-2 border text-left'>Warehouse</th>
+                      <th className='px-3 py-2 border text-left'>Items</th>
+                      <th className='px-3 py-2 border text-left'>Status</th>
+                      <th className='px-3 py-2 border text-left'>Created</th>
+                      <th className='px-3 py-2 border text-left'>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredData().map((grn) => (
-                      <tr key={grn._id} className="hover:bg-gray-50">
-                        <td className="px-3 py-2 border">
-                          <div className="flex items-center gap-2">
-                            <Package className="h-4 w-4 text-purple-400" />
-                            <div className="font-medium">{grn.grnNumber}</div>
+                      <tr key={grn._id} className='hover:bg-gray-50'>
+                        <td className='px-3 py-2 border'>
+                          <div className='flex items-center gap-2'>
+                            <Package className='h-4 w-4 text-purple-400' />
+                            <div className='font-medium'>{grn.grnNumber}</div>
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
+                        <td className='px-3 py-2 border'>
+                          <div className='text-sm'>
                             <Badge
                               variant={
-                                grn.entityType === "DAPUR"
-                                  ? "secondary"
-                                  : "default"
+                                grn.entityType === 'DAPUR'
+                                  ? 'secondary'
+                                  : 'default'
                               }
                             >
-                              {grn.entityType === "SUPPLIER"
-                                ? "For Supplier"
-                                : grn.entityType === "DAPUR"
-                                  ? "From Dapur"
-                                  : "Koperasi GRN"}
+                              {grn.entityType === 'SUPPLIER'
+                                ? 'For Supplier'
+                                : grn.entityType === 'DAPUR'
+                                  ? 'From Dapur'
+                                  : 'Koperasi GRN'}
                             </Badge>
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
+                        <td className='px-3 py-2 border'>
+                          <div className='text-sm'>
                             {purchaseOrders.find((po) => po._id === grn.poId)
-                              ?.poNumber || "N/A"}
+                              ?.poNumber || 'N/A'}
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
+                        <td className='px-3 py-2 border'>
+                          <div className='text-sm'>
                             {new Date(grn.receiptDate).toLocaleDateString()}
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
+                        <td className='px-3 py-2 border'>
+                          <div className='text-sm'>
                             {warehouses.find((w) => w._id === grn.warehouseId)
-                              ?.name || "Unknown Warehouse"}
+                              ?.name || 'Unknown Warehouse'}
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-sm">
+                        <td className='px-3 py-2 border'>
+                          <div className='text-sm'>
                             {grn.items?.length || 0} items
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
+                        <td className='px-3 py-2 border'>
                           <Badge variant={getStatusBadgeVariant(grn.status)}>
                             {grn.status}
                           </Badge>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="text-xs text-gray-500">
+                        <td className='px-3 py-2 border'>
+                          <div className='text-xs text-gray-500'>
                             {new Date(grn.createdAt).toLocaleDateString()}
                           </div>
                         </td>
-                        <td className="px-3 py-2 border">
-                          <div className="flex gap-1 flex-wrap">
+                        <td className='px-3 py-2 border'>
+                          <div className='flex gap-1 flex-wrap'>
                             <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleEditItem(grn, "grn")}
+                              variant='outline'
+                              size='sm'
+                              onClick={() => handleEditItem(grn, 'grn')}
                             >
-                              <Edit className="mr-1 h-3 w-3" /> Edit
+                              <Edit className='mr-1 h-3 w-3' /> Edit
                             </Button>
 
                             <Button
-                              variant="outline"
-                              size="sm"
+                              variant='outline'
+                              size='sm'
                               onClick={() => handlePrintGRN(grn)}
                             >
-                              <Printer className="mr-1 h-3 w-3" /> Print
+                              <Printer className='mr-1 h-3 w-3' /> Print
                             </Button>
 
                             {/* Generate Invoice button for GRN from Dapur (Koperasi Akunting) */}
-                            {user?.role === "akunting" &&
-                              user?.entityType === "koperasi" &&
-                              grn.entityType === "DAPUR" && // GRN from dapur
-                              grn.status === "completed" && (
+                            {user?.role === 'akunting' &&
+                              user?.entityType === 'koperasi' &&
+                              grn.entityType === 'DAPUR' && // GRN from dapur
+                              grn.status === 'completed' && (
                                 <Button
-                                  variant="outline"
-                                  size="sm"
+                                  variant='outline'
+                                  size='sm'
                                   onClick={async () => {
                                     try {
                                       await generateInvoiceFromGRN(grn._id);
                                       toast({
-                                        title: "Success",
+                                        title: 'Success',
                                         description:
-                                          "Invoice generated from GRN (Dapur).",
+                                          'Invoice generated from GRN (Dapur).',
                                       });
                                       loadData();
                                     } catch (err: any) {
                                       toast({
-                                        title: "Error",
+                                        title: 'Error',
                                         description:
                                           err.message ||
-                                          "Failed to generate invoice.",
-                                        variant: "destructive",
+                                          'Failed to generate invoice.',
+                                        variant: 'destructive',
                                       });
                                     }
                                   }}
@@ -1851,29 +1790,29 @@ const PurchaseModule = () => {
                               )}
 
                             {/* Generate AP button for GRN from Koperasi (Koperasi Akunting) */}
-                            {user?.role === "akunting" &&
-                              user?.entityType === "koperasi" &&
-                              grn.entityType === "KOPERASI" && // Koperasi's own GRN
-                              grn.status === "completed" && (
+                            {user?.role === 'akunting' &&
+                              user?.entityType === 'koperasi' &&
+                              grn.entityType === 'KOPERASI' && // Koperasi's own GRN
+                              grn.status === 'completed' && (
                                 <Button
-                                  variant="outline"
-                                  size="sm"
+                                  variant='outline'
+                                  size='sm'
                                   onClick={async () => {
                                     try {
                                       await generateAPFromGRN(grn._id);
                                       toast({
-                                        title: "Success",
+                                        title: 'Success',
                                         description:
-                                          "AP generated from GRN (Supplier).",
+                                          'AP generated from GRN (Supplier).',
                                       });
                                       loadData();
                                     } catch (err: any) {
                                       toast({
-                                        title: "Error",
+                                        title: 'Error',
                                         description:
                                           err.message ||
-                                          "Failed to generate AP.",
-                                        variant: "destructive",
+                                          'Failed to generate AP.',
+                                        variant: 'destructive',
                                       });
                                     }
                                   }}
@@ -1883,32 +1822,32 @@ const PurchaseModule = () => {
                               )}
 
                             {/* Generate AP button for GRN from Supplier (Koperasi Akunting) */}
-                            {user?.role === "akunting" &&
-                              user?.entityType === "koperasi" &&
+                            {user?.role === 'akunting' &&
+                              user?.entityType === 'koperasi' &&
                               grn.entityId && // GRN for supplier
-                              grn.entityType === "SUPPLIER" &&
-                              grn.status === "completed" && (
+                              grn.entityType === 'SUPPLIER' &&
+                              grn.status === 'completed' && (
                                 <Button
-                                  variant="outline"
-                                  size="sm"
+                                  variant='outline'
+                                  size='sm'
                                   onClick={async () => {
                                     try {
                                       await generateAPFromGRNForSupplier(
                                         grn._id
                                       );
                                       toast({
-                                        title: "Success",
+                                        title: 'Success',
                                         description:
-                                          "AP generated from GRN for supplier.",
+                                          'AP generated from GRN for supplier.',
                                       });
                                       loadData();
                                     } catch (err: any) {
                                       toast({
-                                        title: "Error",
+                                        title: 'Error',
                                         description:
                                           err.message ||
-                                          "Failed to generate AP.",
-                                        variant: "destructive",
+                                          'Failed to generate AP.',
+                                        variant: 'destructive',
                                       });
                                     }
                                   }}
@@ -1918,11 +1857,11 @@ const PurchaseModule = () => {
                               )}
 
                             <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => handleDeleteItem(grn._id!, "grn")}
+                              variant='destructive'
+                              size='sm'
+                              onClick={() => handleDeleteItem(grn._id!, 'grn')}
                             >
-                              <Trash2 className="mr-1 h-3 w-3" /> Delete
+                              <Trash2 className='mr-1 h-3 w-3' /> Delete
                             </Button>
                           </div>
                         </td>
@@ -1938,40 +1877,40 @@ const PurchaseModule = () => {
 
       {/* Empty State */}
       {filteredData().length === 0 && (
-        <Card className="text-center py-8">
+        <Card className='text-center py-8'>
           <CardContent>
-            {activeTab === "pr" && (
-              <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            {activeTab === 'pr' && (
+              <FileText className='mx-auto h-12 w-12 text-muted-foreground mb-4' />
             )}
-            {activeTab === "po" && (
-              <ShoppingCart className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            {activeTab === 'po' && (
+              <ShoppingCart className='mx-auto h-12 w-12 text-muted-foreground mb-4' />
             )}
 
-            {activeTab === "grn" && (
-              <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            {activeTab === 'grn' && (
+              <Package className='mx-auto h-12 w-12 text-muted-foreground mb-4' />
             )}
-            <h3 className="text-lg font-semibold mb-2">
+            <h3 className='text-lg font-semibold mb-2'>
               No {activeTab.toUpperCase()} found
             </h3>
-            <p className="text-muted-foreground mb-4">
+            <p className='text-muted-foreground mb-4'>
               {searchTerm || statusFilter
-                ? "Try adjusting your search or filter criteria."
+                ? 'Try adjusting your search or filter criteria.'
                 : `Get started by creating your first ${activeTab.toUpperCase()}.`}
             </p>
             {!searchTerm && !statusFilter && (
-              <div className="flex items-center justify-center gap-2">
-                {activeTab === "pr" && (
+              <div className='flex items-center justify-center gap-2'>
+                {activeTab === 'pr' && (
                   <Button onClick={handleCreatePR}>
                     Create Purchase Request
                   </Button>
                 )}
-                {activeTab === "po" && (
+                {activeTab === 'po' && (
                   <Button onClick={handleCreatePO}>
                     Create Purchase Order
                   </Button>
                 )}
 
-                {activeTab === "grn" && (
+                {activeTab === 'grn' && (
                   <Button onClick={handleCreateGRN}>
                     Create Goods Receipt Note
                   </Button>
@@ -1984,7 +1923,7 @@ const PurchaseModule = () => {
 
       {/* Form Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className='max-w-4xl max-h-[90vh] overflow-y-auto'>
           <DialogHeader>
             <DialogTitle>
               {editingItem
@@ -1998,7 +1937,7 @@ const PurchaseModule = () => {
             </DialogDescription>
           </DialogHeader>
 
-          {formType === "pr" && (
+          {formType === 'pr' && (
             <PurchaseRequestForm
               item={editingItem}
               products={products}
@@ -2009,7 +1948,7 @@ const PurchaseModule = () => {
             />
           )}
 
-          {formType === "po" && (
+          {formType === 'po' && (
             <PurchaseOrderForm
               item={editingItem}
               convertFromPRData={convertFromPRData}
@@ -2029,7 +1968,7 @@ const PurchaseModule = () => {
             />
           )}
 
-          {formType === "grn" && (
+          {formType === 'grn' && (
             <GoodsReceiptForm
               item={editingItem}
               purchaseOrders={purchaseOrders}
@@ -2047,31 +1986,31 @@ const PurchaseModule = () => {
 
       {/* Status Change Dialog */}
       <Dialog open={statusDialogOpen} onOpenChange={setStatusDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className='max-w-md'>
           <DialogHeader>
             <DialogTitle>Change Purchase Order Status</DialogTitle>
             <DialogDescription>
-              Update the status of Purchase Order:{" "}
+              Update the status of Purchase Order:{' '}
               {selectedItemForStatus?.poNumber}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleChangeStatus} className="space-y-4">
+          <form onSubmit={handleChangeStatus} className='space-y-4'>
             <div>
-              <Label htmlFor="status">New Status</Label>
+              <Label htmlFor='status'>New Status</Label>
               <Select value={newStatus} onValueChange={setNewStatus}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select status" />
+                  <SelectValue placeholder='Select status' />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="draft">Draft</SelectItem>
-                  <SelectItem value="approved">Approved</SelectItem>
-                  <SelectItem value="sent_to_koperasi">
+                  <SelectItem value='draft'>Draft</SelectItem>
+                  <SelectItem value='approved'>Approved</SelectItem>
+                  <SelectItem value='sent_to_koperasi'>
                     Sent to Koperasi
                   </SelectItem>
-                  <SelectItem value="received_by_koperasi">
+                  <SelectItem value='received_by_koperasi'>
                     Received by Koperasi
                   </SelectItem>
-                  <SelectItem value="converted_to_invoice">
+                  <SelectItem value='converted_to_invoice'>
                     Converted to Invoice
                   </SelectItem>
                   {/* <SelectItem value="converted_to_ap">Converted to AP</SelectItem>
@@ -2081,17 +2020,123 @@ const PurchaseModule = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className='flex justify-end gap-2'>
               <Button
-                type="button"
-                variant="outline"
+                type='button'
+                variant='outline'
                 onClick={() => setStatusDialogOpen(false)}
               >
                 Cancel
               </Button>
-              <Button type="submit">Update Status</Button>
+              <Button type='submit'>Update Status</Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Supplier Selection Dialog */}
+      <Dialog
+        open={supplierSelectionDialogOpen}
+        onOpenChange={setSupplierSelectionDialogOpen}
+      >
+        <DialogContent className='max-w-md'>
+          <DialogHeader>
+            <DialogTitle>Select Supplier for Purchase Order</DialogTitle>
+            <DialogDescription>
+              Choose a supplier to create the Purchase Order.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className='py-4'>
+            <Label htmlFor='supplier'>Supplier *</Label>
+            <Select
+              value={selectedSupplierId}
+              onValueChange={setSelectedSupplierId}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder='Select a supplier' />
+              </SelectTrigger>
+              <SelectContent>
+                {suppliers.map((supplier) => (
+                  <SelectItem key={supplier._id} value={supplier._id}>
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant='outline'
+              onClick={() => {
+                setPrToConvertId(null);
+                setSupplierSelectionDialogOpen(false);
+              }}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              disabled={!selectedSupplierId}
+              onClick={async () => {
+                if (!prToConvertId || !selectedSupplierId) return;
+
+                try {
+                  // Show loading state
+                  toast({
+                    title: 'Converting PR to PO...',
+                    description:
+                      'Please wait while we convert the purchase request to purchase order.',
+                  });
+
+                  // Convert PR to PO using backend service
+                  const result = await convertPRtoPO(
+                    prToConvertId,
+                    selectedSupplierId
+                  );
+
+                  // Jika koperasi akunting, update status PO ke received_by_koperasi
+                  if (
+                    user?.entityType === 'koperasi' &&
+                    user?.role === 'akunting' &&
+                    result?.purchaseOrder?._id
+                  ) {
+                    await updatePurchaseOrder(result.purchaseOrder._id, {
+                      status: 'received_by_koperasi',
+                    });
+                  }
+
+                  // Refresh data
+                  await loadData();
+
+                  toast({
+                    title: 'Success!',
+                    description: `PR successfully converted to PO ${result.purchaseOrder.poNumber} (Approved)`,
+                  });
+
+                  // Switch to PO tab to show the new PO
+                  setActiveTab('po');
+                } catch (error) {
+                  console.error('Error converting PR to PO:', error);
+                  toast({
+                    title: 'Conversion failed',
+                    description:
+                      error instanceof Error
+                        ? error.message
+                        : 'Failed to convert PR to PO',
+                    variant: 'destructive',
+                  });
+                } finally {
+                  // Close dialog and reset state
+                  setPrToConvertId(null);
+                  setSupplierSelectionDialogOpen(false);
+                }
+              }}
+            >
+              Create Purchase Order
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
@@ -2115,11 +2160,11 @@ const PurchaseRequestForm = ({
   // Debug logging
   // Determine if user is Dapur Akunting or Ahli Gizi (any dapur)
   const isDapurUser =
-    (user?.role === "akunting" || user?.role === "ahligizi") &&
-    user?.entityType === "dapur";
+    (user?.role === 'akunting' || user?.role === 'ahligizi') &&
+    user?.entityType === 'dapur';
 
   // Determine if user is Koperasi
-  const isKoperasiUser = user?.entityType === "koperasi";
+  const isKoperasiUser = user?.entityType === 'koperasi';
 
   // Find the user's dapur by entityId
   const userDapur = isDapurUser
@@ -2133,26 +2178,26 @@ const PurchaseRequestForm = ({
     : [];
 
   const INITIAL_FORM_DATA = {
-    dapurId: item?.dapurId || lockedDapurId || "",
-    supplierId: item?.supplierId || "",
+    dapurId: item?.dapurId || lockedDapurId || '',
+    supplierId: item?.supplierId || '',
     requiredDate: item?.requiredDate
-      ? new Date(item.requiredDate).toISOString().split("T")[0]
-      : "",
+      ? new Date(item.requiredDate).toISOString().split('T')[0]
+      : '',
     items: item?.items || [
       {
-        productId: "",
+        productId: '',
         quantity: 0,
-        unit: "",
-        notes: "",
+        unit: '',
+        notes: '',
         // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
-        ...(((user?.role === "ahligizi" && user?.entityType === "dapur") ||
-          (user?.role === "akunting" && user?.entityType === "koperasi")) && {
+        ...(((user?.role === 'ahligizi' && user?.entityType === 'dapur') ||
+          (user?.role === 'akunting' && user?.entityType === 'koperasi')) && {
           buyPrice: 0,
         }),
       },
     ],
-    notes: item?.notes || "",
-    status: item?.status || "draft",
+    notes: item?.notes || '',
+    status: item?.status || 'draft',
   };
 
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
@@ -2200,25 +2245,25 @@ const PurchaseRequestForm = ({
   useEffect(() => {
     if (item) {
       setFormData({
-        dapurId: item.dapurId || lockedDapurId || "",
-        supplierId: item.supplierId || "",
+        dapurId: item.dapurId || lockedDapurId || '',
+        supplierId: item.supplierId || '',
         requiredDate: item.requiredDate
-          ? new Date(item.requiredDate).toISOString().split("T")[0]
-          : "",
+          ? new Date(item.requiredDate).toISOString().split('T')[0]
+          : '',
         items: item.items || [
           {
-            productId: "",
+            productId: '',
             quantity: 0,
-            unit: "",
-            notes: "",
+            unit: '',
+            notes: '',
             // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
-            ...(((user?.role === "ahligizi" && user?.entityType === "dapur") ||
-              (user?.role === "akunting" &&
-                user?.entityType === "koperasi")) && { buyPrice: 0 }),
+            ...(((user?.role === 'ahligizi' && user?.entityType === 'dapur') ||
+              (user?.role === 'akunting' &&
+                user?.entityType === 'koperasi')) && { buyPrice: 0 }),
           },
         ],
-        notes: item.notes || "",
-        status: item.status || "draft",
+        notes: item.notes || '',
+        status: item.status || 'draft',
       });
     }
   }, [item, lockedDapurId]);
@@ -2244,13 +2289,13 @@ const PurchaseRequestForm = ({
       items: [
         ...prev.items,
         {
-          productId: "",
+          productId: '',
           quantity: 0,
-          unit: "",
-          notes: "",
+          unit: '',
+          notes: '',
           // Tambahkan buyPrice untuk ahli gizi dapur dan koperasi akunting
-          ...(((user?.role === "ahligizi" && user?.entityType === "dapur") ||
-            (user?.role === "akunting" && user?.entityType === "koperasi")) && {
+          ...(((user?.role === 'ahligizi' && user?.entityType === 'dapur') ||
+            (user?.role === 'akunting' && user?.entityType === 'koperasi')) && {
             buyPrice: 0,
           }),
         },
@@ -2273,17 +2318,19 @@ const PurchaseRequestForm = ({
           const updatedItem = { ...item, [field]: value };
 
           // Auto-fill unit when product is selected
-          if (field === "productId" && value) {
+          if (field === 'productId' && value) {
             const selectedProduct = products.find((p: any) => p._id === value);
             if (selectedProduct) {
+              // Auto-fill unit
               if (selectedProduct.unit) {
                 updatedItem.unit = selectedProduct.unit;
               }
+
               // Auto-fill buyPrice untuk ahli gizi dapur dan koperasi akunting
               if (
-                ((user?.role === "ahligizi" && user?.entityType === "dapur") ||
-                  (user?.role === "akunting" &&
-                    user?.entityType === "koperasi")) &&
+                ((user?.role === 'ahligizi' && user?.entityType === 'dapur') ||
+                  (user?.role === 'akunting' &&
+                    user?.entityType === 'koperasi')) &&
                 selectedProduct.unitPrice
               ) {
                 updatedItem.buyPrice = selectedProduct.unitPrice;
@@ -2299,8 +2346,8 @@ const PurchaseRequestForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
+    <form onSubmit={handleSubmit} className='space-y-6'>
+      <div className='grid grid-cols-2 gap-4'>
         <div>
           <Label>Dapur *</Label>
           {isDapurUser && !item && userDapur ? (
@@ -2309,16 +2356,16 @@ const PurchaseRequestForm = ({
               value={userDapur.name}
               readOnly
               disabled
-              className="bg-muted"
+              className='bg-muted'
             />
           ) : isKoperasiUser && !item && relatedDapurs.length > 0 ? (
             // For koperasi users, show related dapurs as disabled input
             <Input
-              value={relatedDapurs.map((d) => d.name).join(", ")}
+              value={relatedDapurs.map((d) => d.name).join(', ')}
               readOnly
               disabled
-              className="bg-muted"
-              title={`Related dapurs: ${relatedDapurs.map((d) => d.name).join(", ")}`}
+              className='bg-muted'
+              title={`Related dapurs: ${relatedDapurs.map((d) => d.name).join(', ')}`}
             />
           ) : (
             <Select
@@ -2329,7 +2376,7 @@ const PurchaseRequestForm = ({
               disabled={isDapurUser && !item}
             >
               <SelectTrigger disabled={isDapurUser && !item}>
-                <SelectValue placeholder="Select dapur" />
+                <SelectValue placeholder='Select dapur' />
               </SelectTrigger>
               <SelectContent>
                 {(isDapurUser && !item
@@ -2338,7 +2385,7 @@ const PurchaseRequestForm = ({
                     ? relatedDapurs
                     : dapurs
                 ).map((dapur: Dapur) => (
-                  <SelectItem key={dapur._id} value={dapur._id || ""}>
+                  <SelectItem key={dapur._id} value={dapur._id || ''}>
                     {dapur.name}
                   </SelectItem>
                 ))}
@@ -2348,33 +2395,67 @@ const PurchaseRequestForm = ({
         </div>
 
         {/* Supplier input moved below dapur for koperasi akunting */}
-        {user?.role === "akunting" && user?.entityType === "koperasi" && (
+        {user?.role === 'akunting' && user?.entityType === 'koperasi' && (
           <div>
             <Label>Supplier *</Label>
-            <Select
-              value={formData.supplierId || ""}
-              onValueChange={(value) =>
-                setFormData((prev) => ({ ...prev, supplierId: value }))
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select supplier" />
-              </SelectTrigger>
-              <SelectContent>
-                {suppliers.map((supplier: any) => (
-                  <SelectItem key={supplier._id} value={supplier._id || ""}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {suppliers && suppliers.length > 0 ? (
+              <Select
+                value={formData.supplierId || ''}
+                onValueChange={(value) => {
+                  // Find supplier name
+                  const supplierName =
+                    suppliers.find((s) => s._id === value)?.name || '';
+
+                  // Update all items with the new supplier
+                  const updatedItems = formData.items.map((item) => ({
+                    ...item,
+                    supplierId: value,
+                    supplierName: supplierName,
+                  }));
+
+                  setFormData((prev) => ({
+                    ...prev,
+                    supplierId: value,
+                    items: updatedItems,
+                  }));
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder='Select supplier'>
+                    {formData.supplierId &&
+                      suppliers.find((s) => s._id === formData.supplierId)
+                        ?.name}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {suppliers.map((supplier) => (
+                    <SelectItem key={supplier._id} value={supplier._id!}>
+                      {supplier.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div className='flex items-center gap-2'>
+                <div className='text-sm text-muted-foreground'>
+                  Loading suppliers...
+                </div>
+                {formData.supplierId && (
+                  <div className='text-sm text-blue-600'>
+                    Selected:{' '}
+                    {suppliers.find((s) => s._id === formData.supplierId)
+                      ?.name || `Supplier ID: ${formData.supplierId}`}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
         <div>
           <Label>Required Date *</Label>
           <Input
-            type="date"
+            type='date'
             value={formData.requiredDate}
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, requiredDate: e.target.value }))
@@ -2389,74 +2470,74 @@ const PurchaseRequestForm = ({
             onValueChange={(value) =>
               setFormData((prev) => ({ ...prev, status: value }))
             }
-            disabled={item?.status === "converted"}
+            disabled={item?.status === 'converted'}
           >
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="draft">Draft</SelectItem>
-              <SelectItem value="submitted">Submitted</SelectItem>
-              <SelectItem value="approved">Approved</SelectItem>
-              <SelectItem value="rejected">Rejected</SelectItem>
-              <SelectItem value="converted">Converted</SelectItem>
+              <SelectItem value='draft'>Draft</SelectItem>
+              <SelectItem value='submitted'>Submitted</SelectItem>
+              <SelectItem value='approved'>Approved</SelectItem>
+              <SelectItem value='rejected'>Rejected</SelectItem>
+              <SelectItem value='converted'>Converted</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
 
       <div>
-        <div className="flex justify-between items-center mb-4">
+        <div className='flex justify-between items-center mb-4'>
           <Label>Items</Label>
-          <Button type="button" onClick={addItem} size="sm">
-            <Plus className="mr-2 h-4 w-4" />
+          <Button type='button' onClick={addItem} size='sm'>
+            <Plus className='mr-2 h-4 w-4' />
             Add Item
           </Button>
         </div>
 
-        <div className="space-y-3">
+        <div className='space-y-3'>
           {formData.items.map((formItem: any, index: number) => {
             return (
               <div
                 key={index}
                 className={`grid gap-2 items-end ${
-                  (user?.role === "ahligizi" && user?.entityType === "dapur") ||
-                  (user?.role === "akunting" && user?.entityType === "koperasi")
-                    ? "grid-cols-7"
-                    : "grid-cols-5"
+                  (user?.role === 'ahligizi' && user?.entityType === 'dapur') ||
+                  (user?.role === 'akunting' && user?.entityType === 'koperasi')
+                    ? 'grid-cols-7'
+                    : 'grid-cols-5'
                 }`}
               >
                 <div>
                   <Label>Product</Label>
                   <Select
-                    value={formItem.productId || ""}
+                    value={formItem.productId || ''}
                     onValueChange={(value) =>
-                      updateItem(index, "productId", value)
+                      updateItem(index, 'productId', value)
                     }
                     disabled={
                       item && // Only disable when editing existing PR (item prop)
-                      ((user?.role === "akunting" &&
-                        user?.entityType === "koperasi") ||
-                        (user?.role === "ahligizi" &&
-                          user?.entityType === "dapur"))
+                      ((user?.role === 'akunting' &&
+                        user?.entityType === 'koperasi') ||
+                        (user?.role === 'ahligizi' &&
+                          user?.entityType === 'dapur'))
                     }
                   >
                     <SelectTrigger
                       className={
                         item && // Only apply muted styling when editing existing PR (item prop)
-                        ((user?.role === "akunting" &&
-                          user?.entityType === "koperasi") ||
-                          (user?.role === "ahligizi" &&
-                            user?.entityType === "dapur"))
-                          ? "bg-muted"
-                          : ""
+                        ((user?.role === 'akunting' &&
+                          user?.entityType === 'koperasi') ||
+                          (user?.role === 'ahligizi' &&
+                            user?.entityType === 'dapur'))
+                          ? 'bg-muted'
+                          : ''
                       }
                     >
-                      <SelectValue placeholder="Select product" />
+                      <SelectValue placeholder='Select product' />
                     </SelectTrigger>
                     <SelectContent>
                       {products.map((product: any) => (
-                        <SelectItem key={product._id} value={product._id || ""}>
+                        <SelectItem key={product._id} value={product._id || ''}>
                           {product.name}
                         </SelectItem>
                       ))}
@@ -2467,10 +2548,10 @@ const PurchaseRequestForm = ({
                 <div>
                   <Label>Quantity</Label>
                   <Input
-                    type="number"
+                    type='number'
                     value={formItem.quantity}
                     onChange={(e) =>
-                      updateItem(index, "quantity", parseFloat(e.target.value))
+                      updateItem(index, 'quantity', parseFloat(e.target.value))
                     }
                   />
                 </div>
@@ -2479,22 +2560,22 @@ const PurchaseRequestForm = ({
                   <Label>Unit</Label>
                   <Input
                     value={formItem.unit}
-                    onChange={(e) => updateItem(index, "unit", e.target.value)}
+                    onChange={(e) => updateItem(index, 'unit', e.target.value)}
                     disabled={
                       item && // If editing existing PR (item prop)
-                      ((user?.role === "akunting" &&
-                        user?.entityType === "koperasi") ||
-                        (user?.role === "ahligizi" &&
-                          user?.entityType === "dapur"))
+                      ((user?.role === 'akunting' &&
+                        user?.entityType === 'koperasi') ||
+                        (user?.role === 'ahligizi' &&
+                          user?.entityType === 'dapur'))
                     }
                     className={
                       item && // If editing existing PR (item prop)
-                      ((user?.role === "akunting" &&
-                        user?.entityType === "koperasi") ||
-                        (user?.role === "ahligizi" &&
-                          user?.entityType === "dapur"))
-                        ? "bg-muted"
-                        : ""
+                      ((user?.role === 'akunting' &&
+                        user?.entityType === 'koperasi') ||
+                        (user?.role === 'ahligizi' &&
+                          user?.entityType === 'dapur'))
+                        ? 'bg-muted'
+                        : ''
                     }
                   />
                 </div>
@@ -2504,30 +2585,31 @@ const PurchaseRequestForm = ({
                 <div>
                   <Label>Buy Price</Label>
                   <Input
-                    type="number"
+                    type='number'
+                    step='0.01'
                     value={formItem.buyPrice || 0}
                     onChange={(e) =>
                       updateItem(
                         index,
-                        "buyPrice",
+                        'buyPrice',
                         parseFloat(e.target.value) || 0
                       )
                     }
-                    placeholder="0"
+                    placeholder='0'
                     disabled
-                    className="bg-muted"
+                    className='bg-muted'
                   />
                 </div>
                 <div>
                   <Label>Total</Label>
                   <Input
-                    type="number"
+                    type='number'
                     value={(
                       (formItem.quantity || 0) * (formItem.buyPrice || 0)
                     ).toFixed(2)}
                     readOnly
-                    className="bg-muted"
-                    placeholder="0"
+                    className='bg-muted'
+                    placeholder='0'
                   />
                 </div>
 
@@ -2535,17 +2617,17 @@ const PurchaseRequestForm = ({
                   <Label>Notes</Label>
                   <Input
                     value={formItem.notes}
-                    onChange={(e) => updateItem(index, "notes", e.target.value)}
+                    onChange={(e) => updateItem(index, 'notes', e.target.value)}
                   />
                 </div>
 
                 <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
+                  type='button'
+                  variant='destructive'
+                  size='sm'
                   onClick={() => removeItem(index)}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className='h-4 w-4' />
                 </Button>
               </div>
             );
@@ -2564,45 +2646,39 @@ const PurchaseRequestForm = ({
       </div>
 
       {/* Summary untuk ahli gizi dapur dan koperasi akunting */}
-      {((user?.role === "ahligizi" && user?.entityType === "dapur") ||
-        (user?.role === "akunting" && user?.entityType === "koperasi")) && (
-        <div className="bg-gray-50 p-4 rounded-lg">
-          <h3 className="text-lg font-semibold mb-2">Summary</h3>
-          <div className="grid grid-cols-3 gap-4">
+      {((user?.role === 'ahligizi' && user?.entityType === 'dapur') ||
+        (user?.role === 'akunting' && user?.entityType === 'koperasi')) && (
+        <div className='bg-gray-50 p-4 rounded-lg'>
+          <h3 className='text-lg font-semibold mb-2'>Summary</h3>
+          <div className='grid grid-cols-3 gap-4'>
             <div>
-              <Label className="text-sm text-gray-600">Total Buy Price</Label>
-              <div className="text-lg font-semibold text-green-600">
-                Rp{" "}
+              <Label className='text-sm text-gray-600'>Total Buy Price</Label>
+              <div className='text-lg font-semibold text-green-600'>
+                Rp{' '}
                 {formData.items
-                  .reduce((total: number, formItem: any) => {
-                    return (
-                      total +
-                      (formItem.quantity || 0) * (formItem.buyPrice || 0)
-                    );
+                  .reduce((total: number, item: any) => {
+                    return total + (item.buyPrice || 0);
                   }, 0)
                   .toLocaleString()}
               </div>
             </div>
             <div>
-              <Label className="text-sm text-gray-600">Total Items</Label>
-              <div className="text-xl font-bold text-blue-600">
+              <Label className='text-sm text-gray-600'>Total Items</Label>
+              <div className='text-xl font-bold text-blue-600'>
                 {
                   formData.items.filter((formItem: any) => formItem.productId)
                     .length
-                }{" "}
+                }{' '}
                 items
               </div>
             </div>
             <div>
-              <Label className="text-sm text-gray-600">Total Amount</Label>
-              <div className="text-xl font-bold text-green-600">
-                Rp{" "}
+              <Label className='text-sm text-gray-600'>Total Amount</Label>
+              <div className='text-xl font-bold text-green-600'>
+                Rp{' '}
                 {formData.items
-                  .reduce((total: number, formItem: any) => {
-                    return (
-                      total +
-                      (formItem.quantity || 0) * (formItem.buyPrice || 0)
-                    );
+                  .reduce((total: number, item: any) => {
+                    return total + (item.quantity || 0) * (item.buyPrice || 0);
                   }, 0)
                   .toLocaleString()}
               </div>
@@ -2611,15 +2687,15 @@ const PurchaseRequestForm = ({
         </div>
       )}
 
-      <div className="flex space-x-2">
-        <Button type="submit" className="flex-1">
-          {item ? "Update" : "Create"} Purchase Request
+      <div className='flex space-x-2'>
+        <Button type='submit' className='flex-1'>
+          {item ? 'Update' : 'Create'} Purchase Request
         </Button>
         <Button
-          type="button"
-          variant="outline"
+          type='button'
+          variant='outline'
           onClick={onClose}
-          className="flex-1"
+          className='flex-1'
         >
           Cancel
         </Button>
@@ -2647,14 +2723,14 @@ const PurchaseOrderForm = ({
   // Debug logging
 
   if (products && products.length > 0) {
-    console.log("PurchaseOrderForm: First product structure:", {
+    console.log('PurchaseOrderForm: First product structure:', {
       id: products[0]._id,
       name: products[0].name,
       category: products[0].category,
     });
   }
   if (item?.items && item.items.length > 0) {
-    console.log("PurchaseOrderForm: First item structure:", {
+    console.log('PurchaseOrderForm: First item structure:', {
       productId: item.items[0].productId,
       productName: item.items[0].productName,
       quantity: item.items[0].quantity,
@@ -2674,16 +2750,16 @@ const PurchaseOrderForm = ({
 
   // Check if user is from dapur (akunting or ahligizi)
   const isDapurUser =
-    (user?.role === "akunting" || user?.role === "ahligizi") &&
-    user?.entityType === "dapur";
+    (user?.role === 'akunting' || user?.role === 'ahligizi') &&
+    user?.entityType === 'dapur';
 
   // Check if user is from koperasi
-  const isKoperasiUser = user?.entityType === "koperasi";
+  const isKoperasiUser = user?.entityType === 'koperasi';
 
   const INITIAL_FORM_DATA = {
-    supplierId: "",
-    orderDate: "",
-    expectedDate: "",
+    supplierId: '',
+    orderDate: '',
+    expectedDate: '',
     items: (() => {
       if (convertFromPRData?.items) {
         // Process convertFromPRData items to include supplier data
@@ -2718,19 +2794,19 @@ const PurchaseOrderForm = ({
       }
       return [
         {
-          productId: "",
+          productId: '',
           quantity: 0,
-          unit: "",
+          unit: '',
           unitPrice: 0,
           totalPrice: 0,
           receivedQuantity: 0,
         },
       ];
     })(),
-    paymentTerms: "NET 30",
-    deliveryAddress: "",
-    createdFromPRId: convertFromPRData?.createdFromPRId || "",
-    taxPercent: "",
+    paymentTerms: 'NET 30',
+    deliveryAddress: '',
+    createdFromPRId: convertFromPRData?.createdFromPRId || '',
+    taxPercent: '',
   };
 
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
@@ -2754,7 +2830,7 @@ const PurchaseOrderForm = ({
           const supplierId = product.supplierIds[0];
 
           // Try to get supplier name from multiple sources
-          let supplierName = "";
+          let supplierName = '';
 
           // First, try from product's supplierNames
           if (product.supplierNames && product.supplierNames.length > 0) {
@@ -2787,11 +2863,11 @@ const PurchaseOrderForm = ({
       setFormData((prev) => ({
         ...prev,
         items: processedItems,
-        createdFromPRId: convertFromPRData.createdFromPRId || "",
+        createdFromPRId: convertFromPRData.createdFromPRId || '',
       }));
 
       console.log(
-        "PurchaseOrderForm: ConvertFromPRData - Processed items with supplier data:",
+        'PurchaseOrderForm: ConvertFromPRData - Processed items with supplier data:',
         {
           convertFromPRDataItems: convertFromPRData.items,
           processedItems: processedItems,
@@ -2824,7 +2900,6 @@ const PurchaseOrderForm = ({
           unit: item.unit,
           unitPrice: isDapurUser ? 0 : 0,
           totalPrice: isDapurUser ? 0 : 0,
-          receivedQuantity: 0,
         };
 
         // Add supplier data from product
@@ -2833,7 +2908,7 @@ const PurchaseOrderForm = ({
           const supplierId = product.supplierIds[0];
 
           // Try to get supplier name from multiple sources
-          let supplierName = "";
+          let supplierName = '';
 
           // First, try from product's supplierNames
           if (product.supplierNames && product.supplierNames.length > 0) {
@@ -2870,7 +2945,7 @@ const PurchaseOrderForm = ({
       }));
 
       console.log(
-        "PurchaseOrderForm: PR Change - Processed items with supplier data:",
+        'PurchaseOrderForm: PR Change - Processed items with supplier data:',
         {
           prItems: pr.items,
           processedItems: processedItems,
@@ -2885,10 +2960,29 @@ const PurchaseOrderForm = ({
     }
   };
 
+  // Inside the PurchaseOrderForm component, update the useEffect that loads the item data:
   useEffect(() => {
-    if (item) {
+    if (item && suppliers && suppliers.length > 0) {
+      // Get supplier name from the top-level supplierId
+      const supplierName =
+        suppliers.find((s) => s._id === item.supplierId)?.name || '';
+
+      console.log('PurchaseOrderForm: Edit PO supplier data:', {
+        supplierId: item.supplierId,
+        supplierName: supplierName,
+        supplierFound: !!suppliers.find((s) => s._id === item.supplierId),
+      });
+
       // Process items to ensure supplier data is preserved
       const processedItems = (item.items || []).map((poItem: any) => {
+        // For existing items, add the PO's supplierId to each item if it doesn't have one
+        if (!poItem.supplierId && item.supplierId) {
+          return {
+            ...poItem,
+            supplierId: item.supplierId,
+            supplierName: supplierName,
+          };
+        }
         // If item doesn't have supplierId, try to get it from the product
         if (!poItem.supplierId && poItem.productId) {
           const product = products.find((p: any) => p._id === poItem.productId);
@@ -2897,33 +2991,12 @@ const PurchaseOrderForm = ({
             product.supplierIds &&
             product.supplierIds.length > 0
           ) {
-            const supplierId = product.supplierIds[0];
-
-            // Try to get supplier name from multiple sources
-            let supplierName = "";
-
-            // First, try from product's supplierNames
-            if (product.supplierNames && product.supplierNames.length > 0) {
-              supplierName = product.supplierNames[0];
-            }
-
-            // If not found, try to find from suppliers array
-            if (!supplierName && suppliers && suppliers.length > 0) {
-              const supplier = suppliers.find((s: any) => s._id === supplierId);
-              if (supplier) {
-                supplierName = supplier.name;
-              }
-            }
-
-            // Fallback to supplier ID if name not found
-            if (!supplierName) {
-              supplierName = `Supplier ${supplierId.substring(0, 8)}...`;
-            }
-
             return {
               ...poItem,
-              supplierId: supplierId,
-              supplierName: supplierName,
+              supplierId: product.supplierIds[0],
+              supplierName:
+                suppliers.find((s) => s._id === product.supplierIds[0])?.name ||
+                '',
             };
           }
         }
@@ -2931,44 +3004,47 @@ const PurchaseOrderForm = ({
       });
 
       setFormData({
-        supplierId: item.supplierId || "",
+        supplierId: item.supplierId || '',
         orderDate: item.orderDate
-          ? new Date(item.orderDate).toISOString().split("T")[0]
-          : new Date().toISOString().split("T")[0], // Default to today for dapur
+          ? new Date(item.orderDate).toISOString().split('T')[0]
+          : new Date().toISOString().split('T')[0],
         expectedDate: item.expectedDate
-          ? new Date(item.expectedDate).toISOString().split("T")[0]
-          : "",
+          ? new Date(item.expectedDate).toISOString().split('T')[0]
+          : '',
         items:
           processedItems.length > 0
             ? processedItems
             : [
                 {
-                  productId: "",
+                  productId: '',
                   quantity: 0,
-                  unit: "",
+                  unit: '',
                   unitPrice: 0,
                   totalPrice: 0,
                   receivedQuantity: 0,
+                  // Add PO's supplier data to new items
+                  supplierId: item.supplierId || '',
+                  supplierName: supplierName,
                 },
               ],
-        paymentTerms: item.paymentTerms || "NET 30",
-        deliveryAddress: item.deliveryAddress || "",
-        createdFromPRId: item.createdFromPRId || "",
-        taxPercent: item.taxPercent ? item.taxPercent.toString() : "",
+        paymentTerms: item.paymentTerms || 'NET 30',
+        deliveryAddress: item.deliveryAddress || '',
+        createdFromPRId: item.createdFromPRId || '',
+        taxPercent: item.taxPercent ? item.taxPercent.toString() : '',
       });
     }
-  }, [item, products]);
+  }, [item, products, suppliers, dapurs]);
 
   useEffect(() => {
-    if (
-      !isDapurUser &&
-      !formData.supplierId &&
-      suppliers &&
-      suppliers.length === 1
-    ) {
-      setFormData((prev) => ({ ...prev, supplierId: suppliers[0]._id }));
-    }
-  }, [suppliers, isDapurUser]);
+    console.log('PurchaseOrderForm Debug State:', {
+      hasItem: !!item,
+      itemSupplierId: item?.supplierId,
+      suppliersCount: suppliers?.length || 0,
+      formDataSupplierId: formData.supplierId,
+      supplierFound: suppliers?.find((s) => s._id === formData.supplierId),
+      allSuppliers: suppliers?.map((s) => ({ id: s._id, name: s.name })),
+    });
+  }, [item, suppliers, formData.supplierId]);
 
   const calculateTotals = () => {
     const subtotal = formData.items.reduce(
@@ -2989,9 +3065,9 @@ const PurchaseOrderForm = ({
       // Supplier selection is now optional and can be done later
       if (!formData.items || formData.items.length === 0) {
         toast({
-          title: "Error",
-          description: "Minimal 1 item harus diisi.",
-          variant: "destructive",
+          title: 'Error',
+          description: 'Minimal 1 item harus diisi.',
+          variant: 'destructive',
         });
         return;
       }
@@ -3004,9 +3080,9 @@ const PurchaseOrderForm = ({
           formItem.quantity <= 0
         ) {
           toast({
-            title: "Error",
+            title: 'Error',
             description: `Item ke-${i + 1} belum lengkap (produk, unit, quantity).`,
-            variant: "destructive",
+            variant: 'destructive',
           });
           return;
         }
@@ -3014,8 +3090,8 @@ const PurchaseOrderForm = ({
       const { subtotal, tax, total } = calculateTotals();
 
       // Determine supplier from items (use the most common supplier or first supplier)
-      let poSupplierId = "";
-      let poSupplierName = "";
+      let poSupplierId = '';
+      let poSupplierName = '';
 
       if (formData.items && formData.items.length > 0) {
         // Count supplier occurrences
@@ -3035,14 +3111,14 @@ const PurchaseOrderForm = ({
         // Find the most common supplier
         const mostCommonSupplier = Object.keys(supplierCounts).reduce(
           (a, b) => (supplierCounts[a] > supplierCounts[b] ? a : b),
-          ""
+          ''
         );
 
         if (mostCommonSupplier) {
           poSupplierId = mostCommonSupplier;
           poSupplierName = supplierNames[mostCommonSupplier];
 
-          console.log("PurchaseOrderForm: Determined PO supplier:", {
+          console.log('PurchaseOrderForm: Determined PO supplier:', {
             supplierId: poSupplierId,
             supplierName: poSupplierName,
             supplierCounts,
@@ -3058,8 +3134,8 @@ const PurchaseOrderForm = ({
         // Set supplier from items (most common supplier)
         supplierId: poSupplierId,
         supplierName: poSupplierName,
-        paymentTerms: formData.paymentTerms || "NET 30",
-        deliveryAddress: formData.deliveryAddress || "",
+        paymentTerms: formData.paymentTerms || 'NET 30',
+        deliveryAddress: formData.deliveryAddress || '',
         subtotal,
         tax,
         total,
@@ -3068,25 +3144,25 @@ const PurchaseOrderForm = ({
       // Simplified validation for dapur users
       if (!formData.orderDate) {
         toast({
-          title: "Error",
-          description: "Order date harus diisi.",
-          variant: "destructive",
+          title: 'Error',
+          description: 'Order date harus diisi.',
+          variant: 'destructive',
         });
         return;
       }
       if (!formData.expectedDate) {
         toast({
-          title: "Error",
-          description: "Delivery date harus diisi.",
-          variant: "destructive",
+          title: 'Error',
+          description: 'Delivery date harus diisi.',
+          variant: 'destructive',
         });
         return;
       }
       if (!formData.items || formData.items.length === 0) {
         toast({
-          title: "Error",
-          description: "Minimal 1 item harus diisi.",
-          variant: "destructive",
+          title: 'Error',
+          description: 'Minimal 1 item harus diisi.',
+          variant: 'destructive',
         });
         return;
       }
@@ -3099,9 +3175,9 @@ const PurchaseOrderForm = ({
           formItem.quantity <= 0
         ) {
           toast({
-            title: "Error",
+            title: 'Error',
             description: `Item ke-${i + 1} belum lengkap (produk, unit, quantity).`,
-            variant: "destructive",
+            variant: 'destructive',
           });
           return;
         }
@@ -3111,10 +3187,10 @@ const PurchaseOrderForm = ({
         orderDate: new Date(formData.orderDate),
         expectedDate: new Date(formData.expectedDate),
         // Set default values for dapur
-        supplierId: "",
-        paymentTerms: "NET 30",
-        deliveryAddress: "",
-        taxPercent: "0",
+        supplierId: '',
+        paymentTerms: 'NET 30',
+        deliveryAddress: '',
+        taxPercent: '0',
         subtotal: 0,
         tax: 0,
         total: 0,
@@ -3128,9 +3204,9 @@ const PurchaseOrderForm = ({
       items: [
         ...prev.items,
         {
-          productId: "",
+          productId: '',
           quantity: 0,
-          unit: "",
+          unit: '',
           unitPrice: isDapurUser ? 0 : 0,
           totalPrice: isDapurUser ? 0 : 0,
           receivedQuantity: 0,
@@ -3154,7 +3230,7 @@ const PurchaseOrderForm = ({
           const updatedItem = { ...formItem, [field]: value };
 
           // Auto-fill unit and supplier when product is selected
-          if (field === "productId" && value) {
+          if (field === 'productId' && value) {
             const selectedProduct = products.find((p: any) => p._id === value);
             if (selectedProduct) {
               // Auto-fill unit
@@ -3172,7 +3248,7 @@ const PurchaseOrderForm = ({
                 updatedItem.supplierId = supplierId;
 
                 // Try to get supplier name from multiple sources
-                let supplierName = "";
+                let supplierName = '';
 
                 // First, try from product's supplierNames
                 if (
@@ -3200,7 +3276,7 @@ const PurchaseOrderForm = ({
                 updatedItem.supplierName = supplierName;
 
                 console.log(
-                  "PurchaseOrderForm: Auto-filled supplier from product:",
+                  'PurchaseOrderForm: Auto-filled supplier from product:',
                   {
                     productName: selectedProduct.name,
                     supplierId: updatedItem.supplierId,
@@ -3217,7 +3293,7 @@ const PurchaseOrderForm = ({
           }
 
           // Only calculate total price for non-dapur users
-          if (!isDapurUser && (field === "quantity" || field === "unitPrice")) {
+          if (!isDapurUser && (field === 'quantity' || field === 'unitPrice')) {
             updatedItem.totalPrice =
               updatedItem.quantity * updatedItem.unitPrice;
           }
@@ -3231,12 +3307,12 @@ const PurchaseOrderForm = ({
   const { subtotal, tax, total } = calculateTotals();
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-3 gap-4">
+    <form onSubmit={handleSubmit} className='space-y-6'>
+      <div className='grid grid-cols-3 gap-4'>
         <div>
           <Label>Order Date *</Label>
           <Input
-            type="date"
+            type='date'
             value={formData.orderDate}
             onChange={(e) =>
               setFormData((prev) => ({
@@ -3250,7 +3326,7 @@ const PurchaseOrderForm = ({
         <div>
           <Label>Delivery Date *</Label>
           <Input
-            type="date"
+            type='date'
             value={formData.expectedDate}
             onChange={(e) =>
               setFormData((prev) => ({
@@ -3278,8 +3354,8 @@ const PurchaseOrderForm = ({
       <div>
         <Label>Tax Percent</Label>
         <Input
-          type="number"
-          step="0.01"
+          type='number'
+          step='0.01'
           value={formData.taxPercent}
           onChange={(e) =>
             setFormData((prev) => ({
@@ -3291,17 +3367,17 @@ const PurchaseOrderForm = ({
       </div>
 
       <div>
-        <div className="flex justify-between items-center mb-4">
+        <div className='flex justify-between items-center mb-4'>
           <Label>Items</Label>
           {!item && (
-            <Button type="button" onClick={addItem} size="sm">
-              <Plus className="mr-2 h-4 w-4" />
+            <Button type='button' onClick={addItem} size='sm'>
+              <Plus className='mr-2 h-4 w-4' />
               Add Item
             </Button>
           )}
         </div>
 
-        <div className="space-y-3">
+        <div className='space-y-3'>
           {formData.items.map((formItem: any, index: number) => {
             // Enhanced debugging untuk product lookup
             console.log(`PurchaseOrderForm: Item ${index} - Product ID:`, {
@@ -3352,7 +3428,7 @@ const PurchaseOrderForm = ({
                 // Check if product has a numeric _id field
                 if (
                   p._id &&
-                  typeof p._id === "number" &&
+                  typeof p._id === 'number' &&
                   p._id.toString() === formItem.productId.toString()
                 ) {
                   return true;
@@ -3400,27 +3476,27 @@ const PurchaseOrderForm = ({
                 key={index}
                 className={`grid gap-2 items-end ${
                   !isDapurUser
-                    ? "grid-cols-7"
-                    : user?.role === "akunting" && user?.entityType === "dapur"
-                      ? "grid-cols-7"
-                      : "grid-cols-5"
+                    ? 'grid-cols-7'
+                    : user?.role === 'akunting' && user?.entityType === 'dapur'
+                      ? 'grid-cols-7'
+                      : 'grid-cols-5'
                 }`}
               >
                 <div>
                   <Label>Product *</Label>
                   <Select
-                    value={formItem.productId || ""}
+                    value={formItem.productId || ''}
                     onValueChange={(value) =>
-                      updateItem(index, "productId", value)
+                      updateItem(index, 'productId', value)
                     }
                     disabled={!!item} // Disable when editing existing PO (item prop)
                   >
-                    <SelectTrigger className={item ? "bg-muted" : ""}>
-                      <SelectValue placeholder="Select product" />
+                    <SelectTrigger className={item ? 'bg-muted' : ''}>
+                      <SelectValue placeholder='Select product' />
                     </SelectTrigger>
                     <SelectContent>
                       {products.map((product: any) => (
-                        <SelectItem key={product._id} value={product._id || ""}>
+                        <SelectItem key={product._id} value={product._id || ''}>
                           {product.name}
                         </SelectItem>
                       ))}
@@ -3431,10 +3507,10 @@ const PurchaseOrderForm = ({
                 <div>
                   <Label>Quantity</Label>
                   <Input
-                    type="number"
+                    type='number'
                     value={formItem.quantity}
                     onChange={(e) =>
-                      updateItem(index, "quantity", parseFloat(e.target.value))
+                      updateItem(index, 'quantity', parseFloat(e.target.value))
                     }
                   />
                 </div>
@@ -3443,9 +3519,9 @@ const PurchaseOrderForm = ({
                   <Label>Unit</Label>
                   <Input
                     value={formItem.unit}
-                    onChange={(e) => updateItem(index, "unit", e.target.value)}
+                    onChange={(e) => updateItem(index, 'unit', e.target.value)}
                     disabled={!!item} // Disable when editing existing PO (item prop)
-                    className={item ? "bg-muted" : ""}
+                    className={item ? 'bg-muted' : ''}
                   />
                 </div>
 
@@ -3454,12 +3530,12 @@ const PurchaseOrderForm = ({
                     <div>
                       <Label>Unit Price</Label>
                       <Input
-                        type="string"
+                        type='string'
                         value={formItem.unitPrice}
                         onChange={(e) =>
                           updateItem(
                             index,
-                            "unitPrice",
+                            'unitPrice',
                             parseFloat(e.target.value)
                           )
                         }
@@ -3472,45 +3548,45 @@ const PurchaseOrderForm = ({
                         value={
                           formItem.totalPrice
                             ? `Rp ${formItem.totalPrice.toLocaleString()}`
-                            : "Rp 0"
+                            : 'Rp 0'
                         }
                         readOnly
-                        className="bg-muted"
+                        className='bg-muted'
                       />
                     </div>
                   </>
                 )}
 
                 {/* Dapur akunting melihat Buy Price dan Total */}
-                {user?.role === "akunting" && user?.entityType === "dapur" && (
+                {user?.role === 'akunting' && user?.entityType === 'dapur' && (
                   <>
                     <div>
                       <Label>Buy Price</Label>
                       <Input
-                        type="number"
-                        step="0.01"
+                        type='number'
+                        step='0.01'
                         value={formItem.unitPrice || 0}
                         onChange={(e) =>
                           updateItem(
                             index,
-                            "unitPrice",
+                            'unitPrice',
                             parseFloat(e.target.value) || 0
                           )
                         }
-                        placeholder="0"
+                        placeholder='0'
                       />
                     </div>
 
                     <div>
                       <Label>Total</Label>
                       <Input
-                        type="number"
+                        type='number'
                         value={(
                           (formItem.quantity || 0) * (formItem.unitPrice || 0)
                         ).toFixed(2)}
                         readOnly
-                        className="bg-muted"
-                        placeholder="0"
+                        className='bg-muted'
+                        placeholder='0'
                       />
                     </div>
                   </>
@@ -3518,12 +3594,12 @@ const PurchaseOrderForm = ({
 
                 {!item && (
                   <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
+                    type='button'
+                    variant='destructive'
+                    size='sm'
                     onClick={() => removeItem(index)}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className='h-4 w-4' />
                   </Button>
                 )}
               </div>
@@ -3534,14 +3610,42 @@ const PurchaseOrderForm = ({
 
       {!isDapurUser || item ? (
         // Full summary for non-dapur users OR when editing existing PO
-        <div className="space-y-4">
+        <div className='space-y-4'>
           {/* Supplier Summary */}
-          <div className="p-4 border rounded-lg bg-blue-50">
-            <Label className="text-sm font-medium text-blue-800">
+          <div className='p-4 border rounded-lg bg-blue-50'>
+            <Label className='text-sm font-medium text-blue-800'>
               Selected Supplier
             </Label>
-            <div className="mt-2">
+            <div className='mt-2'>
               {(() => {
+                // First, check for the top-level supplierId
+                if (formData.supplierId) {
+                  // Try to find the supplier name from the suppliers array
+                  const supplierName =
+                    suppliers?.find((s) => s._id === formData.supplierId)
+                      ?.name ||
+                    // Or from the first item that has this supplierId
+                    formData.items.find(
+                      (item) => item.supplierId === formData.supplierId
+                    )?.supplierName ||
+                    // Fallback to ID
+                    `Supplier ${formData.supplierId.substring(0, 8)}...`;
+
+                  return (
+                    <div className='flex items-center gap-2'>
+                      <Badge
+                        variant='secondary'
+                        className='text-sm max-w-full flex-1'
+                      >
+                        <span className='truncate block' title={supplierName}>
+                          {supplierName}
+                        </span>
+                      </Badge>
+                    </div>
+                  );
+                }
+
+                // If no top-level supplier, fall back to the previous counting logic
                 const supplierCounts: { [key: string]: number } = {};
                 const supplierNames: { [key: string]: string } = {};
 
@@ -3557,55 +3661,54 @@ const PurchaseOrderForm = ({
 
                 const mostCommonSupplier = Object.keys(supplierCounts).reduce(
                   (a, b) => (supplierCounts[a] > supplierCounts[b] ? a : b),
-                  ""
+                  ''
                 );
 
                 if (mostCommonSupplier) {
                   return (
-                    <div className="flex items-center gap-2">
+                    <div className='flex items-center gap-2'>
                       <Badge
-                        variant="secondary"
-                        className="text-sm max-w-full flex-1"
+                        variant='secondary'
+                        className='text-sm max-w-full flex-1'
                       >
                         <span
-                          className="truncate block"
+                          className='truncate block'
                           title={supplierNames[mostCommonSupplier]}
                         >
                           {supplierNames[mostCommonSupplier]}
                         </span>
                       </Badge>
-                      <span className="text-sm text-blue-600 flex-shrink-0">
+                      <span className='text-sm text-blue-600 flex-shrink-0'>
                         ({supplierCounts[mostCommonSupplier]} items)
                       </span>
                     </div>
                   );
                 }
                 return (
-                  <span className="text-sm text-gray-500">
+                  <span className='text-sm text-gray-500'>
                     No supplier selected
                   </span>
                 );
               })()}
             </div>
           </div>
-
           {/* Financial Summary */}
-          <div className="grid grid-cols-3 gap-4 text-right">
+          <div className='grid grid-cols-3 gap-4 text-right'>
             <div>
               <Label>Subtotal</Label>
-              <div className="text-lg font-semibold">
+              <div className='text-lg font-semibold'>
                 Rp {subtotal.toLocaleString()}
               </div>
             </div>
             <div>
               <Label>Tax ({parseFloat(formData.taxPercent) || 0}%)</Label>
-              <div className="text-lg font-semibold">
+              <div className='text-lg font-semibold'>
                 Rp {tax.toLocaleString()}
               </div>
             </div>
             <div>
               <Label>Total</Label>
-              <div className="text-xl font-bold text-green-600">
+              <div className='text-xl font-bold text-green-600'>
                 Rp {total.toLocaleString()}
               </div>
             </div>
@@ -3613,14 +3716,14 @@ const PurchaseOrderForm = ({
         </div>
       ) : (
         // Summary for dapur users
-        <div className="text-right">
-          {user?.role === "akunting" && user?.entityType === "dapur" ? (
+        <div className='text-right'>
+          {user?.role === 'akunting' && user?.entityType === 'dapur' ? (
             // Enhanced summary for dapur akunting
-            <div className="grid grid-cols-3 gap-4 text-right">
+            <div className='grid grid-cols-3 gap-4 text-right'>
               <div>
                 <Label>Total Buy Price</Label>
-                <div className="text-lg font-semibold text-green-600">
-                  Rp{" "}
+                <div className='text-lg font-semibold text-green-600'>
+                  Rp{' '}
                   {formData.items
                     .reduce((total: number, item: any) => {
                       return total + (item.unitPrice || 0);
@@ -3630,14 +3733,14 @@ const PurchaseOrderForm = ({
               </div>
               <div>
                 <Label>Total Items</Label>
-                <div className="text-lg font-semibold">
+                <div className='text-lg font-semibold'>
                   {formData.items.length} items
                 </div>
               </div>
               <div>
                 <Label>Total Amount</Label>
-                <div className="text-xl font-bold text-blue-600">
-                  Rp{" "}
+                <div className='text-xl font-bold text-blue-600'>
+                  Rp{' '}
                   {formData.items
                     .reduce((total: number, item: any) => {
                       return (
@@ -3652,7 +3755,7 @@ const PurchaseOrderForm = ({
             // Simple summary for other dapur users
             <div>
               <Label>Total Items</Label>
-              <div className="text-xl font-bold text-green-600">
+              <div className='text-xl font-bold text-green-600'>
                 {formData.items.length} items
               </div>
             </div>
@@ -3660,15 +3763,15 @@ const PurchaseOrderForm = ({
         </div>
       )}
 
-      <div className="flex space-x-2">
-        <Button type="submit" className="flex-1">
-          {item ? "Update" : "Create"} Purchase Order
+      <div className='flex space-x-2'>
+        <Button type='submit' className='flex-1'>
+          {item ? 'Update' : 'Create'} Purchase Order
         </Button>
         <Button
-          type="button"
-          variant="outline"
+          type='button'
+          variant='outline'
           onClick={onClose}
-          className="flex-1"
+          className='flex-1'
         >
           Cancel
         </Button>
@@ -3691,8 +3794,8 @@ const GoodsReceiptForm = ({
   const { user } = useAuth();
 
   // Debug logging untuk memastikan props diterima dengan benar
-  console.log("GoodsReceiptForm: Props received:", {
-    item: item ? "exists" : "null",
+  console.log('GoodsReceiptForm: Props received:', {
+    item: item ? 'exists' : 'null',
     purchaseOrdersCount: purchaseOrders?.length || 0,
     suppliersCount: suppliers?.length || 0,
     warehousesCount: warehouses?.length || 0,
@@ -3705,11 +3808,11 @@ const GoodsReceiptForm = ({
           entityType: user.entityType,
           entityId: user.entityId,
         }
-      : "null",
+      : 'null',
   });
 
   // Debug warehouse data
-  console.log("GoodsReceiptForm: Warehouse data:", {
+  console.log('GoodsReceiptForm: Warehouse data:', {
     warehouses: warehouses?.map((w) => ({
       id: w._id,
       name: w.name,
@@ -3720,27 +3823,27 @@ const GoodsReceiptForm = ({
     userEntityId: user?.entityId,
   });
   const INITIAL_FORM_DATA = {
-    poId: item?.poId || "",
+    poId: item?.poId || '',
     receiptDate: item?.receiptDate
-      ? new Date(item.receiptDate).toISOString().split("T")[0]
-      : new Date().toISOString().split("T")[0],
-    warehouseId: item?.warehouseId || "",
-    supplierId: item?.supplierId || "",
-    supplierName: item?.supplierName || "",
-    dapurId: item?.dapurId || "",
-    dapurName: item?.dapurName || "",
+      ? new Date(item.receiptDate).toISOString().split('T')[0]
+      : new Date().toISOString().split('T')[0],
+    warehouseId: item?.warehouseId || '',
+    supplierId: item?.supplierId || '',
+    supplierName: item?.supplierName || '',
+    dapurId: item?.dapurId || '',
+    dapurName: item?.dapurName || '',
     items: item?.items || [
       {
-        productId: "",
+        productId: '',
         quantity: 0,
-        unit: "",
+        unit: '',
         receivedQuantity: 0,
-        batchNumber: "",
-        condition: "good",
+        batchNumber: '',
+        condition: 'good',
       },
     ],
-    notes: item?.notes || "",
-    status: item?.status || "draft",
+    notes: item?.notes || '',
+    status: item?.status || 'draft',
   };
 
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
@@ -3748,14 +3851,14 @@ const GoodsReceiptForm = ({
   function generateGRNNumber(existingNumbers: string[] = []) {
     const now = new Date();
     const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const month = String(now.getMonth() + 1).padStart(2, '0');
     const base = `GRN-${year}${month}-`;
     const nums = existingNumbers
       .filter((num) => num.startsWith(base))
-      .map((num) => parseInt(num.replace(base, ""), 10))
+      .map((num) => parseInt(num.replace(base, ''), 10))
       .filter((n) => !isNaN(n));
     const next = (nums.length ? Math.max(...nums) : 0) + 1;
-    return `${base}${String(next).padStart(3, "0")}`;
+    return `${base}${String(next).padStart(3, '0')}`;
   }
 
   const handlePOChange = (poId: string) => {
@@ -3768,7 +3871,7 @@ const GoodsReceiptForm = ({
         (d) => d._id === po.dapurId || d._id === po.entityId
       );
 
-      console.log("GoodsReceiptForm: PO details found:", {
+      console.log('GoodsReceiptForm: PO details found:', {
         poNumber: po.poNumber,
         supplierId: po.supplierId,
         supplierFound: !!supplier,
@@ -3779,17 +3882,17 @@ const GoodsReceiptForm = ({
       setFormData((prev) => ({
         ...prev,
         poId,
-        supplierId: po.supplierId || "",
-        supplierName: supplier?.name || po.supplierName || "",
-        dapurId: po.dapurId || po.entityId || "",
-        dapurName: dapur?.name || po.entityName || "",
+        supplierId: po.supplierId || '',
+        supplierName: supplier?.name || po.supplierName || '',
+        dapurId: po.dapurId || po.entityId || '',
+        dapurName: dapur?.name || po.entityName || '',
         items: po.items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
           unit: item.unit,
           receivedQuantity: 0,
-          batchNumber: "",
-          condition: "good", // Default condition
+          batchNumber: '',
+          condition: 'good', // Default condition
         })),
       }));
     }
@@ -3812,27 +3915,27 @@ const GoodsReceiptForm = ({
       }
 
       setFormData({
-        poId: item.poId || "",
+        poId: item.poId || '',
         receiptDate: item.receiptDate
-          ? new Date(item.receiptDate).toISOString().split("T")[0]
-          : new Date().toISOString().split("T")[0],
-        warehouseId: item.warehouseId || "",
-        supplierId: item.supplierId || supplier?.id || "",
-        supplierName: item.supplierName || supplier?.name || "",
-        dapurId: item.dapurId || dapur?.id || "",
-        dapurName: item.dapurName || dapur?.name || "",
-        status: item.status || "draft",
+          ? new Date(item.receiptDate).toISOString().split('T')[0]
+          : new Date().toISOString().split('T')[0],
+        warehouseId: item.warehouseId || '',
+        supplierId: item.supplierId || supplier?.id || '',
+        supplierName: item.supplierName || supplier?.name || '',
+        dapurId: item.dapurId || dapur?.id || '',
+        dapurName: item.dapurName || dapur?.name || '',
+        status: item.status || 'draft',
         items: item.items || [
           {
-            productId: "",
+            productId: '',
             quantity: 0,
-            unit: "",
+            unit: '',
             receivedQuantity: 0,
-            batchNumber: "",
-            condition: "good",
+            batchNumber: '',
+            condition: 'good',
           },
         ],
-        notes: item.notes || "",
+        notes: item.notes || '',
       });
     }
   }, [item, purchaseOrders, suppliers, dapurs]);
@@ -3863,7 +3966,7 @@ const GoodsReceiptForm = ({
           const updatedItem = { ...item, [field]: value };
 
           // Auto-fill unit when product is selected
-          if (field === "productId" && value) {
+          if (field === 'productId' && value) {
             const selectedProduct = (products || []).find(
               (p: any) => p._id === value
             );
@@ -3881,23 +3984,23 @@ const GoodsReceiptForm = ({
 
   // Debug logging untuk memahami masalah dropdown PO
   console.log(
-    "GoodsReceiptForm: purchaseOrders received:",
+    'GoodsReceiptForm: purchaseOrders received:',
     purchaseOrders?.length || 0
   );
-  console.log("GoodsReceiptForm: user info:", {
+  console.log('GoodsReceiptForm: user info:', {
     role: user?.role,
     entityType: user?.entityType,
     entityId: user?.entityId,
   });
   console.log(
-    "GoodsReceiptForm: Sample purchaseOrders:",
+    'GoodsReceiptForm: Sample purchaseOrders:',
     purchaseOrders?.slice(0, 3)
   );
 
   // Filter PO berdasarkan role dan status
   const filteredPOs = (purchaseOrders || [])
     .filter((po) => {
-      console.log("GoodsReceiptForm: Checking PO:", {
+      console.log('GoodsReceiptForm: Checking PO:', {
         poNumber: po.poNumber,
         status: po.status,
         entityId: po.entityId,
@@ -3908,77 +4011,77 @@ const GoodsReceiptForm = ({
       });
 
       // Filter berdasarkan role dan entity
-      if (user?.role === "superadmin") {
-        console.log("GoodsReceiptForm: Superadmin - allowing PO:", po.poNumber);
+      if (user?.role === 'superadmin') {
+        console.log('GoodsReceiptForm: Superadmin - allowing PO:', po.poNumber);
         return true; // Superadmin bisa lihat semua
       }
 
-      if (user?.entityType === "koperasi") {
+      if (user?.entityType === 'koperasi') {
         // Koperasi bisa lihat PO sendiri dan PO dari dapur yang dikirim ke koperasi
         const allowed =
-          po.entityType === "DAPUR" || po.entityType === "KOPERASI";
+          po.entityType === 'DAPUR' || po.entityType === 'KOPERASI';
         console.log(
-          "GoodsReceiptForm: Koperasi user - PO allowed:",
+          'GoodsReceiptForm: Koperasi user - PO allowed:',
           allowed,
-          "for PO:",
+          'for PO:',
           po.poNumber
         );
         return allowed;
       }
 
-      if (user?.entityType === "dapur") {
+      if (user?.entityType === 'dapur') {
         // Dapur bisa lihat PO sendiri dan PO dari koperasi yang ditujukan ke dapur
         const allowed =
           po.entityId === user.entityId || po.targetEntityId === user.entityId;
         console.log(
-          "GoodsReceiptForm: Dapur user - PO allowed:",
+          'GoodsReceiptForm: Dapur user - PO allowed:',
           allowed,
-          "for PO:",
+          'for PO:',
           po.poNumber
         );
         return allowed;
       }
 
       console.log(
-        "GoodsReceiptForm: No matching user type - denying PO:",
+        'GoodsReceiptForm: No matching user type - denying PO:',
         po.poNumber
       );
       return false;
     })
     .filter((po) => {
       // Filter berdasarkan status yang sudah dibayar - hanya confirmed
-      const allowedStatuses = ["confirmed"];
+      const allowedStatuses = ['confirmed'];
       const allowed = allowedStatuses.includes(po.status);
       console.log(
-        "GoodsReceiptForm: Status check - PO:",
+        'GoodsReceiptForm: Status check - PO:',
         po.poNumber,
-        "Status:",
+        'Status:',
         po.status,
-        "Allowed:",
+        'Allowed:',
         allowed
       );
       return allowed;
     });
 
-  console.log("GoodsReceiptForm: Filtered POs count:", filteredPOs.length);
+  console.log('GoodsReceiptForm: Filtered POs count:', filteredPOs.length);
   console.log(
-    "GoodsReceiptForm: Filtered POs:",
+    'GoodsReceiptForm: Filtered POs:',
     filteredPOs.map((po) => ({ poNumber: po.poNumber, status: po.status }))
   );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
+    <form onSubmit={handleSubmit} className='space-y-6'>
+      <div className='grid grid-cols-2 gap-4'>
         {/* Purchase Order Selection */}
         <div>
           <Label>Purchase Order *</Label>
           <Select value={formData.poId} onValueChange={handlePOChange}>
             <SelectTrigger>
-              <SelectValue placeholder="Select PO" />
+              <SelectValue placeholder='Select PO' />
             </SelectTrigger>
             <SelectContent>
               {filteredPOs.length === 0 ? (
-                <SelectItem value="" disabled>
+                <SelectItem value='' disabled>
                   No available Purchase Orders
                 </SelectItem>
               ) : (
@@ -3990,21 +4093,21 @@ const GoodsReceiptForm = ({
                     (d) => d._id === po.entityId
                   );
 
-                  let source = "";
-                  if (po.entityId && po.entityType === "SUPPLIER") {
-                    source = `For ${supplier?.name || "Supplier"}`;
+                  let source = '';
+                  if (po.entityId && po.entityType === 'SUPPLIER') {
+                    source = `For ${supplier?.name || 'Supplier'}`;
                   } else if (po.entityId) {
-                    source = `From ${dapur?.name || "Dapur"}`;
+                    source = `From ${dapur?.name || 'Dapur'}`;
                   } else {
-                    source = `To ${supplier?.name || "Supplier"}`;
+                    source = `To ${supplier?.name || 'Supplier'}`;
                   }
 
                   return (
-                    <SelectItem key={po._id} value={po._id || ""}>
-                      <div className="flex flex-col">
-                        <span className="font-medium">{po.poNumber}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {source} - {po.status} - Rp{" "}
+                    <SelectItem key={po._id} value={po._id || ''}>
+                      <div className='flex flex-col'>
+                        <span className='font-medium'>{po.poNumber}</span>
+                        <span className='text-xs text-muted-foreground'>
+                          {source} - {po.status} - Rp{' '}
                           {po.total?.toLocaleString() || 0}
                         </span>
                       </div>
@@ -4015,25 +4118,25 @@ const GoodsReceiptForm = ({
             </SelectContent>
           </Select>
           {filteredPOs.length === 0 && (
-            <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-              <p className="text-sm text-yellow-800">
+            <div className='mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded-md'>
+              <p className='text-sm text-yellow-800'>
                 <strong>No Purchase Orders Available</strong>
               </p>
-              <p className="text-xs text-yellow-700 mt-1">
+              <p className='text-xs text-yellow-700 mt-1'>
                 • Make sure you have Purchase Orders with status: approved,
                 confirmed, sent_to_koperasi, or received_by_koperasi
               </p>
-              <p className="text-xs text-yellow-700">
+              <p className='text-xs text-yellow-700'>
                 • Your role ({user?.role}) and entity ({user?.entityType}) may
                 limit which POs you can see
               </p>
-              <p className="text-xs text-yellow-700">
+              <p className='text-xs text-yellow-700'>
                 • Total POs in system: {purchaseOrders.length}
               </p>
             </div>
           )}
           {formData.poId && (
-            <div className="mt-2 text-sm text-muted-foreground">
+            <div className='mt-2 text-sm text-muted-foreground'>
               {(() => {
                 const selectedPO = (purchaseOrders || []).find(
                   (po) => po._id === formData.poId
@@ -4048,13 +4151,13 @@ const GoodsReceiptForm = ({
                   return (
                     <div>
                       <p>
-                        <strong>Supplier:</strong> {supplier?.name || "N/A"}
+                        <strong>Supplier:</strong> {supplier?.name || 'N/A'}
                       </p>
                       <p>
-                        <strong>Dapur:</strong> {dapur?.name || "N/A"}
+                        <strong>Dapur:</strong> {dapur?.name || 'N/A'}
                       </p>
                       <p>
-                        <strong>Total:</strong> Rp{" "}
+                        <strong>Total:</strong> Rp{' '}
                         {selectedPO.total?.toLocaleString() || 0}
                       </p>
                       <p>
@@ -4071,9 +4174,9 @@ const GoodsReceiptForm = ({
         {/* Supplier Info */}
         <div>
           <Label>Supplier</Label>
-          <div className="mt-2 p-3 bg-gray-50 rounded-md">
-            <div className="text-sm">
-              {formData.supplierName || "Select a Purchase Order"}
+          <div className='mt-2 p-3 bg-gray-50 rounded-md'>
+            <div className='text-sm'>
+              {formData.supplierName || 'Select a Purchase Order'}
             </div>
           </div>
         </div>
@@ -4081,9 +4184,9 @@ const GoodsReceiptForm = ({
         {/* Dapur Info */}
         <div>
           <Label>Dapur</Label>
-          <div className="mt-2 p-3 bg-gray-50 rounded-md">
-            <div className="text-sm">
-              {formData.dapurName || "Select a Purchase Order"}
+          <div className='mt-2 p-3 bg-gray-50 rounded-md'>
+            <div className='text-sm'>
+              {formData.dapurName || 'Select a Purchase Order'}
             </div>
           </div>
         </div>
@@ -4092,7 +4195,7 @@ const GoodsReceiptForm = ({
         <div>
           <Label>Receipt Date *</Label>
           <Input
-            type="date"
+            type='date'
             value={formData.receiptDate}
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, receiptDate: e.target.value }))
@@ -4109,16 +4212,16 @@ const GoodsReceiptForm = ({
             }
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select warehouse" />
+              <SelectValue placeholder='Select warehouse' />
             </SelectTrigger>
             <SelectContent>
               {(warehouses || []).length === 0 ? (
-                <SelectItem value="" disabled>
+                <SelectItem value='' disabled>
                   No warehouses available
                 </SelectItem>
               ) : (
                 (warehouses || []).map((warehouse: Warehouse) => (
-                  <SelectItem key={warehouse._id} value={warehouse._id || ""}>
+                  <SelectItem key={warehouse._id} value={warehouse._id || ''}>
                     {warehouse.name} ({warehouse.type})
                   </SelectItem>
                 ))
@@ -4126,15 +4229,15 @@ const GoodsReceiptForm = ({
             </SelectContent>
           </Select>
           {(warehouses || []).length === 0 && (
-            <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-              <p className="text-sm text-yellow-800">
+            <div className='mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded-md'>
+              <p className='text-sm text-yellow-800'>
                 <strong>No Warehouses Available</strong>
               </p>
-              <p className="text-xs text-yellow-700 mt-1">
+              <p className='text-xs text-yellow-700 mt-1'>
                 • Make sure warehouses exist for your entity type (
                 {user?.entityType})
               </p>
-              <p className="text-xs text-yellow-700">
+              <p className='text-xs text-yellow-700'>
                 • Total warehouses in system: {warehouses?.length || 0}
               </p>
             </div>
@@ -4152,8 +4255,8 @@ const GoodsReceiptForm = ({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="draft">Draft</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value='draft'>Draft</SelectItem>
+              <SelectItem value='completed'>Completed</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -4162,11 +4265,11 @@ const GoodsReceiptForm = ({
       <div>
         <Label>Items</Label>
         {formData.items.length === 0 ? (
-          <div className="mt-2 p-4 border rounded bg-muted text-center text-muted-foreground">
+          <div className='mt-2 p-4 border rounded bg-muted text-center text-muted-foreground'>
             Pilih Purchase Order terlebih dahulu untuk melihat items
           </div>
         ) : (
-          <div className="space-y-3 mt-2">
+          <div className='space-y-3 mt-2'>
             {formData.items.map((item: any, index: number) => {
               const product = products.find((p) => p._id === item.productId);
               const isOverReceived = item.receivedQuantity > item.quantity;
@@ -4175,15 +4278,15 @@ const GoodsReceiptForm = ({
                 <div
                   key={index}
                   className={`grid grid-cols-6 gap-2 items-end p-3 border rounded ${
-                    isOverReceived ? "border-red-200 bg-red-50" : ""
+                    isOverReceived ? 'border-red-200 bg-red-50' : ''
                   }`}
                 >
                   <div>
                     <Label>Product</Label>
                     <Input
-                      value={product?.name || ""}
+                      value={product?.name || ''}
                       readOnly
-                      className="bg-muted"
+                      className='bg-muted'
                     />
                   </div>
                   <div>
@@ -4191,31 +4294,31 @@ const GoodsReceiptForm = ({
                     <Input
                       value={item.quantity}
                       readOnly
-                      className="bg-muted"
+                      className='bg-muted'
                     />
                   </div>
                   <div>
                     <Label>Unit</Label>
-                    <Input value={item.unit} readOnly className="bg-muted" />
+                    <Input value={item.unit} readOnly className='bg-muted' />
                   </div>
                   <div>
                     <Label>Received Qty *</Label>
                     <Input
-                      type="number"
-                      min="0"
+                      type='number'
+                      min='0'
                       max={item.quantity * 1.1} // Allow 10% over-receipt
                       value={item.receivedQuantity}
                       onChange={(e) =>
                         updateItem(
                           index,
-                          "receivedQuantity",
+                          'receivedQuantity',
                           parseFloat(e.target.value) || 0
                         )
                       }
-                      className={isOverReceived ? "border-red-500" : ""}
+                      className={isOverReceived ? 'border-red-500' : ''}
                     />
                     {isOverReceived && (
-                      <p className="text-xs text-red-500 mt-1">
+                      <p className='text-xs text-red-500 mt-1'>
                         Melebihi quantity yang dipesan
                       </p>
                     )}
@@ -4225,26 +4328,26 @@ const GoodsReceiptForm = ({
                     <Input
                       value={item.batchNumber}
                       onChange={(e) =>
-                        updateItem(index, "batchNumber", e.target.value)
+                        updateItem(index, 'batchNumber', e.target.value)
                       }
-                      placeholder="Opsional"
+                      placeholder='Opsional'
                     />
                   </div>
                   <div>
                     <Label>Condition</Label>
                     <Select
-                      value={item.condition || "good"}
+                      value={item.condition || 'good'}
                       onValueChange={(value) =>
-                        updateItem(index, "condition", value)
+                        updateItem(index, 'condition', value)
                       }
                     >
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="good">Good</SelectItem>
-                        <SelectItem value="damaged">Damaged</SelectItem>
-                        <SelectItem value="expired">Expired</SelectItem>
+                        <SelectItem value='good'>Good</SelectItem>
+                        <SelectItem value='damaged'>Damaged</SelectItem>
+                        <SelectItem value='expired'>Expired</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -4256,22 +4359,22 @@ const GoodsReceiptForm = ({
 
         {/* Summary */}
         {formData.items.length > 0 && (
-          <div className="mt-4 p-3 border rounded bg-muted">
-            <h4 className="font-medium mb-2">Summary:</h4>
-            <div className="grid grid-cols-3 gap-4 text-sm">
+          <div className='mt-4 p-3 border rounded bg-muted'>
+            <h4 className='font-medium mb-2'>Summary:</h4>
+            <div className='grid grid-cols-3 gap-4 text-sm'>
               <div>
-                <span className="font-medium">Total Items:</span>{" "}
+                <span className='font-medium'>Total Items:</span>{' '}
                 {formData.items.length}
               </div>
               <div>
-                <span className="font-medium">Total Ordered:</span>{" "}
+                <span className='font-medium'>Total Ordered:</span>{' '}
                 {formData.items.reduce(
                   (sum, item) => sum + (item.quantity || 0),
                   0
                 )}
               </div>
               <div>
-                <span className="font-medium">Total Received:</span>{" "}
+                <span className='font-medium'>Total Received:</span>{' '}
                 {formData.items.reduce(
                   (sum, item) => sum + (item.receivedQuantity || 0),
                   0
@@ -4293,15 +4396,15 @@ const GoodsReceiptForm = ({
         />
       </div>
 
-      <div className="flex space-x-2">
-        <Button type="submit" className="flex-1">
-          {item ? "Update" : "Create"} Goods Receipt Note
+      <div className='flex space-x-2'>
+        <Button type='submit' className='flex-1'>
+          {item ? 'Update' : 'Create'} Goods Receipt Note
         </Button>
         <Button
-          type="button"
-          variant="outline"
+          type='button'
+          variant='outline'
           onClick={onClose}
-          className="flex-1"
+          className='flex-1'
         >
           Cancel
         </Button>

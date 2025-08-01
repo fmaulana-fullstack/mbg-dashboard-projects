@@ -4,11 +4,11 @@ import { api } from './apiClient';
 export async function getSuppliers(): Promise<Supplier[]> {
   try {
     const response = await api.get<Supplier[]>('/suppliers');
-    
+
     if (Array.isArray(response)) {
       return response;
     } else {
-      console.warn('SupplierService: Unexpected response format:', response);
+      console.log('SupplierService: Unexpected response format:', response);
       return [];
     }
   } catch (error) {
@@ -20,7 +20,7 @@ export async function getSuppliers(): Promise<Supplier[]> {
 export async function getSupplierById(id: string): Promise<Supplier> {
   try {
     const response = await api.get<Supplier>(`/suppliers/${id}`);
-    
+
     if (response && response._id) {
       return response;
     } else {
@@ -32,10 +32,12 @@ export async function getSupplierById(id: string): Promise<Supplier> {
   }
 }
 
-export async function createSupplier(data: Omit<Supplier, '_id'>): Promise<Supplier> {
+export async function createSupplier(
+  data: Omit<Supplier, '_id'>
+): Promise<Supplier> {
   try {
     const response = await api.post<Supplier>('/suppliers', data);
-    
+
     if (response && response._id) {
       return response;
     } else {
@@ -50,10 +52,13 @@ export async function createSupplier(data: Omit<Supplier, '_id'>): Promise<Suppl
   }
 }
 
-export async function updateSupplier(id: string, data: Partial<Supplier>): Promise<Supplier> {
+export async function updateSupplier(
+  id: string,
+  data: Partial<Supplier>
+): Promise<Supplier> {
   try {
     const response = await api.put<Supplier>(`/suppliers/${id}`, data);
-    
+
     if (response && response._id) {
       return response;
     } else {
@@ -71,7 +76,7 @@ export async function updateSupplier(id: string, data: Partial<Supplier>): Promi
 export async function deleteSupplier(id: string): Promise<boolean> {
   try {
     const response = await api.delete<any>(`/suppliers/${id}`);
-    
+
     // apiClient already extracts data.data, so response is the actual data
     // For delete operations, we just need to check if the request was successful
     // If we reach here, it means the request was successful (no error thrown)
@@ -87,12 +92,17 @@ export async function deleteSupplier(id: string): Promise<boolean> {
 
 export async function searchSuppliers(query: string): Promise<Supplier[]> {
   try {
-    const response = await api.get<Supplier[]>(`/suppliers?search=${encodeURIComponent(query)}`);
-    
+    const response = await api.get<Supplier[]>(
+      `/suppliers?search=${encodeURIComponent(query)}`
+    );
+
     if (Array.isArray(response)) {
       return response;
     } else {
-      console.warn('SupplierService: Unexpected search response format:', response);
+      console.warn(
+        'SupplierService: Unexpected search response format:',
+        response
+      );
       return [];
     }
   } catch (error) {
@@ -106,31 +116,39 @@ export interface SupplierPO {
   poNumber: string;
   orderDate: string;
   expectedDate: string;
-  status: 'draft' | 'approved' | 'sent_to_koperasi' | 'received_by_koperasi' | 'sent_to_supplier' | 'confirmed' | 'completed' | 'cancelled';
+  status:
+    | 'draft'
+    | 'approved'
+    | 'sent_to_koperasi'
+    | 'received_by_koperasi'
+    | 'sent_to_supplier'
+    | 'confirmed'
+    | 'completed'
+    | 'cancelled';
   items: SupplierPOItem[];
   subtotal: number;
   tax: number;
   total: number;
   deliveryAddress: string;
   notes?: string;
-  
+
   // Entity data
   entityId: string;
   entityType: string;
   entityName: string;
-  
+
   // Supplier data
   supplierEntityId: string;
   supplierEntityType: string;
   supplierEntityName: string;
-  
+
   // Timestamps
   createdAt: string;
   updatedAt?: string;
   createdBy: string;
   sentToSupplierAt?: string;
   confirmedBySupplierAt?: string;
-  
+
   // Status history
   statusHistory?: Array<{
     status: string;
@@ -138,7 +156,7 @@ export interface SupplierPO {
     at: string;
     notes: string;
   }>;
-  
+
   isActive: boolean;
 }
 
@@ -168,7 +186,7 @@ export interface ConfirmPOData {
 export async function getSupplierPOs(): Promise<SupplierPO[]> {
   try {
     const response = await api.get<any>('/purchaseOrders');
-    
+
     // Handle various response formats
     let pos: SupplierPO[];
     if (response && response.data && Array.isArray(response.data)) {
@@ -181,7 +199,7 @@ export async function getSupplierPOs(): Promise<SupplierPO[]> {
       console.error('Invalid supplier POs response format:', response);
       return [];
     }
-    
+
     console.log('Supplier POs loaded:', pos.length);
     return pos;
   } catch (error) {
@@ -194,7 +212,7 @@ export async function getSupplierPOs(): Promise<SupplierPO[]> {
 export async function getSupplierPOById(id: string): Promise<SupplierPO> {
   try {
     const response = await api.get<any>(`/purchaseOrders/${id}`);
-    
+
     let po: SupplierPO;
     if (response && response.data) {
       po = response.data;
@@ -203,7 +221,7 @@ export async function getSupplierPOById(id: string): Promise<SupplierPO> {
     } else {
       throw new Error('Invalid supplier PO response format');
     }
-    
+
     return po;
   } catch (error) {
     console.error('Error fetching supplier PO:', error);
@@ -212,10 +230,16 @@ export async function getSupplierPOById(id: string): Promise<SupplierPO> {
 }
 
 // Receive and confirm PO
-export async function receivePO(id: string, data: ConfirmPOData): Promise<SupplierPO> {
+export async function receivePO(
+  id: string,
+  data: ConfirmPOData
+): Promise<SupplierPO> {
   try {
-    const response = await api.post<any>(`/purchaseOrders/${id}/receive-by-supplier`, data);
-    
+    const response = await api.post<any>(
+      `/purchaseOrders/${id}/receive-by-supplier`,
+      data
+    );
+
     let po: SupplierPO;
     if (response && response.data) {
       po = response.data;
@@ -224,7 +248,7 @@ export async function receivePO(id: string, data: ConfirmPOData): Promise<Suppli
     } else {
       throw new Error('Invalid PO receive response format');
     }
-    
+
     return po;
   } catch (error) {
     console.error('Error receiving PO:', error);
@@ -233,10 +257,12 @@ export async function receivePO(id: string, data: ConfirmPOData): Promise<Suppli
 }
 
 // Get POs by status
-export async function getSupplierPOsByStatus(status: string): Promise<SupplierPO[]> {
+export async function getSupplierPOsByStatus(
+  status: string
+): Promise<SupplierPO[]> {
   try {
     const response = await api.get<any>(`/purchaseOrders?status=${status}`);
-    
+
     let pos: SupplierPO[];
     if (response && response.data && Array.isArray(response.data)) {
       pos = response.data;
@@ -245,7 +271,7 @@ export async function getSupplierPOsByStatus(status: string): Promise<SupplierPO
     } else {
       return [];
     }
-    
+
     return pos;
   } catch (error) {
     console.error('Error fetching supplier POs by status:', error);
@@ -269,10 +295,10 @@ export async function getSupplierPOsRealtime(): Promise<SupplierPO[]> {
     const response = await api.get<any>('/purchaseOrders', {
       headers: {
         'Cache-Control': 'no-cache',
-        'Pragma': 'no-cache'
-      }
+        Pragma: 'no-cache',
+      },
     });
-    
+
     let pos: SupplierPO[];
     if (response && response.data && Array.isArray(response.data)) {
       pos = response.data;
@@ -281,7 +307,7 @@ export async function getSupplierPOsRealtime(): Promise<SupplierPO[]> {
     } else {
       return [];
     }
-    
+
     console.log('Supplier POs realtime loaded:', pos.length);
     return pos;
   } catch (error) {
