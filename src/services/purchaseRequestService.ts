@@ -238,10 +238,24 @@ export async function submitPurchaseRequest(id: string): Promise<PurchaseRequest
   }
 }
 
-export async function convertPRtoPO(prId: string, supplierId: string): Promise<{ purchaseOrder: any; purchaseRequest: PurchaseRequest }> {
+export async function convertPRtoPO(
+  prId: string, 
+  supplierId: string, 
+  conversionData?: {
+    expectedDate?: string;
+    paymentTerms?: string;
+    deliveryAddress?: string;
+    taxRate?: number;
+    notes?: string;
+  }
+): Promise<{ purchaseOrder: any; purchaseRequest: PurchaseRequest }> {
   try {
-    console.log('PurchaseRequestService: Converting PR to PO:', { prId, supplierId });
-    const response = await api.post<any>(`/purchaseRequests/${prId}/convert-to-po`, { supplierId });
+    console.log('PurchaseRequestService: Converting PR to PO:', { prId, supplierId, conversionData });
+    const payload = { 
+      supplierId,
+      ...conversionData
+    };
+    const response = await api.post<any>(`/purchaseRequests/${prId}/convert-to-po`, payload);
     
     console.log('PurchaseRequestService: Convert to PO response:', response);
     

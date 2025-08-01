@@ -142,6 +142,14 @@ const PurchaseModule = () => {
   const [supplierSelectionDialogOpen, setSupplierSelectionDialogOpen] =
     useState(false);
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>("");
+  const [conversionData, setConversionData] = useState<{
+    orderDate?: string;
+    expectedDate?: string;
+    paymentTerms?: string;
+    deliveryAddress?: string;
+    taxRate?: string;
+    notes?: string;
+  }>({});
 
   // ============================================================================
   // HOOKS
@@ -1094,7 +1102,14 @@ const PurchaseModule = () => {
                                       // Convert PR to PO using backend service with the existing supplier
                                       const result = await convertPRtoPO(
                                         pr._id,
-                                        pr.supplierId
+                                        pr.supplierId,
+                                        {
+                                          expectedDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                                          paymentTerms: 'NET 30',
+                                          deliveryAddress: pr.deliveryAddress || '',
+                                          taxRate: 0,
+                                          notes: ''
+                                        }
                                       );
 
                                       // If koperasi akunting, update status PO to received_by_koperasi
@@ -2090,36 +2105,227 @@ const PurchaseModule = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Supplier Selection Dialog */}
+      {/* PR to PO Conversion Dialog */}
       <Dialog
         open={supplierSelectionDialogOpen}
         onOpenChange={setSupplierSelectionDialogOpen}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Select Supplier for Purchase Order</DialogTitle>
+            <DialogTitle>Convert Purchase Request to Purchase Order</DialogTitle>
             <DialogDescription>
-              Choose a supplier to create the Purchase Order.
+              Configure the purchase order details before conversion.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="py-4">
-            <Label htmlFor="supplier">Supplier *</Label>
-            <Select
-              value={selectedSupplierId}
-              onValueChange={setSelectedSupplierId}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select a supplier" />
-              </SelectTrigger>
-              <SelectContent>
-                {suppliers.map((supplier) => (
-                  <SelectItem key={supplier._id} value={supplier._id}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="py-4 space-y-6">
+            {/* Main Information Grid */}
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <Label>Order Date *</Label>
+                <Input
+                  type="date"
+                  value={conversionData.orderDate || new Date().toISOString().split('T')[0]}
+                  onChange={(e) => setConversionData({
+                    ...conversionData,
+                    orderDate: e.target.value
+                  })}
+                  required
+                />
+              </div>
+              <div>
+                <Label>Expected Delivery Date *</Label>
+                <Input
+                  type="date"
+                  value={conversionData.expectedDate || ''}
+                  onChange={(e) => setConversionData({
+                    ...conversionData,
+                    expectedDate: e.target.value
+                  })}
+                  min={new Date().toISOString().split('T')[0]}
+                  required
+                />
+              </div>
+              <div>
+                <Label>Supplier *</Label>
+                <Select
+                  value={selectedSupplierId}
+                  onValueChange={setSelectedSupplierId}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a supplier" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {suppliers.map((supplier) => (
+                      <SelectItem key={supplier._id} value={supplier._id}>
+                        {supplier.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Additional Information */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Payment Terms</Label>
+                <Select
+                  value={conversionData.paymentTerms || 'NET 30'}
+                  onValueChange={(value) => setConversionData({
+                    ...conversionData,
+                    paymentTerms: value
+                  })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select payment terms" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NET 30">NET 30</SelectItem>
+                    <SelectItem value="NET 15">NET 15</SelectItem>
+                    <SelectItem value="NET 7">NET 7</SelectItem>
+                    <SelectItem value="CASH">CASH</SelectItem>
+                    <SelectItem value="COD">COD</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Tax Rate (%)</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={conversionData.taxRate || '0'}
+                  onChange={(e) => setConversionData({
+                    ...conversionData,
+                    taxRate: e.target.value
+                  })}
+                />
+              </div>
+            </div>
+
+            {/* Delivery Address */}
+            <div>
+              <Label>Delivery Address</Label>
+              <Textarea
+                placeholder="Enter delivery address"
+                value={conversionData.deliveryAddress || ''}
+                onChange={(e) => setConversionData({
+                  ...conversionData,
+                  deliveryAddress: e.target.value
+                })}
+                rows={2}
+              />
+            </div>
+
+            {/* PR Items Preview */}
+            {prToConvertId && (() => {
+              const pr = purchaseRequests.find(p => p._id === prToConvertId);
+              if (!pr) return null;
+              
+              return (
+                <div>
+                  <div className="flex justify-between items-center mb-4">
+                    <Label className="text-base font-semibold">Items from Purchase Request</Label>
+                    <Badge variant="secondary">{pr.items?.length || 0} items</Badge>
+                  </div>
+                  
+                  <div className="border rounded-lg overflow-hidden">
+                    <div className="bg-gray-50 px-4 py-2 border-b">
+                      <div className="grid grid-cols-5 gap-4 text-sm font-medium text-gray-700">
+                        <div>Product</div>
+                        <div>Quantity</div>
+                        <div>Unit</div>
+                        <div>Unit Price</div>
+                        <div>Total</div>
+                      </div>
+                    </div>
+                    
+                    <div className="max-h-60 overflow-y-auto">
+                      {pr.items?.map((item: any, index: number) => {
+                        const product = products.find(p => p._id === item.productId);
+                        const unitPrice = item.buyPrice || 0;
+                        const total = (item.quantity || 0) * unitPrice;
+                        
+                        return (
+                          <div key={index} className="px-4 py-3 border-b last:border-b-0 hover:bg-gray-50">
+                            <div className="grid grid-cols-5 gap-4 text-sm">
+                              <div className="font-medium">{product?.name || 'Unknown Product'}</div>
+                              <div>{item.quantity || 0}</div>
+                              <div>{item.unit || '-'}</div>
+                              <div>Rp {unitPrice.toLocaleString()}</div>
+                              <div className="font-semibold text-green-600">Rp {total.toLocaleString()}</div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Summary */}
+            {prToConvertId && (() => {
+              const pr = purchaseRequests.find(p => p._id === prToConvertId);
+              if (!pr) return null;
+              
+              const subtotal = pr.items?.reduce((total: number, item: any) => {
+                return total + ((item.quantity || 0) * (item.buyPrice || 0));
+              }, 0) || 0;
+              
+              const taxRate = parseFloat(conversionData.taxRate || '0');
+              const tax = (subtotal * taxRate) / 100;
+              const total = subtotal + tax;
+              
+              return (
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h3 className="text-lg font-semibold mb-3">Order Summary</h3>
+                  <div className="grid grid-cols-4 gap-4">
+                    <div>
+                      <Label className="text-sm text-gray-600">Subtotal</Label>
+                      <div className="text-lg font-semibold text-blue-600">
+                        Rp {subtotal.toLocaleString()}
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-sm text-gray-600">Tax ({taxRate}%)</Label>
+                      <div className="text-lg font-semibold text-orange-600">
+                        Rp {tax.toLocaleString()}
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-sm text-gray-600">Total Items</Label>
+                      <div className="text-xl font-bold text-blue-600">
+                        {pr.items?.length || 0} items
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-sm text-gray-600">Total Amount</Label>
+                      <div className="text-xl font-bold text-green-600">
+                        Rp {total.toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Notes */}
+            <div>
+              <Label>Notes</Label>
+              <Textarea
+                placeholder="Additional notes for the purchase order"
+                value={conversionData.notes || ''}
+                onChange={(e) => setConversionData({
+                  ...conversionData,
+                  notes: e.target.value
+                })}
+                rows={2}
+              />
+            </div>
           </div>
 
           <DialogFooter>
@@ -2128,15 +2334,16 @@ const PurchaseModule = () => {
               onClick={() => {
                 setPrToConvertId(null);
                 setSupplierSelectionDialogOpen(false);
+                setConversionData({});
               }}
             >
               Cancel
             </Button>
 
             <Button
-              disabled={!selectedSupplierId}
+              disabled={!selectedSupplierId || !conversionData.expectedDate}
               onClick={async () => {
-                if (!prToConvertId || !selectedSupplierId) return;
+                if (!prToConvertId || !selectedSupplierId || !conversionData.expectedDate) return;
 
                 try {
                   // Show loading state
@@ -2146,10 +2353,22 @@ const PurchaseModule = () => {
                       "Please wait while we convert the purchase request to purchase order.",
                   });
 
+                  // Prepare conversion data
+                  const conversionPayload = {
+                    supplierId: selectedSupplierId,
+                    orderDate: conversionData.orderDate || new Date().toISOString().split('T')[0],
+                    expectedDate: conversionData.expectedDate,
+                    paymentTerms: conversionData.paymentTerms || 'NET 30',
+                    deliveryAddress: conversionData.deliveryAddress || '',
+                    taxRate: parseFloat(conversionData.taxRate || '0'),
+                    notes: conversionData.notes || ''
+                  };
+
                   // Convert PR to PO using backend service
                   const result = await convertPRtoPO(
                     prToConvertId,
-                    selectedSupplierId
+                    selectedSupplierId,
+                    conversionPayload
                   );
 
                   // Jika koperasi akunting, update status PO ke received_by_koperasi
@@ -2187,6 +2406,7 @@ const PurchaseModule = () => {
                   // Close dialog and reset state
                   setPrToConvertId(null);
                   setSupplierSelectionDialogOpen(false);
+                  setConversionData({});
                 }
               }}
             >
