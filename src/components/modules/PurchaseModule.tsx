@@ -1072,46 +1072,99 @@ const PurchaseModule = () => {
                               </Button>
                             )}
                             {/* Tambahkan tombol Convert to PO jika status approved */}
+
                             {pr.status === 'approved' && (
                               <Button
                                 variant='outline'
                                 size='sm'
-                                onClick={() => {
-                                  // Store the PR ID to convert
-                                  setPrToConvertId(pr._id);
+                                onClick={async () => {
+                                  try {
+                                    // Check if PR already has a supplier
+                                    if (pr.supplierId) {
+                                      // Show loading state
+                                      toast({
+                                        title: 'Converting PR to PO...',
+                                        description:
+                                          'Please wait while we convert the purchase request to purchase order.',
+                                      });
 
-                                  // Reset supplier selection
-                                  setSelectedSupplierId('');
-
-                                  // Find potential suppliers from products in PR
-                                  const potentialSuppliers = new Set<string>();
-                                  pr.items.forEach((item) => {
-                                    const product = products.find(
-                                      (p) => p._id === item.productId
-                                    );
-                                    if (product?.supplierIds?.length > 0) {
-                                      product.supplierIds.forEach((sid) =>
-                                        potentialSuppliers.add(sid)
+                                      // Convert PR to PO using backend service with the existing supplier
+                                      const result = await convertPRtoPO(
+                                        pr._id,
+                                        pr.supplierId
                                       );
+
+                                      // If koperasi akunting, update status PO to received_by_koperasi
+                                      if (
+                                        user?.entityType === 'koperasi' &&
+                                        user?.role === 'akunting' &&
+                                        result?.purchaseOrder?._id
+                                      ) {
+                                        await updatePurchaseOrder(
+                                          result.purchaseOrder._id,
+                                          { status: 'received_by_koperasi' }
+                                        );
+                                      }
+
+                                      // Refresh data
+                                      await loadData();
+
+                                      toast({
+                                        title: 'Success!',
+                                        description: `PR ${pr.prNumber} successfully converted to PO ${result.purchaseOrder.poNumber} (Approved)`,
+                                      });
+
+                                      // Switch to PO tab to show the new PO
+                                      setActiveTab('po');
+                                    } else {
+                                      // No supplier in PR, open the supplier selection dialog
+                                      setPrToConvertId(pr._id);
+                                      setSelectedSupplierId('');
+
+                                      // Find potential suppliers from products in PR
+                                      const potentialSuppliers =
+                                        new Set<string>();
+                                      pr.items.forEach((item) => {
+                                        const product = products.find(
+                                          (p) => p._id === item.productId
+                                        );
+                                        if (product?.supplierIds?.length > 0) {
+                                          product.supplierIds.forEach((sid) =>
+                                            potentialSuppliers.add(sid)
+                                          );
+                                        }
+                                      });
+
+                                      // If there's only one potential supplier, select it automatically
+                                      if (potentialSuppliers.size === 1) {
+                                        setSelectedSupplierId(
+                                          Array.from(potentialSuppliers)[0]
+                                        );
+                                      }
+
+                                      // Open supplier selection dialog
+                                      setSupplierSelectionDialogOpen(true);
                                     }
-                                  });
-
-                                  // If there's only one potential supplier, select it automatically
-                                  if (potentialSuppliers.size === 1) {
-                                    setSelectedSupplierId(
-                                      Array.from(potentialSuppliers)[0]
+                                  } catch (error) {
+                                    console.error(
+                                      'Error converting PR to PO:',
+                                      error
                                     );
+                                    toast({
+                                      title: 'Conversion failed',
+                                      description:
+                                        error instanceof Error
+                                          ? error.message
+                                          : 'Failed to convert PR to PO',
+                                      variant: 'destructive',
+                                    });
                                   }
-
-                                  // Open supplier selection dialog
-                                  setSupplierSelectionDialogOpen(true);
                                 }}
                               >
                                 <ShoppingCart className='mr-1 h-3 w-3' />{' '}
                                 Convert to PO
                               </Button>
                             )}
-
                             <Button
                               variant='destructive'
                               size='sm'
