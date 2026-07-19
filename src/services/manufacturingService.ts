@@ -1,5 +1,9 @@
 import { apiRequest } from './apiClient';
 
+const unwrapData = <T>(response: any): T => {
+  return (response?.data ?? response) as T;
+};
+
 // ============================================================================
 // TYPES
 // ============================================================================
@@ -178,12 +182,12 @@ export const getRecipes = async (params?: {
 
   const endpoint = `/manufacturing/recipes${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
   const response = await apiRequest<{ data: Recipe[] }>(endpoint);
-  return response.data;
+  return unwrapData<Recipe[]>(response);
 };
 
 export const getRecipe = async (id: string): Promise<Recipe> => {
   const response = await apiRequest<{ data: Recipe }>(`/manufacturing/recipes/${id}`);
-  return response.data;
+  return unwrapData<Recipe>(response);
 };
 
 export const createRecipe = async (data: RecipeFormData): Promise<Recipe> => {
@@ -191,7 +195,7 @@ export const createRecipe = async (data: RecipeFormData): Promise<Recipe> => {
     method: 'POST',
     body: JSON.stringify(data),
   });
-  return response.data;
+  return unwrapData<Recipe>(response);
 };
 
 export const updateRecipe = async (id: string, data: Partial<RecipeFormData>): Promise<Recipe> => {
@@ -199,7 +203,7 @@ export const updateRecipe = async (id: string, data: Partial<RecipeFormData>): P
     method: 'PUT',
     body: JSON.stringify(data),
   });
-  return response.data;
+  return unwrapData<Recipe>(response);
 };
 
 export const deleteRecipe = async (id: string): Promise<void> => {
@@ -228,12 +232,12 @@ export const getMenuPlans = async (params?: {
 
   const endpoint = `/manufacturing/menu-plans${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
   const response = await apiRequest<{ data: MenuPlan[] }>(endpoint);
-  return response.data;
+  return unwrapData<MenuPlan[]>(response);
 };
 
 export const getMenuPlan = async (id: string): Promise<MenuPlan> => {
   const response = await apiRequest<{ data: MenuPlan }>(`/manufacturing/menu-plans/${id}`);
-  return response.data;
+  return unwrapData<MenuPlan>(response);
 };
 
 export const createMenuPlan = async (data: MenuPlanFormData): Promise<MenuPlan> => {
@@ -241,7 +245,7 @@ export const createMenuPlan = async (data: MenuPlanFormData): Promise<MenuPlan> 
     method: 'POST',
     body: JSON.stringify(data),
   });
-  return response.data;
+  return unwrapData<MenuPlan>(response);
 };
 
 export const updateMenuPlan = async (id: string, data: Partial<MenuPlanFormData>): Promise<MenuPlan> => {
@@ -249,7 +253,7 @@ export const updateMenuPlan = async (id: string, data: Partial<MenuPlanFormData>
     method: 'PUT',
     body: JSON.stringify(data),
   });
-  return response.data;
+  return unwrapData<MenuPlan>(response);
 };
 
 export const deleteMenuPlan = async (id: string): Promise<void> => {
@@ -265,7 +269,7 @@ export const generatePurchaseRequest = async (id: string): Promise<{
   const response = await apiRequest<{ data: { purchaseRequest: any; menuPlanId: string } }>(`/manufacturing/menu-plans/${id}/generate-pr`, {
     method: 'POST',
   });
-  return response.data;
+  return unwrapData<{ purchaseRequest: any; menuPlanId: string }>(response);
 };
 
 // ============================================================================
@@ -274,15 +278,15 @@ export const generatePurchaseRequest = async (id: string): Promise<{
 
 export const getRecipeCategories = async (): Promise<CategoryOption[]> => {
   const response = await apiRequest<{ data: CategoryOption[] }>('/manufacturing/categories');
-  return response.data;
+  return unwrapData<CategoryOption[]>(response);
 };
 
 export const getPlanTypes = async (): Promise<CategoryOption[]> => {
   const response = await apiRequest<{ data: CategoryOption[] }>('/manufacturing/plan-types');
-  return response.data;
+  return unwrapData<CategoryOption[]>(response);
 };
 
 export const getMealTypes = async (): Promise<CategoryOption[]> => {
   const response = await apiRequest<{ data: CategoryOption[] }>('/manufacturing/meal-types');
-  return response.data;
+  return unwrapData<CategoryOption[]>(response);
 }; 
