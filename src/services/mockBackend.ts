@@ -38,7 +38,7 @@ const DUMMY_LOGIN_ACCOUNTS: DummyLoginAccount[] = [
   {
     id: 'user-superadmin-1',
     username: 'superadmin',
-    email: 'superadmin@mbg.or.id',
+    email: 'superadmin@mbg.local',
     password: 'Dummy123!',
     name: 'Super Admin',
     role: 'superadmin',
@@ -50,7 +50,7 @@ const DUMMY_LOGIN_ACCOUNTS: DummyLoginAccount[] = [
   {
     id: 'user-koperasi-1',
     username: 'koperasi',
-    email: 'koperasi@mbg.or.id',
+    email: 'koperasi@mbg.local',
     password: 'Dummy123!',
     name: 'Admin Koperasi',
     role: 'koperasi',
@@ -62,7 +62,7 @@ const DUMMY_LOGIN_ACCOUNTS: DummyLoginAccount[] = [
   {
     id: 'user-dapur-1',
     username: 'dapur',
-    email: 'dapur@mbg.or.id',
+    email: 'dapur@mbg.local',
     password: 'Dummy123!',
     name: 'Manager Dapur',
     role: 'dapur',
@@ -75,7 +75,7 @@ const DUMMY_LOGIN_ACCOUNTS: DummyLoginAccount[] = [
   {
     id: 'user-ahligizi-1',
     username: 'ahligizi',
-    email: 'ahligizi@mbg.or.id',
+    email: 'ahligizi@mbg.local',
     password: 'Dummy123!',
     name: 'Ahli Gizi',
     role: 'ahligizi',
@@ -88,7 +88,7 @@ const DUMMY_LOGIN_ACCOUNTS: DummyLoginAccount[] = [
   {
     id: 'user-akunting-1',
     username: 'akunting',
-    email: 'akunting@mbg.or.id',
+    email: 'akunting@mbg.local',
     password: 'Dummy123!',
     name: 'Staff Akunting',
     role: 'akunting',
@@ -100,7 +100,7 @@ const DUMMY_LOGIN_ACCOUNTS: DummyLoginAccount[] = [
   {
     id: 'user-operasional-1',
     username: 'operasional',
-    email: 'operasional@mbg.or.id',
+    email: 'operasional@mbg.local',
     password: 'Dummy123!',
     name: 'Staff Operasional',
     role: 'operasional',
@@ -112,7 +112,7 @@ const DUMMY_LOGIN_ACCOUNTS: DummyLoginAccount[] = [
   {
     id: 'user-supplier-1',
     username: 'supplier',
-    email: 'supplier@mbg.or.id',
+    email: 'supplier@mbg.local',
     password: 'Dummy123!',
     name: 'Admin Supplier',
     role: 'supplier',
@@ -125,7 +125,7 @@ const DUMMY_LOGIN_ACCOUNTS: DummyLoginAccount[] = [
   {
     id: 'user-sekolah-1',
     username: 'sekolah',
-    email: 'sekolah@mbg.or.id',
+    email: 'sekolah@mbg.local',
     password: 'Dummy123!',
     name: 'Admin Sekolah',
     role: 'sekolah',
@@ -242,12 +242,20 @@ const syncDummyUsers = () => {
   const users = getCollection('users');
 
   for (const account of DUMMY_LOGIN_ACCOUNTS) {
-    const idx = users.findIndex(
-      (user) =>
+    const accPrefix = account.email.split('@')[0].toLowerCase();
+    const idx = users.findIndex((user) => {
+      const uEmail = String(user.email || '').toLowerCase();
+      const uUsername = String(user.username || '').toLowerCase();
+      const uPrefix = uEmail.includes('@') ? uEmail.split('@')[0] : uEmail;
+
+      return (
         user._id === account.id ||
-        String(user.email || '').toLowerCase() === account.email.toLowerCase() ||
-        String(user.username || '').toLowerCase() === account.username.toLowerCase()
-    );
+        user.id === account.id ||
+        uEmail === account.email.toLowerCase() ||
+        uUsername === account.username.toLowerCase() ||
+        uPrefix === accPrefix
+      );
+    });
 
     const normalizedUser = {
       _id: account.id,
@@ -363,14 +371,24 @@ const handleAuth = (
 
   if (method === 'POST' && segments[1] === 'login') {
     const users = getCollection('users');
-    const lookup = String(body?.email || body?.username || '').toLowerCase();
-    const password = String(body?.password || '');
+    const rawLookup = String(body?.email || body?.username || '').trim().toLowerCase();
+    const password = String(body?.password || '').trim();
 
-    const matchedAccount = DUMMY_LOGIN_ACCOUNTS.find(
-      (account) =>
-        account.email.toLowerCase() === lookup ||
-        account.username.toLowerCase() === lookup
-    );
+    const lookupPrefix = rawLookup.includes('@') ? rawLookup.split('@')[0] : rawLookup;
+
+    const matchedAccount = DUMMY_LOGIN_ACCOUNTS.find((account) => {
+      const accEmail = account.email.toLowerCase();
+      const accUsername = account.username.toLowerCase();
+      const accPrefix = accEmail.split('@')[0];
+
+      return (
+        accEmail === rawLookup ||
+        accUsername === rawLookup ||
+        accPrefix === lookupPrefix ||
+        (lookupPrefix === 'admin' && (accUsername === 'superadmin' || accPrefix === 'superadmin')) ||
+        (lookupPrefix === 'superadmin' && (accUsername === 'admin' || accPrefix === 'admin'))
+      );
+    });
 
     if (!matchedAccount) {
       return {

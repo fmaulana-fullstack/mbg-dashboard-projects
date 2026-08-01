@@ -10,35 +10,35 @@ Dummy mode sekarang punya akun login siap pakai untuk semua role utama.
 
 - Super Admin
   - Username: `superadmin`
-  - Email: `superadmin@mbg.or.id`
+  - Email: `superadmin@mbg.local`
 
 - Koperasi
   - Username: `koperasi`
-  - Email: `koperasi@mbg.or.id`
+  - Email: `koperasi@mbg.local`
 
 - Dapur
   - Username: `dapur`
-  - Email: `dapur@mbg.or.id`
+  - Email: `dapur@mbg.local`
 
 - Ahli Gizi
   - Username: `ahligizi`
-  - Email: `ahligizi@mbg.or.id`
+  - Email: `ahligizi@mbg.local`
 
 - Akunting
   - Username: `akunting`
-  - Email: `akunting@mbg.or.id`
+  - Email: `akunting@mbg.local`
 
 - Operasional
   - Username: `operasional`
-  - Email: `operasional@mbg.or.id`
+  - Email: `operasional@mbg.local`
 
 - Supplier
   - Username: `supplier`
-  - Email: `supplier@mbg.or.id`
+  - Email: `supplier@mbg.local`
 
 - Sekolah
   - Username: `sekolah`
-  - Email: `sekolah@mbg.or.id`
+  - Email: `sekolah@mbg.local`
 
 ## Catatan
 

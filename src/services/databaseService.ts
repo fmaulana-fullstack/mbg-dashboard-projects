@@ -161,7 +161,7 @@ class DatabaseService {
     const userData: SystemUser[] = [
       {
         _id: 'user-admin',
-        email: 'admin@mbg.or.id',
+        email: 'superadmin@mbg.local',
         password: 'hashed_password',
         name: 'Super Admin',
         role: 'superadmin',
@@ -175,7 +175,7 @@ class DatabaseService {
       },
       {
         _id: 'user-koperasi-1',
-        email: 'koperasi@mbg.or.id',
+        email: 'koperasi@mbg.local',
         password: 'hashed_password',
         name: 'Admin Koperasi',
         role: 'koperasi',
@@ -189,7 +189,7 @@ class DatabaseService {
       },
       {
         _id: 'user-dapur-1',
-        email: 'dapur@mbg.or.id',
+        email: 'dapur@mbg.local',
         password: 'hashed_password',
         name: 'Manager Dapur',
         role: 'dapur',
